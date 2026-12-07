@@ -349,7 +349,8 @@ void H264E_set_vbv_state(
 #else
 #include <emmintrin.h>
 #endif
-#elif defined(__ARM_NEON) || defined(__aarch64__)
+#elif (defined(__ARM_NEON) || defined(__aarch64__)) && !defined(__aarch64__)
+/* C64 DigiGoat: the NEON code uses AArch32-only intrinsics (vtbl2q_u8), plain C on AArch64 */
 #define H264E_ENABLE_NEON 1
 #include <arm_neon.h>
 #else
