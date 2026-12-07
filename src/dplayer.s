@@ -1,0 +1,351 @@
+;-------------------------------------------------------------------------------
+; C64 DigiGoat digi player: 4 bit samples via the volume register $D418
+;
+; Runs together with the multi-SID GoatTracker playroutine (mplayer.s) in its
+; "register buffer" layout: SID 1 is played from ghostregs+$00, the digi track
+; is voice 1 of the ghost SID 2 at ghostregs+$20 (it never reaches a chip).
+;
+;   dg_init   (from mt_init)     NMI vectors, CIA 2 timer A stopped
+;   dg_copy   (start of mt_play) applies the decisions of the last frame and
+;                                copies the SID 1 registers
+;   dg_frame  (end of mt_play)   watches the ghost voice: test bit = new note
+;                                (AD = sample), gate off = stop, frequency =
+;                                NMI rate (K / frequency)
+;   dg_nmi    CIA 2 timer A NMI, 2 samples per byte (low nibble first)
+;
+; The NMI vector is set at $0318 (KERNAL on) and $FFFA (KERNAL off). On the
+; 8580 (DG_BOOST = 1) voice 3 is held at a constant level while a sample plays
+; (pulse + test bit, sustain F), so that the volume changes are audible.
+;
+; NOTE: Like the GoatTracker playroutine this code does not fall under the GPL.
+; Use it, or song binaries created from it, freely for any purpose.
+;-------------------------------------------------------------------------------
+
+dg_init:        pha
+                lda #$7f
+                sta $dd0d
+                lda #$00
+                sta $dd0e
+                sta dg_active
+                sta dg_pend
+                sta dg_prevctrl
+                sta dg_running
+                lda $dd0d
+                lda #(dg_nmi % 256)
+                sta $0318
+                sta $fffa
+                lda #(dg_nmi / 256)
+                sta $0319
+                sta $fffb
+                lda #$81
+                sta $dd0d
+                pla
+                rts
+
+        ;Frame start: pending start / stop / rate, then the SID 1 registers
+
+dg_copy:        lda dg_pend
+                beq dg_copyregs
+                jsr dg_dopend
+dg_copyregs:    ldx #$11
+dg_copy1:       lda ghostregs,x
+                sta $d400,x
+                dex
+                bpl dg_copy1
+                lda ghostregs+$15
+                sta $d415
+                lda ghostregs+$16
+                sta $d416
+                lda dg_active
+                bne dg_copyactive
+dg_copyv3:      lda ghostregs+$14
+                sta $d414
+                lda ghostregs+$13
+                sta $d413
+                lda ghostregs+$12
+                sta $d412
+                lda ghostregs+$17
+                sta $d417
+                lda ghostregs+$18
+                sta $d418
+                rts
+dg_copyactive:
+                lda ghostregs+$18
+                sta dg_rest+1
+              .IF (DG_BOOST != 0)
+                and #$70
+                sta dg_or1+1
+                sta dg_src2+8
+                lda ghostregs+$17
+                and #$fb
+                sta $d417
+                rts
+              .ELSE
+                and #$f0
+                sta dg_or1+1
+                sta dg_src2+8
+                lda ghostregs+$14
+                sta $d414
+                lda ghostregs+$13
+                sta $d413
+                lda ghostregs+$12
+                sta $d412
+                lda ghostregs+$17
+                sta $d417
+                rts
+              .ENDIF
+
+dg_dopend:      ldy dg_pend
+                lda #$00
+                sta dg_pend
+                tya
+                lsr
+                bcs dg_start
+                lsr
+                bcs dg_stop
+                lsr
+                bcc dg_pendx
+                lda dg_newper
+                sta $dd04
+                lda dg_newper+1
+                sta $dd05
+dg_pendx:       rts
+
+dg_stop:        lda #$00
+                sta $dd0e
+                sta dg_active
+                rts
+
+dg_start:       lda #$00
+                sta $dd0e
+                ldx dg_newsmp
+                lda dg_slo,x
+                sta dg_src1+1
+                sta dg_src2+1
+                lda dg_shi,x
+                sta dg_src1+2
+                sta dg_src2+2
+                lda dg_elo,x
+                sta dg_endlo+1
+                lda dg_ehi,x
+                sta dg_endhi+1
+                lda dg_llo,x
+                sta dg_looplo+1
+                lda dg_lhi,x
+                sta dg_loophi+1
+                lda #$00
+                sta dg_ph+1
+                lda dg_newper
+                sta $dd04
+                lda dg_newper+1
+                sta $dd05
+                lda ghostregs+$18
+                sta dg_rest+1
+              .IF (DG_BOOST != 0)
+                and #$70
+              .ELSE
+                and #$f0
+              .ENDIF
+                sta dg_or1+1
+                sta dg_src2+8
+              .IF (DG_BOOST != 0)
+                lda #$00
+                sta $d413
+                lda #$f0
+                sta $d414
+                lda #$49
+                sta $d412
+              .ENDIF
+                lda #$01
+                sta dg_active
+                lda #$11
+                sta $dd0e
+                rts
+
+        ;Frame end: look at the ghost voice
+
+dg_frame:       lda ghostregs+$24
+                sta dg_curctrl
+                and #$08
+                beq dg_notest
+                lda dg_prevctrl
+                and #$08
+                bne dg_gateon
+                ldy ghostregs+$25               ;New note: AD = sample number
+                beq dg_trigstop
+                cpy #DG_NUMSMP
+                bcs dg_trigstop
+                lda dg_shi,y
+                beq dg_trigstop
+                sty dg_newsmp
+                jsr dg_calcper
+                lda #$01
+                sta dg_pend
+                sta dg_running
+                jmp dg_framex
+dg_trigstop:    lda dg_running
+                beq dg_framex
+dg_dostop:      lda #$02
+                sta dg_pend
+                lda #$00
+                sta dg_running
+                beq dg_framex
+dg_notest:      lda dg_curctrl
+                and #$01
+                bne dg_gateon
+                lda dg_running
+                bne dg_dostop
+                beq dg_framex
+dg_gateon:      lda dg_running
+                beq dg_framex
+                lda ghostregs+$20
+                ora ghostregs+$21
+                beq dg_framex
+                lda ghostregs+$20
+                cmp dg_lastf
+                bne dg_fchg
+                lda ghostregs+$21
+                cmp dg_lastf+1
+                beq dg_framex
+dg_fchg:        ldy dg_newsmp
+                jsr dg_calcper
+                lda dg_pend
+                ora #$04
+                sta dg_pend
+dg_framex:      lda dg_curctrl
+                sta dg_prevctrl
+                rts
+
+        ;NMI period = K / frequency (24 / 16 bit division), Y = sample
+
+dg_calcper:     lda ghostregs+$20
+                sta dg_lastf
+                lda ghostregs+$21
+                sta dg_lastf+1
+                ora dg_lastf
+                bne dg_calcdiv
+                lda dg_n0,y                     ;Frequency 0: the base rate
+                sta dg_newper
+                lda dg_n1,y
+                sta dg_newper+1
+                rts
+dg_calcdiv:
+                lda dg_k0,y
+                sta dg_q
+                lda dg_k1,y
+                sta dg_q+1
+                lda dg_k2,y
+                sta dg_q+2
+                lda #$00
+                sta dg_r
+                sta dg_r+1
+                ldx #24
+dg_divloop:     asl dg_q
+                rol dg_q+1
+                rol dg_q+2
+                rol dg_r
+                rol dg_r+1
+                bcs dg_divforce
+                lda dg_r
+                sec
+                sbc dg_lastf
+                tay
+                lda dg_r+1
+                sbc dg_lastf+1
+                bcc dg_divnext
+                sta dg_r+1
+                sty dg_r
+                inc dg_q
+                bne dg_divnext
+dg_divforce:    lda dg_r
+                sec
+                sbc dg_lastf
+                sta dg_r
+                lda dg_r+1
+                sbc dg_lastf+1
+                sta dg_r+1
+                inc dg_q
+dg_divnext:     dex
+                bne dg_divloop
+                lda dg_q+2
+                beq dg_divnoclip
+                lda #$ff
+                sta dg_q
+                sta dg_q+1
+dg_divnoclip:   lda dg_q+1
+                bne dg_divok
+                lda dg_q
+                cmp #DG_MINPERIOD
+                bcs dg_divok
+                lda #DG_MINPERIOD
+                sta dg_q
+dg_divok:       lda dg_q                        ;CIA latch = period - 1
+                sec
+                sbc #$01
+                sta dg_newper
+                lda dg_q+1
+                sbc #$00
+                sta dg_newper+1
+                rts
+
+        ;The NMI: low nibble, then high nibble + next byte + end check
+
+dg_nmi:         pha
+dg_ph:          lda #$00
+                eor #$01
+                sta dg_ph+1
+                beq dg_nmihi
+dg_src1:        lda $ffff
+                and #$0f
+dg_or1:         ora #$00
+                sta $d418
+                lda $dd0d
+                pla
+                .BYTE ($40)                     ;RTI (not known by the assembler)
+dg_nmihi:
+dg_src2:        lda $ffff
+                lsr
+                lsr
+                lsr
+                lsr
+                ora #$00                        ;dg_src2+7 (sta dg_src2+8 = operand)
+                sta $d418
+                inc dg_src1+1
+                inc dg_src2+1
+                bne dg_nmicheck
+                inc dg_src1+2
+                inc dg_src2+2
+dg_nmicheck:    lda dg_src2+1
+dg_endlo:       cmp #$00
+                bne dg_nmiok
+                lda dg_src2+2
+dg_endhi:       cmp #$00
+                bne dg_nmiok
+dg_loophi:      lda #$00
+                beq dg_nmiend
+                sta dg_src1+2
+                sta dg_src2+2
+dg_looplo:      lda #$00
+                sta dg_src1+1
+                sta dg_src2+1
+                jmp dg_nmiok
+dg_nmiend:      sta $dd0e
+                sta dg_active
+dg_rest:        lda #$00
+                sta $d418
+dg_nmiok:       lda $dd0d
+                pla
+                .BYTE ($40)                     ;RTI (not known by the assembler)
+
+dg_active:      .BYTE (0)
+dg_pend:        .BYTE (0)
+dg_prevctrl:    .BYTE (0)
+dg_curctrl:     .BYTE (0)
+dg_running:     .BYTE (0)
+dg_newsmp:      .BYTE (0)
+dg_newper:      .BYTE (0,0)
+dg_lastf:       .BYTE (0,0)
+dg_q:           .BYTE (0,0,0)
+dg_r:           .BYTE (0,0)
+
+        ;Sample tables & data will be inserted by the exporter

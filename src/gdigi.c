@@ -1,0 +1,699 @@
+//
+// C64 DigiGoat - the digital sample track (see gdigi.h)
+//
+
+#define GDIGI_C
+
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include "goattrk2.h"
+#include "gdigi.h"
+
+DIGISAMPLE digisample[MAX_DIGI];
+unsigned char digiinstr[MAX_INSTR];
+int digimode = DIGIMODE_AUTO;
+short *digiscope = NULL;
+
+// 4 bit cache of every sample
+static unsigned char *nibcache[MAX_DIGI];
+static int nibcount[MAX_DIGI];
+static int nibdirty[MAX_DIGI];
+
+static int clock_hz = 985248;
+
+// ---------------------------------------------------------------------------
+// Sample bank
+// ---------------------------------------------------------------------------
+
+void digi_dirty(int s)
+{
+  if ((s > 0) && (s < MAX_DIGI)) nibdirty[s] = 1;
+}
+
+void digi_clearsample(int s)
+{
+  if ((s <= 0) || (s >= MAX_DIGI)) return;
+  free(digisample[s].data);
+  memset(&digisample[s], 0, sizeof(DIGISAMPLE));
+  digisample[s].rate = DIGI_DEFRATE;
+  digisample[s].basenote = DIGI_DEFNOTE;
+  digisample[s].volume = 100;
+  digi_dirty(s);
+}
+
+void digi_clearall(void)
+{
+  int s;
+  for (s = 1; s < MAX_DIGI; s++) digi_clearsample(s);
+  memset(digiinstr, 0, sizeof digiinstr);
+  digimode = DIGIMODE_AUTO;
+  digi_reset();
+}
+
+int digi_setsample(int s, const char *name, const signed char *data, int len, int rate)
+{
+  if ((s <= 0) || (s >= MAX_DIGI)) return 0;
+  if (len > DIGI_MAXLEN) len = DIGI_MAXLEN;
+  if (len < 0) len = 0;
+  free(digisample[s].data);
+  digisample[s].data = NULL;
+  if (len)
+  {
+    digisample[s].data = (signed char *)malloc(len);
+    if (!digisample[s].data) return 0;
+    memcpy(digisample[s].data, data, len);
+  }
+  digisample[s].length = len;
+  if (rate < 1000) rate = 1000;
+  if (rate > 20000) rate = 20000;
+  digisample[s].rate = rate;
+  if (!digisample[s].basenote) digisample[s].basenote = DIGI_DEFNOTE;
+  if (!digisample[s].volume) digisample[s].volume = 100;
+  if (digisample[s].loopstart >= len) { digisample[s].loopstart = 0; digisample[s].loop = 0; }
+  memset(digisample[s].name, 0, DIGI_NAMELEN);
+  strncpy(digisample[s].name, name ? name : "", DIGI_NAMELEN - 1);
+  digi_dirty(s);
+  return 1;
+}
+
+int digi_firstfree(void)
+{
+  int s;
+  for (s = 1; s < MAX_DIGI; s++)
+    if (!digisample[s].length) return s;
+  return 0;
+}
+
+int digi_count(void)
+{
+  int s, n = 0;
+  for (s = 1; s < MAX_DIGI; s++)
+    if (digisample[s].length) n++;
+  return n;
+}
+
+// 4 bit conversion: signed 8 bit -> 0-15 around 8, with the volume gain.
+// The length is rounded up to an even count (2 nibbles per C64 byte).
+int digi_nibbles(int s, unsigned char *out)
+{
+  DIGISAMPLE *d;
+  int c, n;
+  if ((s <= 0) || (s >= MAX_DIGI)) return 0;
+  d = &digisample[s];
+  n = (d->length + 1) & ~1;
+  for (c = 0; c < n; c++)
+  {
+    int v = (c < d->length) ? d->data[c] : 0;
+    int q = (int)floor(v * d->volume / 100.0 / 16.0 + 8.5);
+    if (q < 0) q = 0;
+    if (q > 15) q = 15;
+    out[c] = q;
+  }
+  return n;
+}
+
+static const unsigned char *getnibbles(int s, int *count)
+{
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length))
+  {
+    *count = 0;
+    return NULL;
+  }
+  if ((nibdirty[s]) || (!nibcache[s]))
+  {
+    free(nibcache[s]);
+    nibcache[s] = (unsigned char *)malloc(digisample[s].length + 2);
+    nibcount[s] = nibcache[s] ? digi_nibbles(s, nibcache[s]) : 0;
+    nibdirty[s] = 0;
+  }
+  *count = nibcount[s];
+  return nibcache[s];
+}
+
+int digi_bytes(int s)
+{
+  if ((s <= 0) || (s >= MAX_DIGI)) return 0;
+  return (digisample[s].length + 1) / 2;
+}
+
+int digi_totalbytes(void)
+{
+  int s, n = 0;
+  for (s = 1; s < MAX_DIGI; s++) n += digi_bytes(s);
+  return n;
+}
+
+// K = clock * F(basenote) / rate, so that the NMI period for the
+// frequency F of the played note is K / F
+unsigned digi_kvalue(int s, int ntsc)
+{
+  double clk = ntsc ? 1022727.0 : 985248.0;
+  int bn;
+  unsigned f;
+  double k;
+  if ((s <= 0) || (s >= MAX_DIGI)) return 0;
+  bn = digisample[s].basenote;
+  if (bn < 0) bn = 0;
+  if (bn > MAX_NOTES - 1) bn = MAX_NOTES - 1;
+  f = freqtbllo[bn] | (freqtblhi[bn] << 8);
+  k = clk * f / (double)digisample[s].rate;
+  if (k > 16777215.0) k = 16777215.0;
+  return (unsigned)(k + 0.5);
+}
+
+// the period at the base note (used while the frequency is still 0)
+int digi_nativeperiod(int s, int ntsc)
+{
+  double clk = ntsc ? 1022727.0 : 985248.0;
+  int p;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].rate)) return 65535;
+  p = (int)(clk / digisample[s].rate + 0.5);
+  if (p > 65535) p = 65535;
+  if (p < DIGI_MINPERIOD) p = DIGI_MINPERIOD;
+  return p;
+}
+
+// exactly like the 6502 division in dplayer.s
+int digi_period(int s, unsigned freq, int ntsc)
+{
+  unsigned k = digi_kvalue(s, ntsc);
+  unsigned p;
+  if (!freq) return digi_nativeperiod(s, ntsc);
+  p = k / freq;
+  if (p > 65535) p = 65535;
+  if (p < DIGI_MINPERIOD) p = DIGI_MINPERIOD;
+  return (int)p;
+}
+
+int digi_boost(void)
+{
+  if (digimode == DIGIMODE_CLASSIC) return 0;
+  if (digimode == DIGIMODE_BOOST) return 1;
+  return editorInfo.sidmodel ? 1 : 0;
+}
+
+// ---------------------------------------------------------------------------
+// Digi instruments
+// ---------------------------------------------------------------------------
+
+// a wavetable program "11 00 / FF 00": gate on after the 1st frame wave $09
+static int digiwaveprog(void)
+{
+  int p;
+  for (p = 0; p < MAX_TABLELEN - 1; p++)
+  {
+    if ((ltable[WTBL][p] == 0x11) && (rtable[WTBL][p] == 0x00) &&
+        (ltable[WTBL][p+1] == 0xff) && (rtable[WTBL][p+1] == 0x00))
+      return p + 1;
+  }
+  // append after the last used entry
+  for (p = MAX_TABLELEN - 1; p >= 0; p--)
+    if ((ltable[WTBL][p]) || (rtable[WTBL][p])) break;
+  p++;
+  if (p + 2 > MAX_TABLELEN) return 0;
+  ltable[WTBL][p] = 0x11;
+  rtable[WTBL][p] = 0x00;
+  ltable[WTBL][p+1] = 0xff;
+  rtable[WTBL][p+1] = 0x00;
+  return p + 1;
+}
+
+int digi_makeinstrument(int ins, int s)
+{
+  int w;
+  if ((ins <= 0) || (ins >= MAX_INSTR - 1) || (s <= 0) || (s >= MAX_DIGI)) return 0;
+  w = digiwaveprog();
+  if (!w) return 0;
+  memset(&instr[ins], 0, sizeof(INSTR));
+  instr[ins].ad = s;
+  instr[ins].sr = 0x00;
+  instr[ins].ptr[WTBL] = w;
+  instr[ins].firstwave = 0x09;
+  instr[ins].gatetimer = 0xc2;     // no hard restart, no gateoff
+  snprintf(instr[ins].name, MAX_INSTRNAMELEN, "%s", digisample[s].name[0] ? digisample[s].name : "Digi");
+  digiinstr[ins] = 1;
+  return 1;
+}
+
+int digi_isinstrument(int ins)
+{
+  if ((ins <= 0) || (ins >= MAX_INSTR)) return 0;
+  return digiinstr[ins] ? 1 : 0;
+}
+
+int digi_instrsample(int ins)
+{
+  if (!digi_isinstrument(ins)) return 0;
+  return instr[ins].ad < MAX_DIGI ? instr[ins].ad : 0;
+}
+
+// ---------------------------------------------------------------------------
+// WAV files
+// ---------------------------------------------------------------------------
+
+static unsigned rd16(const unsigned char *p) { return p[0] | (p[1] << 8); }
+static unsigned rd32(const unsigned char *p) { return p[0] | (p[1] << 8) | (p[2] << 16) | ((unsigned)p[3] << 24); }
+
+int digi_loadraw(const unsigned char *wav, int len, int s, int rate, const char *name)
+{
+  int pos = 12;
+  int fmt = 0, chans = 0, srate = 0, bits = 0;
+  const unsigned char *pcm = NULL;
+  int pcmlen = 0;
+  int frames, c, ch, outlen;
+  float *mono;
+  signed char *out;
+  float peak = 0;
+
+  if ((len < 12) || (memcmp(wav, "RIFF", 4)) || (memcmp(wav + 8, "WAVE", 4))) return 0;
+  while (pos + 8 <= len)
+  {
+    unsigned clen = rd32(wav + pos + 4);
+    const unsigned char *cd = wav + pos + 8;
+    if (clen > (unsigned)(len - pos - 8)) clen = len - pos - 8;
+    if (!memcmp(wav + pos, "fmt ", 4) && (clen >= 16))
+    {
+      fmt = rd16(cd);
+      chans = rd16(cd + 2);
+      srate = rd32(cd + 4);
+      bits = rd16(cd + 14);
+      if ((fmt == 0xfffe) && (clen >= 26)) fmt = rd16(cd + 24);
+    }
+    if (!memcmp(wav + pos, "data", 4))
+    {
+      pcm = cd;
+      pcmlen = clen;
+    }
+    pos += 8 + clen + (clen & 1);
+  }
+  if ((!pcm) || (chans < 1) || (srate < 1000)) return 0;
+  if (!(((fmt == 1) && ((bits == 8) || (bits == 16) || (bits == 24) || (bits == 32))) || ((fmt == 3) && (bits == 32)))) return 0;
+
+  frames = pcmlen / (chans * bits / 8);
+  if (frames <= 0) return 0;
+  mono = (float *)malloc(frames * sizeof(float));
+  if (!mono) return 0;
+  for (c = 0; c < frames; c++)
+  {
+    float sum = 0;
+    for (ch = 0; ch < chans; ch++)
+    {
+      const unsigned char *p = pcm + (c * chans + ch) * (bits / 8);
+      float v;
+      if (fmt == 3)
+      {
+        unsigned u = rd32(p);
+        memcpy(&v, &u, 4);
+      }
+      else if (bits == 8) v = (p[0] - 128) / 128.0f;
+      else if (bits == 16) v = (short)rd16(p) / 32768.0f;
+      else if (bits == 24) v = ((int)((p[0] << 8) | (p[1] << 16) | ((unsigned)p[2] << 24)) >> 8) / 8388608.0f;
+      else v = (int)rd32(p) / 2147483648.0f;
+      sum += v;
+    }
+    mono[c] = sum / chans;
+  }
+
+  if (rate <= 0) rate = srate < DIGI_DEFRATE ? srate : DIGI_DEFRATE;
+  outlen = (int)((double)frames * rate / srate);
+  if (outlen > DIGI_MAXLEN) outlen = DIGI_MAXLEN;
+  if (outlen < 2) outlen = 2;
+  {
+    float *res = (float *)malloc(outlen * sizeof(float));
+    double step = (double)srate / rate;
+    if (!res) { free(mono); return 0; }
+    for (c = 0; c < outlen; c++)
+    {
+      // box filter over the input span (anti-aliasing when downsampling)
+      double a = c * step, b = a + (step > 1.0 ? step : 1.0);
+      int i0 = (int)a, i1 = (int)b;
+      float sum = 0;
+      int n = 0, i;
+      if (step <= 1.0)
+      {
+        double f = a - i0;
+        float v0 = mono[i0 < frames ? i0 : frames - 1];
+        float v1 = mono[i0 + 1 < frames ? i0 + 1 : frames - 1];
+        res[c] = (float)(v0 + (v1 - v0) * f);
+      }
+      else
+      {
+        for (i = i0; (i < i1) && (i < frames); i++) { sum += mono[i]; n++; }
+        res[c] = n ? sum / n : 0;
+      }
+      if (fabsf(res[c]) > peak) peak = fabsf(res[c]);
+    }
+    out = (signed char *)malloc(outlen);
+    if (!out) { free(res); free(mono); return 0; }
+    if (peak < 0.0001f) peak = 1.0f;
+    for (c = 0; c < outlen; c++)
+    {
+      int v = (int)lrintf(res[c] / peak * 127.0f);
+      if (v > 127) v = 127;
+      if (v < -128) v = -128;
+      out[c] = v;
+    }
+    free(res);
+  }
+  free(mono);
+  c = digi_setsample(s, name, out, outlen, rate);
+  free(out);
+  return c;
+}
+
+int digi_loadwav(const char *name, int s, int rate)
+{
+  FILE *f = fopen(name, "rb");
+  unsigned char *buf;
+  long size;
+  int ok;
+  char base[DIGI_NAMELEN];
+  const char *p, *b = name;
+  if (!f) return 0;
+  fseek(f, 0, SEEK_END);
+  size = ftell(f);
+  fseek(f, 0, SEEK_SET);
+  if ((size <= 12) || (size > 64 * 1024 * 1024)) { fclose(f); return 0; }
+  buf = (unsigned char *)malloc(size);
+  if (!buf) { fclose(f); return 0; }
+  if (fread(buf, size, 1, f) != 1) { free(buf); fclose(f); return 0; }
+  fclose(f);
+  for (p = name; *p; p++) if ((*p == '/') || (*p == '\\')) b = p + 1;
+  snprintf(base, sizeof base, "%s", b);
+  {
+    char *dot = strrchr(base, '.');
+    if (dot) *dot = 0;
+  }
+  ok = digi_loadraw(buf, size, s, rate, base);
+  free(buf);
+  return ok;
+}
+
+static void wr16(FILE *f, unsigned v) { fputc(v & 0xff, f); fputc((v >> 8) & 0xff, f); }
+static void wr32(FILE *f, unsigned v) { wr16(f, v & 0xffff); wr16(f, v >> 16); }
+
+int digi_savewav(const char *name, int s)
+{
+  FILE *f;
+  int c, n;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return 0;
+  f = fopen(name, "wb");
+  if (!f) return 0;
+  n = digisample[s].length;
+  fwrite("RIFF", 4, 1, f);
+  wr32(f, 36 + n * 2);
+  fwrite("WAVEfmt ", 8, 1, f);
+  wr32(f, 16);
+  wr16(f, 1);
+  wr16(f, 1);
+  wr32(f, digisample[s].rate);
+  wr32(f, digisample[s].rate * 2);
+  wr16(f, 2);
+  wr16(f, 16);
+  fwrite("data", 4, 1, f);
+  wr32(f, n * 2);
+  for (c = 0; c < n; c++) wr16(f, (unsigned)(digisample[s].data[c] * 256) & 0xffff);
+  return fclose(f) == 0;
+}
+
+// ---------------------------------------------------------------------------
+// Song file block
+//   "DIGI" version mode count, per sample: slot name[24] len32 rate16
+//   basenote volume loop loopstart32 data[len]; then 64 bytes digiinstr
+// ---------------------------------------------------------------------------
+
+void digi_write(FILE *f)
+{
+  int s;
+  fwrite("DIGI", 4, 1, f);
+  fputc(1, f);
+  fputc(digimode, f);
+  fputc(digi_count(), f);
+  for (s = 1; s < MAX_DIGI; s++)
+  {
+    DIGISAMPLE *d = &digisample[s];
+    if (!d->length) continue;
+    fputc(s, f);
+    fwrite(d->name, DIGI_NAMELEN, 1, f);
+    wr32(f, d->length);
+    wr16(f, d->rate);
+    fputc(d->basenote, f);
+    fputc(d->volume, f);
+    fputc(d->loop, f);
+    wr32(f, d->loopstart);
+    fwrite(d->data, d->length, 1, f);
+  }
+  fwrite(digiinstr, MAX_INSTR, 1, f);
+}
+
+int digi_read(const unsigned char *buf, int len)
+{
+  int pos = 0, n, i;
+  digi_clearall();
+  if ((len < 7) || (memcmp(buf, "DIGI", 4))) return 0;
+  pos = 4;
+  if (buf[pos++] != 1) return 0;
+  digimode = buf[pos++];
+  if (digimode > DIGIMODE_BOOST) digimode = DIGIMODE_AUTO;
+  n = buf[pos++];
+  for (i = 0; i < n; i++)
+  {
+    int s, l;
+    char name[DIGI_NAMELEN];
+    if (pos + 1 + DIGI_NAMELEN + 13 > len) return 0;
+    s = buf[pos++];
+    memcpy(name, buf + pos, DIGI_NAMELEN);
+    name[DIGI_NAMELEN - 1] = 0;
+    pos += DIGI_NAMELEN;
+    l = rd32(buf + pos); pos += 4;
+    if ((s <= 0) || (s >= MAX_DIGI) || (l < 0) || (l > DIGI_MAXLEN) || (pos + 9 + l > len)) return 0;
+    {
+      int rate = rd16(buf + pos);
+      int bn = buf[pos + 2], vol = buf[pos + 3], loop = buf[pos + 4];
+      int ls = rd32(buf + pos + 5);
+      pos += 9;
+      digi_setsample(s, name, (const signed char *)(buf + pos), l, rate);
+      digisample[s].basenote = bn < MAX_NOTES ? bn : DIGI_DEFNOTE;
+      digisample[s].volume = vol;
+      digisample[s].loop = loop ? 1 : 0;
+      digisample[s].loopstart = (ls < l) ? (ls & ~1) : 0;
+      pos += l;
+    }
+  }
+  if (pos + MAX_INSTR <= len)
+  {
+    memcpy(digiinstr, buf + pos, MAX_INSTR);
+    pos += MAX_INSTR;
+  }
+  return pos;
+}
+
+// ---------------------------------------------------------------------------
+// Emulation. digi_frame() mirrors dg_frame in dplayer.s (at the end of the
+// frame), digi_applypending() mirrors dg_copy (at the start of the next
+// frame, together with the SID register writes), digi_advance() the NMI.
+// ---------------------------------------------------------------------------
+
+#define PEND_START 1
+#define PEND_STOP 2
+#define PEND_PERIOD 4
+
+static struct
+{
+  // frame side
+  unsigned char prevctrl;
+  unsigned lastfreq;
+  int pend;
+  int pendsample;
+  int pendperiod;
+  int preview;
+  int running;          // started (as far as the frame side knows)
+  // NMI side
+  volatile int active;
+  int smp;
+  const unsigned char *nib;
+  int pos, end, loop, loopstart;
+  int period, count;
+  int value;            // last value written to $D418 by the NMI
+} dg;
+
+void digi_setclock(int clock)
+{
+  clock_hz = clock;
+}
+
+void digi_reset(void)
+{
+  memset(&dg, 0, sizeof dg);
+}
+
+void digi_preview(int s, int note)
+{
+  unsigned f;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return;
+  if (note < 0) note = digisample[s].basenote;
+  if (note > MAX_NOTES - 1) note = MAX_NOTES - 1;
+  f = freqtbllo[note] | (freqtblhi[note] << 8);
+  dg.pendsample = s;
+  dg.pendperiod = digi_period(s, f, editorInfo.ntsc);
+  dg.pend = PEND_START;
+  dg.preview = 1;
+  dg.running = 1;
+}
+
+void digi_stoppreview(void)
+{
+  if (dg.preview)
+  {
+    dg.pend = PEND_STOP;
+    dg.preview = 0;
+    dg.running = 0;
+  }
+}
+
+void digi_frame(void)
+{
+  unsigned char *r = sidreg[1];
+  unsigned char ctrl = r[4];
+  unsigned freq = r[0] | (r[1] << 8);
+
+  if (numchannels <= DIGI_CHN) return;
+  if ((ctrl & 0x08) && (!(dg.prevctrl & 0x08)))
+  {
+    int s = r[5];
+    if ((s > 0) && (s < MAX_DIGI) && (digisample[s].length) && (!chn[DIGI_CHN].mute))
+    {
+      dg.pendsample = s;
+      dg.pendperiod = digi_period(s, freq, editorInfo.ntsc);
+      dg.pend = PEND_START;
+      dg.lastfreq = freq;
+      dg.running = 1;
+      dg.preview = 0;
+    }
+    else if (dg.running && !dg.preview)
+    {
+      dg.pend = PEND_STOP;
+      dg.running = 0;
+    }
+  }
+  else if ((!(ctrl & 0x09)) && (dg.running) && (!dg.preview))
+  {
+    dg.pend = PEND_STOP;
+    dg.running = 0;
+  }
+  else if ((dg.running) && (!dg.preview) && (freq != dg.lastfreq) && (freq))
+  {
+    dg.lastfreq = freq;
+    dg.pendperiod = digi_period(dg.pendsample, freq, editorInfo.ntsc);
+    dg.pend |= PEND_PERIOD;
+  }
+  dg.prevctrl = ctrl;
+  if ((chn[DIGI_CHN].mute) && (dg.running) && (!dg.preview))
+  {
+    dg.pend = PEND_STOP;
+    dg.running = 0;
+  }
+}
+
+void digi_applypending(void)
+{
+  int p = dg.pend;
+  if (!p) return;
+  dg.pend = 0;
+  if (p & PEND_STOP)
+  {
+    dg.active = 0;
+    return;
+  }
+  if (p & PEND_START)
+  {
+    int n;
+    dg.nib = getnibbles(dg.pendsample, &n);
+    if (!dg.nib) { dg.active = 0; return; }
+    dg.smp = dg.pendsample;
+    dg.pos = 0;
+    dg.end = n;
+    dg.loop = digisample[dg.smp].loop;
+    dg.loopstart = digisample[dg.smp].loopstart & ~1;
+    if (dg.loopstart >= n) dg.loop = 0;
+    dg.period = dg.pendperiod;
+    dg.count = dg.period;
+    dg.value = sidreg[0][0x18];
+    dg.active = 1;
+    return;
+  }
+  if (p & PEND_PERIOD) dg.period = dg.pendperiod;
+}
+
+int digi_active(void)
+{
+  return dg.active;
+}
+
+int digi_cyclestonmi(void)
+{
+  return dg.active ? dg.count : 0x7fffffff;
+}
+
+static unsigned char orbits(void)
+{
+  return sidreg[0][0x18] & (digi_boost() ? 0x70 : 0xf0);
+}
+
+int digi_advance(int cycles)
+{
+  if (!dg.active) return 0;
+  dg.count -= cycles;
+  if (dg.count > 0) return 0;
+  dg.count += dg.period;
+  dg.value = dg.nib[dg.pos] | orbits();
+  dg.pos++;
+  if (dg.pos >= dg.end)
+  {
+    if (dg.loop) dg.pos = dg.loopstart;
+    else
+    {
+      dg.active = 0;
+      dg.running = dg.running && dg.preview ? 0 : dg.running;
+      dg.value = sidreg[0][0x18];
+    }
+  }
+  return 1;
+}
+
+unsigned char digi_override(int reg, unsigned char value)
+{
+  if (!dg.active) return value;
+  switch (reg)
+  {
+    case 0x18: return dg.value;
+  }
+  if (digi_boost())
+  {
+    switch (reg)
+    {
+      case 0x12: return 0x49;
+      case 0x13: return 0x00;
+      case 0x14: return 0xf0;
+      case 0x17: return value & 0xfb;
+    }
+  }
+  return value;
+}
+
+int digi_currentnibble(void)
+{
+  if (!dg.active) return -1;
+  return dg.value & 0x0f;
+}
+
+int digi_playingsample(void)
+{
+  return dg.active ? dg.smp : 0;
+}
+
+int digi_position(void)
+{
+  return dg.active ? dg.pos : -1;
+}
