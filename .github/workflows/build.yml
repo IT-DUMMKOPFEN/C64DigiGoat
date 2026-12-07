@@ -21,7 +21,9 @@ jobs:
       - name: Install SDL2
         run: sudo apt-get update && sudo apt-get install -y libsdl2-dev python3-pil python3-numpy
       - name: Build
-        run: make TARGET=linux SDLINC=/usr/include/SDL2 -j4
+        run: |
+          touch src/gres.c
+          make TARGET=linux SDLINC=/usr/include/SDL2 -j4
       - name: Test (export and render the demo song)
         run: |
           build/linux/digigoat examples/digi_funk_machine.dgg --export=/tmp/demo.sid
@@ -60,7 +62,9 @@ jobs:
             mingw-w64-x86_64-python-pillow
             mingw-w64-x86_64-python-numpy
       - name: Build
-        run: make TARGET=msys2 -j4
+        run: |
+          touch src/gres.c
+          make TARGET=msys2 -j4
       - name: Package
         run: |
           P=C64DigiGoat-windows-x64
@@ -74,7 +78,7 @@ jobs:
           path: C64DigiGoat-windows-x64.zip
 
   macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: SDL2 framework
@@ -87,6 +91,7 @@ jobs:
           pip3 install --break-system-packages pillow numpy || pip3 install pillow numpy
       - name: Build (Apple Silicon and Intel)
         run: |
+          touch src/gres.c
           make TARGET=macnative ARCH=arm64 BUILDDIR=build/macarm SDLFW=$PWD/sdlfw -j4
           make TARGET=macnative ARCH=x86_64 BUILDDIR=build/macintel SDLFW=$PWD/sdlfw -j4
           lipo -create build/macarm/digigoat build/macintel/digigoat -output digigoat-universal
