@@ -60,6 +60,13 @@ on 2 and 4, offbeat open hats, SID offbeat bass, deep house chord stabs, a break
 choir pad and a clap roll (written by `tools/mkdemo_house.py`). Both songs are also in
 `examples/` as SID and PRG.
 
+## Instrument library
+
+`lib/instruments/` holds the instrument library of C64 GrooveGoat: 5325 instruments for the 6581
+and the 8580, sorted by category (drums, bass, leads, pads, arpeggios, Viking and Electro
+styles ...). The packages carry it next to the program (macOS: inside the app); the Library
+button of the instrument panel, Beat and Compose use it.
+
 ## Changes
 
 **1.0.1**
