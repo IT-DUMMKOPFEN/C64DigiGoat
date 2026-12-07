@@ -64,7 +64,6 @@ static const char *genkeys[] = {
   "SHIFT+F7      Change hardrestart ADSR",
   "SHIFT+F8      Switch 6581/8580 SID",
   "SHIFT+F9      Toggle reSID interpolation",
-  "SHIFT+F10     Join Songs (subtunes, medley)",
   "SHIFT+, .     Move song startpos & restart",
   "TAB           Cycle between editing modes",
   "INS           Insert row (on endmark:",
@@ -73,10 +72,10 @@ static const char *genkeys[] = {
   "CTRL/CMD+Y    Redo (also CTRL+SHIFT+Z)",
   "CTRL/CMD+R    Random instrument generator",
   "CTRL/CMD+L    Instrument library",
-  "CTRL/CMD+B    Piano keyboard on/off",
+  "CTRL/CMD+B    Sample editor",
   "CTRL/CMD+D    Beat editor (cursor channel)",
   "CTRL/CMD+I    Improve the current subtune",
-  "CTRL/CMD+K    Speech generator (cursor channel)",
+  "CTRL/CMD+K    Sample library",
   "CTRL/CMD+O    Orderlist editor (all voices)",
   "SHIFT+ESC     Clear/optimize musicdata",
   "ESC           Exit program",
@@ -131,7 +130,7 @@ static const char *patternkeys[] = {
   "SHIFT+O,P     Shrink/expand pattern",
   "SHIFT+X,C,V   Cut,copy,paste pattern",
   "SHIFT+Z       Cycle autoadvance-mode",
-  "SHIFT+1,2,3   Mute voice 1-3 of this SID",
+  "SHIFT+1,2,3   Mute track 1-3",
   NULL
 };
 
@@ -146,8 +145,8 @@ static const char *songkeys[] = {
   "SHIFT+L       Mark/unmark whole orderlist",
   "SHIFT+R       Insert repeat command",
   "SHIFT+X,C,V   Cut,copy,paste orderlist",
-  "SHIFT+1,2,3   Swap with voice 1-3 (same SID)",
-  "CTRL+O, Edit  Orderlist editor (all voices)",
+  "SHIFT+1,2,3   Swap with track 1-3",
+  "CTRL+O, Edit  Orderlist editor (4 tracks)",
   NULL
 };
 
@@ -175,49 +174,30 @@ static const char *instkeys[] = {
 };
 
 static const char *multisid[] = {
-  "SIDs 1/2/4/8  Number of SIDs (toolbar)",
-  "              3, 6, 12 or 24 channels",
-  "Channel n.m   SID n, voice m",
-  "SID x-y tabs  Show channels of other SIDs",
-  "BACKQUOTE     Next channel (all SIDs)",
-  "Filters       Each SID has its own filter",
-  "              & volume (cmds A,B,C,D)",
-  "Tempo F/E     Affects all channels",
-  ".sng          GoatTracker 2 (1 SID) and",
-  "              GoatTracker Stereo (2 SIDs)",
-  ".ggt          DigiGoat format (4/8 SIDs)",
+  "Tracks        SID 1-3 and DIGI (samples)",
+  "DIGI notes    Digi instrument = sample,",
+  "              note = rate (C-4 = own rate),",
+  "              === stops, 1XY-4XY bend it",
+  "CTRL+F        Digi instrument for the sample",
+  "Digi: button  Auto / Classic / Boost (8580)",
+  ".dgg          C64 DigiGoat song format",
+  ".sng .ggt     Import (SID 1 voices)",
   NULL
 };
 
 static const char *newkeys[] = {
-  "Kbd: EN/DE    Shortcut layout (DE: Z/Y swap)",
-  "Library       Search by typing, TAB 6581/8580",
-  "              SPACE preview, INS/* favourite",
-  "Dice button   Random instrument: R generate,",
-  "              SPACE preview, ENTER use it",
-  "Audio/Video   Export WAV, MP3 or MP4 video",
-  "Backups       .bak on save, autosave every",
-  "              3 min. (start dialog), recovery",
-  "Piano         Played notes of all voices,",
-  "              click a key to play (CTRL+B)",
-  "MIDI          MIDI keyboard: edit mode enters",
-  "              notes, jam mode plays chords",
-  "Pattern tools Transpose, mark, cut/copy/paste",
-  "              buttons above the pattern editor",
+  "Samples       Toolbar: the sample editor",
+  "Library       SAMPLE panel: built-in samples",
+  "Load WAV      SAMPLE panel: 8-32 bit WAV",
+  "Quadrascope   One scope per track",
   "Beat editor   CTRL+D: drum beats by genre,",
-  "              SPACE preview, ENTER insert",
-  "Speech        CTRL+K: English text as speech",
-  "              on the cursor channel (F1 test)",
+  "              on DIGI with digi drums",
   "Compose       CTRL+G: new song from a genre,",
-  "              33 genres with subgenres",
-  "MIDI file     CTRL+F: MIDI file -> new song,",
-  "              1-8 SIDs, A converts again",
+  "              with digi drums",
   "Bass          CTRL+P: bass, chords, arpeggios",
-  "              on the cursor voice, or a new SID",
-  "Orderlist ed. CTRL+O: all voices side by side,",
-  "              copy, duplicate, move, transpose",
-  "Pattern rows  Rows of new patterns per song",
-  "              (orderlist editor, Clear)",
+  "Improve       CTRL+I: better drums, bass ...",
+  "Orderlist ed. CTRL+O: all tracks side by side",
+  "Manual        M: English / Deutsch (L)",
   NULL
 };
 
@@ -311,7 +291,7 @@ void onlinehelp(int standalone, int context)
     printtext(95, third++, HELP_HEADER, "INSTRUMENT / TABLE EDIT MODE");
     third = printrows(95, third, HELP_NORMAL, instkeys);
     third++;
-    printtext(95, third++, HELP_HEADER, "MULTI-SID");
+    printtext(95, third++, HELP_HEADER, "DIGI TRACK");
     third = printrows(95, third, HELP_NORMAL, multisid);
     third++;
     printtext(95, third++, HELP_HEADER, "NEW IN C64 DIGIGOAT");
@@ -429,7 +409,8 @@ typedef struct
   int numtoc;
 } DOCUMENT;
 
-static DOCUMENT documents[2] = {{"manual.txt", "Manual"}, {"history.txt", "History of C64 SID music"}};
+static DOCUMENT documents[3] = {{"manual_en.txt", "Manual"}, {"history.txt", "History of C64 SID music"}, {"manual_de.txt", "Handbuch"}};
+int helplang = 0;   // 0 English, 1 Deutsch
 static DOCUMENT *doc = &documents[0];
 
 #define manlines (doc->lines)
@@ -553,8 +534,11 @@ static void showdocument(int which)
     printtext(3, 0, MKCOL(C_HEADERTEXT, C_HEADER), title);
     numuibuttons = 0;
     // switch to the other document
-    if (which == 0)
+    if (which != 1)
+    {
       ui_drawbutton(MAX_COLUMNS - 31, 0, " " GS_PRG " History ", BTN_HISTORY, 0, 0);
+      ui_drawbutton(MAX_COLUMNS - 44, 0, which == 2 ? " English (L) " : " Deutsch (L) ", BTN_KBDLAYOUT, 0, 0);
+    }
     else
       ui_drawbutton(MAX_COLUMNS - 31, 0, " " GS_NOTE " Manual  ", BTN_HISTORY, 0, 0);
     printtext(MAX_COLUMNS - 19, 0, MKCOL(C_BUTTONTEXT, C_BUTTON), "  Close (ESC)  ");
@@ -645,10 +629,11 @@ static void showdocument(int which)
       if (id == BTN_MANUAL) view = param;
       if (id == BTN_HISTORY)
       {
-        showdocument(which ^ 1);
+        showdocument(which == 1 ? (helplang ? 2 : 0) : 1);
         doc = &documents[which];
         continue;
       }
+      if ((id == BTN_KBDLAYOUT) && (which != 1)) rawkey = KEY_L;
     }
     switch (rawkey)
     {
@@ -669,10 +654,25 @@ static void showdocument(int which)
       break;
       case KEY_H:
       case KEY_M:
-      if (((rawkey == KEY_H) && (which == 0)) || ((rawkey == KEY_M) && (which == 1)))
+      if (((rawkey == KEY_H) && (which != 1)) || ((rawkey == KEY_M) && (which == 1)))
       {
-        showdocument(which ^ 1);
+        showdocument(which == 1 ? (helplang ? 2 : 0) : 1);
         doc = &documents[which];
+      }
+      break;
+      case KEY_L:
+      if (which != 1)
+      {
+        // the other language at the same chapter number
+        int chap = 0, k;
+        for (k = 0; k < numtoc; k++) if (mantoc[k] <= view + 1) chap = k;
+        helplang = (which == 0);
+        which = helplang ? 2 : 0;
+        doc = &documents[which];
+        buildmanual();
+        view = (chap < numtoc) ? mantoc[chap] : 0;
+        snprintf(title, sizeof title, "C64 DigiGoat " PROGRAMVERSION " - %s", doc->title);
+        hitline = -1;
       }
       break;
       case KEY_F:
@@ -712,7 +712,7 @@ static void showdocument(int which)
 
 void showmanual(void)
 {
-  showdocument(0);
+  showdocument(helplang ? 2 : 0);
 }
 
 void showhistory(void)
@@ -725,8 +725,10 @@ void showhistory(void)
 // ---------------------------------------------------------------------------
 
 static const char *credits[] = {
-  "C64 DigiGoat is based on GoatTracker 2.76 and uses:",
+  "C64 DigiGoat is based on C64 GrooveGoat and GoatTracker 2.76 and uses:",
   "",
+  "C64 DigiGoat & C64 GrooveGoat        IT-Dummkopfen (made with AI help: Claude)",
+  "Digi player, samples, Amiga look     IT-Dummkopfen + Claude (2026)",
   "GoatTracker 2 editor & playroutine   Lasse \xd6\xf6rni (Cadaver), Covert Bitops",
   "GoatTracker 2 \"Silver Fork\"          Joel Ricci  (github.com/joelricci/goattracker2)",
   "Undo system                          Jason Page (GoatTracker Ultra)",
@@ -744,7 +746,9 @@ static const char *credits[] = {
   "faac AAC encoder 2.2.0               M. Bakker, K. Nikiel, N. Schimmelmann - LGPL 2.1",
   "minih264 / minimp4 (H.264, MP4)      lieff (github.com/lieff) - CC0 public domain",
   "Instrument library                   6581 & 8580 sets (IT-Dummkopfen)",
-  "SID file format (PSID v2/v3/v5)      High Voltage SID Collection",
+  "Digi sample library (20 samples)     synthesised for C64 DigiGoat - free to use",
+  "SID file format (RSID)               High Voltage SID Collection",
+  "Inspiration                          Bad Cat (Chris H\xfclsbeck, 1987), ProTracker",
   "",
   "License: GNU General Public License v2 or later. The C64 playroutine and",
   "the songs, SID, PRG, audio and video files you create are free to use for",
@@ -774,8 +778,8 @@ void showinfo(void)
     sprintf(buf, "Version %s", PROGRAMVERSION);
     printtext(x + 22, y + 5, MKCOL(14, C_PANEL), buf);
     printtext(x + 22, y + 6, MKCOL(8, C_PANEL), "Author: " PROGRAMAUTHOR);
-    printtext(x + 22, y + 8, MKCOL(7, C_PANEL), "Multi-SID music editor for the Commodore 64:");
-    printtext(x + 22, y + 9, MKCOL(7, C_PANEL), "1, 2, 4 or 8 SID chips - up to 24 voices.");
+    printtext(x + 22, y + 8, MKCOL(7, C_PANEL), "Music editor for the Commodore 64 in the Amiga tracker style:");
+    printtext(x + 22, y + 9, MKCOL(7, C_PANEL), "3 SID voices + a digi track for 4 bit samples (NMI on $D418).");
     for (c = 0; c < 5; c++)
     {
       printglyph(x + 22 + c * 3, y + 11, MKCOL(C_RB1 + c, C_PANEL), GL_FULL);
@@ -839,7 +843,7 @@ void showwelcomewindow(void)
     "F12          keyboard help, Manual button: manual",
     "CTRL+Z / Y   undo / redo (Kbd: EN/DE in the status bar)",
     "",
-    "More voices: choose 2, 4 or 8 SIDs (up to 24 voices).",
+    "Digi track: samples next to the 3 SID voices (DIGI).",
     "Instruments: Library button (search, favourites,",
     "preview) or the dice button for a random instrument.",
     "Share your song: Audio (WAV/MP3) and Video (MP4).",
@@ -1025,12 +1029,12 @@ int showversioninfo(int frominfo)
   int sidew = x, rightx = x + w, rightw = MAX_COLUMNS - x - w;
   static const char *items[] =
   {
-    "A new modern look: rounded buttons and panels, dialogs float over the dimmed screen",
-    "23 colour schemes - Paper is the new default, the menu at the top right shows each live",
-    "10 light ones, 4 with high contrast and 9 dark ones - from Mint and Rose to HC Yellow",
-    "The piano keyboard sits in its own frame, in the colours of the scheme",
-    "Tooltips in high contrast, easy to read in every scheme",
-    "Everything stays where you know it - only the paint is new",
+    "3 SID voices + a digi track for 4 bit samples, like Bad Cat (1987)",
+    "An Amiga tracker look: 4 tracks with VU bars, quadrascope, sample panel",
+    "Samples from WAV files or the built-in library, a sample editor (CTRL+B)",
+    "8580 boost mode: loud samples on the 8580 too (Digi: button)",
+    "Compose and Beat with digi drums, Improve, Bass, the instrument library",
+    "Export: .dgg, RSID, PRG with player screen, WAV, MP3, MP4 - manual in EN and DE",
     NULL
   };
   if (y < 0) y = 0;
@@ -1044,9 +1048,9 @@ int showversioninfo(int frominfo)
     printmainscreen();
     dlg_drawframe(x, y, w, h, "Welcome to C64 DigiGoat " PROGRAMVERSION);
     ly = y + 2;
-    printtext(x + 3, ly++, MKCOL(14, C_PANEL), "Version " PROGRAMVERSION " - The Goat Got a Makeover");
+    printtext(x + 3, ly++, MKCOL(14, C_PANEL), "Version " PROGRAMVERSION " - The Goat Goes Digital");
     ly++;
-    printtext(x + 3, ly++, MKCOL(7, C_PANEL), "A fresh coat of paint for every taste - pick your favourite:");
+    printtext(x + 3, ly++, MKCOL(7, C_PANEL), "What C64 DigiGoat brings:");
     ly++;
     for (c = 0; items[c]; c++)
     {
@@ -1054,8 +1058,8 @@ int showversioninfo(int frominfo)
       printtext(x + 6, ly++, MKCOL(15, C_PANEL), items[c]);
     }
     ly++;
-    printtext(x + 3, ly++, MKCOL(15, C_PANEL), "Thanks to all of you for the comments and ideas - keep them coming, and keep");
-    printtext(x + 3, ly, MKCOL(14, C_PANEL), "grooving. Thank you!");
+    printtext(x + 3, ly++, MKCOL(15, C_PANEL), "Made by IT-Dummkopfen with AI help. Have fun with samples on the C64 - and keep");
+    printtext(x + 3, ly, MKCOL(14, C_PANEL), "grooving!");
     printglyph(x + 24, ly, MKCOL(C_RB1, C_PANEL), GL_HEART);
     if (frominfo) printtext(x + 3, by - 2, MKCOL(3, C_PANEL), "ENTER / Let's groove!: the program info   ESC: close");
     else printtext(x + 3, by - 2, MKCOL(3, C_PANEL), "ENTER / ESC / click: start   (shown once for every new version)");

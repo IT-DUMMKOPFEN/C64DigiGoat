@@ -87,7 +87,8 @@ int stereowidth(void)
   static const int w[5] = {0, 100, 90, 80, 70};
   return w[stereomode <= 4 ? stereomode : 1];
 }
-unsigned themesetting = THEME_DEFAULT;   // the colour scheme (0 = Paper)
+unsigned themesetting = THEME_DEFAULT;   // the colour scheme (0 = Amiga)
+extern int helplang;
 static unsigned oldthemesetting = 0;   // night / day before 1.4 (unused)
 unsigned prgfrontend = 1;
 unsigned prgpiano = 1;          // piano keyboard on the screen of a runnable PRG
@@ -902,7 +903,9 @@ static void loadconfig(void)
   getlineparam(configfile, versioninfoseen);
   getparam(configfile, &versioninfoalways);
   getparam(configfile, &themesetting);
+  getparam(configfile, (unsigned *)&helplang);
   fclose(configfile);
+  helplang &= 1;
   versioninfoalways &= 1;
   if (!strcmp(versioninfoseen, "-")) versioninfoseen[0] = 0;
   midion &= 1;
@@ -982,7 +985,8 @@ static void saveconfig(void)
     ";MIDI device (- = all devices)\n%s\n\n"
     ";Version whose info window was shown (- = none)\n%s\n\n"
     ";Show the version info at every start (0 = no, 1 = yes)\n%d\n\n"
-    ";Colour scheme (0 = Paper, 1 = Graphite, 2 = Lavender, 3 = Sand, 4 = Frost, 5 = Ocean,\n; 6 = Forest, 7 = Neon, 8 = Sunset, 9 = Amber, 10 = C64 Modern, 11 = Mono, 12 = Sky,\n; 13 = Mint, 14 = Rose, 15 = Peach, 16 = Lemon, 17 = Latte, 18 = Solar Light, 19 = HC Light,\n; 20 = HC Dark, 21 = HC Yellow, 22 = Midnight)\n%d\n\n",
+    ";Colour scheme (0 = Amiga, 1 = Paper, 2 = Graphite ... 23 = Midnight)\n%d\n\n"
+    ";Language of the manual (0 = English, 1 = Deutsch)\n%d\n\n",
     b,
     mr,
     hardsid,
@@ -1039,7 +1043,8 @@ static void saveconfig(void)
     mididevice[0] ? mididevice : "-",
     versioninfoseen[0] ? versioninfoseen : "-",
     versioninfoalways,
-    themesetting);
+    themesetting,
+    helplang);
   fclose(configfile);
 }
 

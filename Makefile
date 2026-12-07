@@ -102,7 +102,7 @@ OBJS = $(addprefix $(BUILDDIR)/,$(CSRC:.c=.o) $(CXXSRC:.cpp=.o) $(RESIDSRC:.cpp=
 
 all: $(EXE)
 
-$(SRCDIR)/gres.c: tools/mkres.py tools/mklogo.py $(SRCDIR)/player.s $(SRCDIR)/altplayer.s $(SRCDIR)/mplayer.s $(SRCDIR)/frontend.s docs/manual.txt docs/history.txt docs/credits.txt res/version-1.0.jpg $(SRCDIR)/dplayer.s res/digilib.bin
+$(SRCDIR)/gres.c: tools/mkres.py tools/mklogo.py $(SRCDIR)/player.s $(SRCDIR)/altplayer.s $(SRCDIR)/mplayer.s $(SRCDIR)/frontend.s docs/manual_en.txt docs/manual_de.txt docs/history.txt docs/credits.txt res/version-1.0.jpg $(SRCDIR)/dplayer.s res/digilib.bin
 	python3 tools/mkres.py
 
 $(BUILDDIR)/codecs/lame/%.o: $(SRCDIR)/codecs/lame/%.c $(SRCDIR)/codecs/lame/config.h

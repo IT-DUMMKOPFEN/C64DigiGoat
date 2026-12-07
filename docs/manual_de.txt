@@ -1,0 +1,585 @@
+# C64 DigiGoat 1.0 - Handbuch
+
+C64 DigiGoat ist ein Musikeditor für den Commodore 64, der die drei Stimmen des SID-Soundchips
+mit einer vierten Spur für digitale Samples verbindet - die Technik, mit der Chris Huelsbeck,
+Martin Galway, Rob Hubbard und andere in den Achtzigern Drums, Stimmen und Orchester-Hits neben
+der normalen SID-Musik abspielten. Das Aussehen folgt den Amiga-Trackern (ProTracker): vier
+Spuren nebeneinander, ein Quadrascope, ein Sample-Bereich.
+
+C64 DigiGoat ist von IT-Dummkopfen (mit Hilfe einer KI). Es basiert auf C64 GrooveGoat, das
+auf GoatTracker 2 von Lasse Oorni (Cadaver) und dessen "Silver Fork" von Joel Ricci basiert.
+
+Was es kann:
+
+- 3 SID-Stimmen (ein SID-Chip, 6581 oder 8580) plus eine Digi-Spur für 4-Bit-Samples
+- Samples aus WAV-Dateien (8-32 Bit, mono oder stereo, beliebige Rate) oder aus der
+  eingebauten Sample-Bibliothek (Drums, Orchester-Hit, Bläser, Slap-Bass, Funk-Gitarre,
+  Stimmen, Scratch ...)
+- die Digi-Spur spielt Samples in jeder Tonhöhe: die Note im Pattern bestimmt die Abspielrate
+- ein Sample-Editor: Rate, Grundton, Lautstärke, Loop, Normalisieren, Umkehren, Ausblenden,
+  Kürzen, Umrechnen
+- der "Boost"-Modus für den 8580, damit Samples auch dort laut sind (siehe "Digi-Modi")
+- Compose: komplette Songs in 33 Genres mit Digi-Drums für den ganzen Song
+- Beat-Editor: 959 Drum-Beats in 12 Genres - auf der Digi-Spur mit Digi-Drum-Samples
+- Bass, Chords & Arps, Improve, die Instrumenten-Bibliothek mit über 5000 Instrumenten und der
+  Zufalls-Instrumentgenerator für die SID-Stimmen
+- Export: das C64-DigiGoat-Songformat (.dgg), lauffähige C64-Programme (PRG) mit
+  Player-Bildschirm, SID-Dateien (RSID), reine Musik als PRG/BIN, WAV, MP3 und MP4-Video mit
+  4 Oszilloskopen
+- 24 Farbthemen (Amiga ist voreingestellt), Mausbedienung, Tooltips, Rückgängig/Wiederholen,
+  Sicherungskopien
+- dieses Handbuch auf Deutsch und Englisch (L wechselt die Sprache)
+
+Plattformen: Windows 11 (x64), macOS (Apple Silicon und Intel) und Linux (x86-64).
+
+Dieses Handbuch ist im Programm eingebaut: F12 oder der Help-Knopf, dann Manual (oder M).
+Mit den Cursortasten, Bild auf/ab, Pos1/Ende oder dem Mausrad blättern, LINKS und RECHTS
+springen zum vorigen / nächsten Kapitel, ein Klick auf ein Kapitel links springt dorthin, F
+sucht (F3 oder N: nächste Stelle), L wechselt zwischen Deutsch und Englisch, H öffnet die
+Geschichte der C64-SID-Musik (englisch), ESC schließt.
+
+# Erste Schritte
+
+## Der Bildschirm
+
+|  Werkzeugleiste  New, Open, Save, Ins (Instrument laden / speichern), Samples
+|                  (Sample-Editor), SID, PRG, Audio, Video (Export), Farbthema, Help, Info
+|  Einstellungen   Play, Pos, Patt, Stop, Follow, SID-Modell, Digi-Modus, PAL/NTSC, Tempo,
+|                  Hard Restart, FV, PO, RO, INT, FP
+|  ORDERLIST       Die Reihenfolge der Patterns der 4 Spuren (SID1, SID2, SID3, DIGI)
+|  SONG INFO       Name, Autor, Veröffentlichung
+|  DIGI SAMPLES    Die 31 Sample-Plätze und der C64-Speicher, den sie brauchen
+|  INSTRUMENT      Die Instrument-Parameter mit der ADSR-Grafik (bei einem
+|                  Digi-Instrument: sein Sample)
+|  WAVE PULSE FILTER SPEED   Die vier Tabellen der SID-Klangprogramme
+|  QUADRASCOPE     Ein Oszilloskop für jede Spur
+|  SAMPLE          Das aktuelle Sample: Wellenform, Länge, Rate, Grundton, Lautstärke,
+|                  Loop und die Knöpfe Load WAV, Library, Make Digi Ins, Editor
+|  PATTERNS        Die 4 Spuren nebeneinander, jede mit ihrem VU-Balken; in der Kopfzeile
+|                  die Werkzeuge Compose, Bass, Beat, Improve, Orderlist
+|  Statusbereich   Oktave, Edit-/Jam-Modus, Autoadvance, Tasten, Tastaturlayout, Schritt,
+|                  Rückgängig, Wiederholen, Abspielstatus und Zeit, Positionen der Spuren,
+|                  Meldungen, Lautstärke
+
+Jeder Knopf erklärt sich in der Meldungszeile, solange die Maus darüber steht, und nach zwei
+Sekunden zeigt ein Tooltip seinen Namen und sein Tastenkürzel.
+
+## Ein erster Song in fünf Minuten
+
+1. Klicke New. Der Song hat 4 Spuren: SID 1, SID 2, SID 3 und DIGI.
+2. Digi-Drums: klicke Library im SAMPLE-Bereich, wähle "Kick Electro" und drücke ENTER. Klicke
+   "Make Digi Ins" - Instrument 01 spielt jetzt dieses Sample. Wähle Sample-Platz 02 (in DIGI
+   SAMPLES anklicken), lade "Snare" aus der Bibliothek, Make Digi Ins (Instrument 02), und
+   genauso Platz 03 "HiHat closed" (Instrument 03).
+3. Klicke in die DIGI-Spur und drücke SPACE für den Edit-Modus. Stelle die Oktave auf 4
+   (/ und * oder der Octave-Knopf), wähle Instrument 01 (- und +) und drücke Y (auf einer
+   englischen Tastatur Z): die Note C-4 spielt das Sample mit seiner eigenen Rate. Snare und
+   HiHats genauso eingeben - oder einfach Beat klicken, während der Cursor in der DIGI-Spur ist.
+4. Klicke in SID 1, wähle mit Library ein Instrument (zum Beispiel einen Bass) und gib Noten
+   ein.
+5. F1 spielt den Song, F4 stoppt. F11 (Save) speichert ihn als .dgg.
+6. Export: SID (F9) für SID-Player, PRG für einen echten C64 oder einen Emulator, Audio oder
+   Video.
+
+Noch schneller: Compose (STRG+G) schreibt einen ganzen Song mit SID-Stimmen und Digi-Drums.
+
+Mit einer deutschen Tastatur den Knopf "Kbd" im Statusbereich auf DE stellen, dann liegen Y
+und Z wie beschriftet (die unterste Notenreihe beginnt mit Y).
+
+## Hinweise
+
+- Speichere deine Songs als .dgg. Exportierte SID-, PRG-, BIN-, WAV-, MP3- und MP4-Dateien
+  können nicht wieder in den Editor geladen werden.
+- Samples brauchen C64-Speicher: etwa 3 KB pro Sekunde bei 6000 Hz. Achte auf den
+  Speicherbalken in DIGI SAMPLES (bei einem normalen Song sind etwa 40 KB für Samples frei).
+- Der NMI der Samples kostet Rechenzeit (etwa 25-40 % bei 7000 Hz). Programme, die die
+  C64-Musik verwenden, müssen den NMI (CIA 2) dem Player überlassen.
+- Auf einem echten 8580 sind die klassischen $D418-Samples fast unhörbar - nimm den
+  Boost-Modus (Auto).
+- reSID ist einem echten SID sehr nah, aber jeder echte 6581 klingt etwas anders, besonders
+  bei Filtern und Samples.
+
+# Die Digi-Spur
+
+## Wie C64-Samples funktionieren
+
+Der SID hat keinen Sample-Kanal. In den Achtzigern fanden Programmierer einen Trick: die
+Gesamtlautstärke des SID ($D418, 4 Bit) ändert den Ausgangspegel sofort. Tausende Male pro
+Sekunde von einem Interrupt geschrieben, wird die Lautstärke zu einem 4-Bit-Digital-Analog-
+Wandler. Bad Cat (Chris Huelsbeck, 1987), Arkanoid, Ghostbusters und viele andere spielen so
+ihre Drums und Stimmen, während die drei SID-Stimmen die Musik spielen.
+
+C64 DigiGoat macht es genauso:
+
+- ein Timer der CIA 2 löst für jedes Sample einen nicht maskierbaren Interrupt (NMI) aus,
+  mit 4000 bis 9000 Hz
+- der NMI schreibt den nächsten 4-Bit-Wert nach $D418 (die Filtermodus-Bits bleiben gesetzt)
+- zwei Samples passen in ein Byte, eine Sekunde bei 6000 Hz braucht also 3000 Bytes
+- die drei SID-Stimmen spielt wie gewohnt die GoatTracker-Playroutine, einmal pro Frame
+
+## Digi-Modi (6581 und 8580)
+
+Der Lautstärke-Trick funktioniert, weil der 6581 einen großen Gleichspannungsanteil im Ausgang
+hat: eine Änderung der Lautstärke verschiebt diesen Pegel. Der 8580 hat fast keinen, deshalb
+sind klassische Samples dort fast stumm. C64 DigiGoat hat deshalb drei Modi (Knopf "Digi:" in
+der Einstellungsleiste):
+
+|  Auto      6581: Classic, 8580: Boost (voreingestellt)
+|  Classic   Nur $D418, wie die Spiele der Achtziger. Laut auf dem 6581.
+|  Boost     Während ein Sample spielt, hält Stimme 3 einen festen Pegel (Pulswelle mit
+|            Testbit, Sustain $F, ungefiltert). Das Lautstärkeregister skaliert diesen
+|            Pegel, so ist das Sample auf dem 8580 und dem 6581 laut.
+
+Im Boost-Modus wird Stimme 3 ausgeliehen, solange ein Sample spielt: was die Spur SID 3
+spielt, ist während des Samples nicht zu hören und geht weiter, wenn das Sample endet. Für den
+8580 bewährt: Stimme 3 für Klänge nutzen, die pausieren, wenn die Drums spielen, oder sie frei
+lassen. Compose macht das automatisch: liegen die SID-Drums auf Stimme 3, werden sie durch die
+Digi-Drums ersetzt.
+
+Der Modus wird mit dem Song gespeichert und vom exportierten Player verwendet.
+
+## Digi-Instrumente
+
+Ein Digi-Instrument verbindet ein Sample mit den Patterns. Es ist ein normales Instrument mit
+besonderen Werten:
+
+|  Attack/Decay     Die Sample-Nummer (01-1F) - angezeigt als "Digi Sample"
+|  Sustain/Release  00
+|  Wavetable Pos    Ein kurzes Wave-Programm "11 00 / FF 00"
+|  HR/Gate Timer    C2 (kein Hard Restart, kein Gate-Off)
+|  1stFrame Wave    09 (Gate + Testbit: das startet das Sample)
+
+Diese Werte musst du nicht selbst setzen: "Make Digi Ins" im SAMPLE-Bereich (oder STRG+F)
+legt das Instrument für das aktuelle Sample im ersten freien Instrumentplatz an. Der
+Instrument-Editor zeigt dann "DIGI INS" in der Kopfzeile und das Sample unter den Parametern.
+
+## Noten auf der Digi-Spur
+
+|  Note        Startet das Sample. Die Note bestimmt die Rate: beim Grundton des Samples
+|              (meist C-4) spielt es mit seiner eigenen Rate, eine Oktave höher doppelt so
+|              schnell.
+|  ===         Key-Off stoppt das Sample.
+|  Instrument  Das Digi-Instrument (= das Sample)
+|  Befehle     1XY/2XY Portamento, 3XY Tonportamento und 4XY Vibrato ändern die Rate,
+|              während das Sample spielt (Scratches, Pitch-Bends). Andere Befehle wirken
+|              nicht.
+
+Ein Sample spielt bis zu seinem Ende (oder endlos mit Loop), bis zu einem Key-Off oder bis zur
+nächsten Note. Die höchste Rate liegt bei etwa 9000 Hz (PAL); höhere Noten werden darauf
+begrenzt. Drums klingen am besten auf ihrem Grundton. Bass, Akkorde und Stimmen können als
+Melodie gespielt werden - nimm sie mit 5500-6500 Hz auf, damit höhere Noten noch unter die
+Grenze passen.
+
+Neben jeder Digi-Note steht in der DIGI-Spur der Name ihres Samples, und die Kopfzeile der
+Spur zeigt das Sample, das gerade spielt.
+
+## Sample-Plätze und Speicher
+
+Der Song hat 31 Sample-Plätze (01-1F). DIGI SAMPLES zeigt sie mit ihren Namen; ein Klick wählt
+einen aus. Der Speicherbalken zeigt den C64-Speicher aller Samples. Beim Export kommen nur
+Samples in die Datei, die ein Digi-Instrument verwendet.
+
+## Der SAMPLE-Bereich
+
+|  < 01 >          Der aktuelle Sample-Platz (Pfeile anklicken)
+|  Play-Knopf      Das Sample anhören (auf seinem Grundton)
+|  Editor          Öffnet den Sample-Editor (STRG+B)
+|  Wellenform      Klick zum Anhören; der Loop ist andersfarbig, die Abspielposition ein Strich
+|  Load WAV        Eine WAV-Datei in den Platz laden (die C64-Rate wählst du aus)
+|  Library         Die eingebaute Sample-Bibliothek (STRG+K)
+|  Make Digi Ins   Ein Digi-Instrument für das Sample (STRG+F)
+
+## Sample-Editor (STRG+B)
+
+Der Sample-Editor zeigt links alle 31 Plätze und rechts das aktuelle Sample: eine große
+Wellenform (hell: das 8-Bit-Original, Umriss: die 4-Bit-Fassung des C64).
+
+|  Name          Klick zum Umbenennen
+|  Rate          Die Abspielrate beim Grundton (-500, -100, +100, +500 Hz). Ändert Tonhöhe
+|                und Länge, nicht die Daten.
+|  Base note     Die Note, die mit dieser Rate spielt (voreingestellt C-4)
+|  Volume        Verstärkung für die 4-Bit-Umwandlung (10-200 %). Über 100 % wird das Sample
+|                lauter und kann übersteuern.
+|  Loop          An: nach dem Ende geht das Sample am Loop-Start weiter. Klick in die
+|                Wellenform setzt den Loop-Start, oder die Pfeilknöpfe.
+|  Play / Stop   Anhören
+|  Load WAV / Save WAV   WAV-Datei laden, oder das Sample als 16-Bit-WAV speichern
+|  Library       Ein Sample aus der Bibliothek übernehmen
+|  Make Digi Ins Ein Digi-Instrument für das Sample
+|  Normalize     Die lauteste Stelle auf Vollaussteuerung
+|  Reverse       Rückwärts
+|  Fade out      Lineares Ausblenden zum Ende
+|  Trim end      Schneidet das leise Ende ab (leiser als eine 4-Bit-Stufe)
+|  Resample      Rechnet die Daten auf eine neue Rate um (weniger Speicher oder bessere
+|                Qualität)
+|  Clear         Entfernt das Sample
+
+Tasten: Z S X D C V G B H N J M (deutsch: Y statt Z) spielen das Sample als Noten (eine Oktave
+ab dem Grundton), SPACE spielt es, HOCH / RUNTER wählen den Platz, ESC schließt.
+
+Tipps für gute C64-Samples: normalisieren, Stille abschneiden, 6000-7500 Hz für Drums, den
+wichtigen Teil laut halten (4 Bit = nur 16 Stufen) und lange Hallfahnen vermeiden.
+
+## Sample-Bibliothek (STRG+K)
+
+Die Bibliothek hat 20 Samples, die für C64 DigiGoat erzeugt wurden (synthetisch, frei
+verwendbar): Kick 808, Kick Electro, Snare, Clap, HiHat closed, HiHat open, Tom, Rimshot,
+Cowbell, Crash, Orchestra Hit, Brass Stab, Slap Bass, Synth Bass (Loop), Funk Chord, Guitar
+Chk, Voice Hey, Choir Ahh (Loop), Scratch und Zap. SPACE hört an, ENTER übernimmt das Sample in
+den aktuellen Platz. Die Samples liegen auch als WAV-Dateien im Ordner "samples".
+
+# Bearbeiten
+
+## Allgemeine Tasten
+
+|  F1           Von vorn spielen (SHIFT+F1 mit Mitlaufen)
+|  F2           Ab aktueller Position spielen (SHIFT+F2 mit Mitlaufen)
+|  F3           Aktuelles Pattern spielen (SHIFT+F3 mit Mitlaufen)
+|  F4           Stopp; SHIFT+F4 schaltet die aktuelle Spur stumm
+|  F5           Pattern-Editor; SHIFT+F5 verringert den Tempo-Multiplikator
+|  F6           Orderliste; SHIFT+F6 erhöht den Tempo-Multiplikator
+|  F7           Instrument-Editor / Tabellen-Editor
+|  SHIFT+F7     Hard-Restart-ADSR bearbeiten
+|  F8           Songnamen; SHIFT+F8 wechselt 6581 / 8580
+|  F9           Export SID / PRG / BIN; SHIFT+F9 Interpolation an / aus
+|  STRG+F9      Audio-Export (WAV / MP3); STRG+SHIFT+F9 Video (MP4)
+|  F10 / F11    Song laden / speichern (im Instrument-Editor: das Instrument)
+|  F12          Tastenübersicht (mit diesem Handbuch)
+|  TAB          Nächster Editor (SHIFT+TAB voriger)
+|  STRG+Z / Y   Rückgängig / Wiederholen
+|  STRG+B       Sample-Editor
+|  STRG+K       Sample-Bibliothek
+|  STRG+F       Digi-Instrument für das aktuelle Sample
+|  STRG+G       Compose (neuer Song)
+|  STRG+D       Beat-Editor
+|  STRG+P       Bass, Chords & Arps
+|  STRG+I       Improve
+|  STRG+O       Orderlisten-Editor
+|  STRG+R       Zufalls-Instrument
+|  STRG+L       Instrumenten-Bibliothek
+|  SHIFT+ESC    Musikdaten optimieren oder löschen
+|  ESC          Beenden (fragt nach dem Speichern)
+|  ALT+ENTER    Vollbild
+
+Auf dem Mac wirkt CMD wie STRG, FN+F1..F12 gibt die Funktionstasten.
+
+## Pattern-Editor (F5)
+
+Die vier Spuren sind SID 1, SID 2, SID 3 und DIGI. Die Zeile des Cursors bleibt in der Mitte,
+wie bei ProTracker. Jede Spur zeigt ihre Pattern-Nummer (Klick: nächstes Pattern, Rechtsklick:
+voriges), M (stumm) und S (solo) und links einen VU-Balken.
+
+|  Y-M, Q-P     Noten eingeben (englische Tastatur: Z-M, Q-P)
+|  0-9, A-F     Instrumentnummern, Befehle und Datenbytes
+|  - +          Instrument wählen
+|  / *          Oktave wählen (Ziffernblock)
+|  < >          Pattern wählen
+|  ^ (Akzent)   Nächste Spur (SHIFT: vorige)
+|  SPACE        Edit-Modus / Jam-Modus
+|  RETURN       Key-Off (===); auf einem Befehl: zur Tabelle
+|  BACKSPACE    Pause
+|  SHIFT+SPACE  Ab Cursor spielen
+|  SHIFT+Q / A  Halbton hoch / runter transponieren
+|  SHIFT+W / S  Oktave hoch / runter transponieren
+|  SHIFT+O / P  Pattern verkürzen / verlängern
+|  SHIFT+J / K  Mit nächstem Pattern verbinden / am Cursor teilen
+|  SHIFT+CURSOR Zeilen markieren (hoch/runter), Pattern wählen (links/rechts)
+|  SHIFT+L      Ganzes Pattern markieren / Markierung aufheben
+|  SHIFT+X C V  Ausschneiden, kopieren, einfügen
+|  SHIFT+E / R  Befehle kopieren / einfügen
+|  SHIFT+Z      Autoadvance-Modus
+|  SHIFT+M / N  Schrittweite der Zeilenmarkierung
+
+Eine Pattern-Zeile ist: Note, Instrument, Befehl, Datenbyte - zum Beispiel "C-4 01 4 03".
+Eine Pause ist "...", Key-Off "===" (oder "---"). Die Knöpfe unter der PATTERNS-Kopfzeile
+transponieren, markieren, wählen Patterns und schneiden aus, kopieren und fügen ein.
+
+Notentasten (Modus "Tracker", deutsche Tastatur):
+
+      Untere Oktave: S D  G H J  L       Obere Oktave: 2 3  5 6 7  9 0
+                    Y X CV B N M , .                 Q W ER T Z UI O P
+
+## Orderliste (F6)
+
+|  0-9, A-F     Pattern-Nummern
+|  < >          Subtune wählen
+|  - +          Transpose-Befehl runter / hoch
+|  SHIFT+R      Wiederholungs-Befehl
+|  SPACE        Startposition für F2
+|  RETURN       Zum Pattern
+|  SHIFT+X C V  Ausschneiden, kopieren, einfügen
+
+Jede Spur hat ihre eigene Orderliste und Länge, wie in GoatTracker. Die Orderliste enthält
+Pattern-Nummern, Transpose-Befehle (+X / -X; auf der Digi-Spur verschieben sie die Rate),
+Wiederholungen (RX) und die Endmarke RST mit der Neustartposition.
+
+## Orderlisten-Editor (STRG+O)
+
+Der Knopf Orderlist (oder STRG+O, oder Edit in der ORDERLIST-Kopfzeile) zeigt die 4
+Orderlisten nebeneinander, die Positionen nach unten, mit Farbmarken für die Patterns. Er
+arbeitet mit ganzen Patterns: kopieren / ausschneiden / einfügen (STRG+C X V), verdoppeln
+(STRG+D), einfügen (EINFG), löschen (ENTF), verschieben (STRG+HOCH / RUNTER), transponieren
+(+ - * /), Wiederholung (R / SHIFT+R), eigene Kopie (U), neues Pattern (N), Loop-Position (L),
+spielen (F1). ESC schließt, alle Änderungen sind ein Rückgängig-Schritt.
+
+## Instrument-Editor (F7)
+
+|  0-9, A-F     Parameter eingeben
+|  - + / < >    Instrument wählen
+|  SPACE        Testnote (auf der Spur des Pattern-Cursors)
+|  RETURN       Zur Tabellenzeile des Zeigers
+|  SHIFT+N      Namen bearbeiten
+|  SHIFT+X C V  Instrument ausschneiden, kopieren, einfügen
+|  SHIFT+ENTF   Instrument und seine Tabellendaten löschen
+
+Instrument-Parameter (SID-Instrumente):
+
+|  Attack/Decay     $0 am schnellsten ... $F am langsamsten
+|  Sustain/Release  Haltepegel $0 stumm ... $F am lautesten; Release wie Decay
+|  Wavetable Pos    Startzeile in der Wavetable
+|  Pulsetable Pos   Startzeile in der Pulsetable ($00 = unverändert)
+|  Filtertable Pos  Startzeile in der Filtertable ($00 = unverändert)
+|  Vibrato Param    Speedtable-Index des Instrument-Vibratos
+|  Vibrato Delay    Ticks bis das Vibrato einsetzt
+|  HR/Gate Timer    Ticks vor der nächsten Note für Gate-Off und Hard Restart;
+|                   Bit $80 kein Hard Restart, Bit $40 kein Gate-Off
+|  1stFrame Wave    Wellenform des ersten Frames, meist $09
+
+Die ADSR-Grafik darunter zeigt die Hüllkurve und die echten Zeiten:
+
+|  Wert   Attack   Decay/Release       Wert   Attack   Decay/Release
+|  0      2 ms     6 ms                8      100 ms   300 ms
+|  1      8 ms     24 ms               9      250 ms   750 ms
+|  2      16 ms    48 ms               A      500 ms   1,5 s
+|  3      24 ms    72 ms               B      800 ms   2,4 s
+|  4      38 ms    114 ms              C      1 s      3 s
+|  5      56 ms    168 ms              D      3 s      9 s
+|  6      68 ms    204 ms              E      5 s      15 s
+|  7      80 ms    240 ms              F      8 s      24 s
+
+## Instrumenten-Bibliothek (STRG+L)
+
+Über 5000 SID-Instrumente für 6581 und 8580 in Ordnern (Bass, Drums, Leads, Flächen, Streicher
+...), mit Suche, Favoriten, Vorhören und ADSR-Grafik. ENTER lädt das Instrument in den
+aktuellen Platz (mit seinen Tabellenprogrammen).
+
+## Zufalls-Instrumente (STRG+R)
+
+Der Würfel-Knopf in der Instrument-Kopfzeile erzeugt SID-Instrumente nach Rezept: Bass, Acid-
+Bass, Bassdrum, Snare, HiHat, Tom, Holzbläser, Gitarren, Blechbläser, Streicher, Leads,
+Flächen, Arpeggios, Glocken und Effekte, mit Filter-Optionen (Typ, Resonanz, Cutoff, Bewegung),
+die die Unterschiede zwischen 6581 und 8580 kennen. Jeder Wurf gibt eine neue Variante.
+
+## Tabellen-Editor (zweimal F7)
+
+Wave-, Pulse-, Filter- und Speed-Tabelle sind kleine Schrittprogramme, die die SID-Klänge
+erzeugen. Ihre Befehle stehen unter "Referenz".
+
+# Werkzeuge
+
+## Compose (STRG+G)
+
+Der Knopf Compose schreibt einen kompletten neuen Song: Intro, Strophen, Refrains, Bridge und
+Outro mit Melodie, Bass, Akkorden und der Spieltechnik des Stils, in 33 Genres (Techno, House,
+Trance, Drum'n'Bass, Synthpop, Synthwave, Rock, Metal, Pop, Disco, Reggae, Jazz, Filmmusik,
+C64-Spielemusik ...) mit ihren Untergenres. C64 DigiGoat komponiert für 1 SID und schreibt
+Digi-Drums für den ganzen Song in die DIGI-Spur: das Beat-Genre passt zum Stil, die Drums folgen
+den Teilen des Songs (leises Intro, vollere Refrains, Fills vor neuen Teilen, Crashes). Im
+Boost-Modus (8580) werden SID-Drums auf Stimme 3 durch die Digi-Drums ersetzt.
+
+|  Genre / Subgenre   Ein Genre und ein Untergenre, oder Zufall
+|  Length             1 bis 10 Minuten
+|  Voices             Alle Stimmen, oder Stimme 3 frei
+|  SID chip           6581 oder 8580
+|  Subtunes           Aus, oder 3 (Titel, im Spiel, Game Over)
+|  Enhanced           Für 24 Stimmen komponiert, dann auf 3 heruntergerechnet (voller)
+|  Key / Scale / Tempo / Seed   Fest oder zufällig; der gleiche Seed gibt den gleichen Song
+
+D würfelt (neues Stück), M eine neue Melodie, I neue Instrumente, TAB den Songplan, F1 oder
+SPACE spielt, ENTER übernimmt den Song, ESC holt den alten Song zurück.
+
+## Beat-Editor (STRG+D)
+
+Der Knopf Beat schreibt einen Drum-Beat in das Pattern der Cursor-Spur - oder mit Length
+"Whole song" in die ganze Subtune, passend zu ihren Teilen. 12 Genres, 37 Untergenres und 959
+Beats mit Varianten, Swing, Fills, Zufallsvariationen und dem Würfel für neue Beats im Stil
+des Untergenres.
+
+Auf der DIGI-Spur nimmt der Beat Digi-Samples: Kick, Snare, Clap, HiHats, Toms (in drei
+Tonhöhen), Rimshot und Crash kommen aus der Sample-Bibliothek in freie Sample-Plätze, mit je
+einem Digi-Instrument (Samples, die schon im Song sind, werden wiederverwendet). Auf einer
+SID-Spur nimmt der Beat SID-Drum-Instrumente (erzeugte Kits oder die Instrumenten-Bibliothek).
+
+SPACE / F1 spielt den Beat zur Probe in einer Schleife, ENTER schreibt ihn (ein
+Rückgängig-Schritt), ESC bricht ab.
+
+## Bass, Chords & Arps (STRG+P)
+
+Der Knopf Bass schreibt eine Basslinie (32 Bassfiguren), Akkorde oder Arpeggios in die
+SID-Stimme des Cursors - aus den Akkorden, die im Song erkannt werden, oder aus der
+Akkordfolge eines Genres. Die Digi-Spur bleibt unberührt (steht der Cursor auf DIGI, arbeitet
+das Werkzeug auf SID 1). Vorhören, Würfel, Sicherung vor dem Übernehmen.
+
+## Improve (STRG+I)
+
+Improve verbessert die aktuelle Subtune automatisch: knackigere Drums, vollerer Bass, Slides
+und Vibrato in der Melodie, Pulsbreiten-Modulation, Balance, Gate-Timer-Korrekturen, Echo auf
+einer freien Stimme, Filter-Sweeps im Bass, Anpassung 6581/8580 und Aufräumen. Es arbeitet auf
+den drei SID-Stimmen; Digi-Spur und Digi-Instrumente bleiben, wie sie sind. A/B-Vergleich,
+Sicherung vor dem Übernehmen.
+
+# Referenz
+
+## Pattern-Befehle
+
+|  0XY  Nichts tun
+|  1XY  Portamento hoch (Speedtable-Index)
+|  2XY  Portamento runter (Speedtable-Index)
+|  3XY  Tonportamento (Speedtable-Index, $00 = Note binden)
+|  4XY  Vibrato (Speedtable-Index: Geschwindigkeit / Tiefe)
+|  5XY  Attack/Decay setzen
+|  6XY  Sustain/Release setzen
+|  7XY  Wellenform setzen
+|  8XY  Wavetable-Zeiger setzen
+|  9XY  Pulsetable-Zeiger setzen
+|  AXY  Filtertable-Zeiger setzen
+|  BXY  Filtersteuerung: X Resonanz, Y Stimmen-Bitmaske; $00 Filter aus
+|  CXY  Cutoff setzen
+|  DXY  X = 0: Gesamtlautstärke Y
+|  EXY  Funktempo (Speedtable-Index)
+|  FXY  Tempo: $03-$7F alle Spuren, $83-$FF nur diese Spur
+
+Auf der Digi-Spur ändern nur 1XY-4XY den Klang (die Rate). DXY setzt die Gesamtlautstärke, die
+zwischen den Samples gilt.
+
+## Wavetable
+
+|  Links    00     Wellenform unverändert
+|           01-0F  Verzögerung 1-15 Frames
+|           10-DF  Wert des Wellenform-Registers
+|           E0-EF  Unhörbare Wellenformen $00-$0F
+|           F0-FE  Pattern-Befehl 0XY-EXY mit der rechten Seite als Parameter
+|           FF     Sprung zur Zeile der rechten Seite ($00 = Stopp)
+|  Rechts   00-5F  Relative Note hoch
+|           60-7F  Relative Note runter
+|           80     Frequenz unverändert
+|           81-DF  Absolute Note C#0 - B-7
+
+Wellenform-Bits: 01 Gate, 02 Sync, 04 Ringmodulation, 08 Test, 10 Dreieck, 20 Sägezahn,
+40 Puls, 80 Rauschen.
+
+## Pulsetable
+
+|  01-7F  Modulation: links = Ticks, rechts = Geschwindigkeit mit Vorzeichen
+|  8X-FX  Pulsbreite setzen: X = obere 4 Bit, rechts = untere 8 Bit
+|  FF     Sprung ($00 = Stopp)
+
+## Filtertable
+
+|  00     Cutoff auf die rechte Seite setzen
+|  01-7F  Modulation: links = Ticks, rechts = Geschwindigkeit mit Vorzeichen
+|  80-F0  Filter-Parameter: oberes Nibble = Durchlass ($90 Tiefpass, $A0 Bandpass,
+|         $C0 Hochpass), rechts = Resonanz / Stimmen-Bitmaske
+|  FF     Sprung ($00 = Stopp)
+
+## Speedtable
+
+|  Vibrato      XX YY  Geschwindigkeit / Tiefe
+|  Portamento   XX YY  16-Bit-Geschwindigkeit pro Tick
+|  Funktempo    XX YY  zwei abwechselnde Tempi
+
+Mit Bit $80 in XX wird der Wert notenunabhängig berechnet (YY = Anzahl Rechtsverschiebungen).
+
+## Abspieldetails
+
+Jede Zeile hat so viele "Ticks" (Frames), wie das Tempo angibt. Auf Tick 0 starten neue Noten;
+der Gate-Timer legt fest, wann Gate-Off und Hard Restart vor der nächsten Note passieren. Der
+Digi-Player schaut einmal pro Frame auf die Digi-Spur: eine neue Note (Testbit im ersten Frame)
+startet das Sample, Key-Off stoppt es, eine neue Frequenz ändert die Rate. Die Samples laufen
+dazwischen im NMI.
+
+# Dateien und Export
+
+## Songformat (.dgg)
+
+|  "DGG1"   Flags (NTSC, 8580), Tempo-Multiplikator, Hard-Restart-ADSR
+|  Inhalt   GoatTracker-2-Songdaten mit 4 Orderlisten (3 SID-Stimmen + Digi-Spur)
+|  "DIGI"   Modus, die Samples (Name, Länge, Rate, Grundton, Lautstärke, Loop,
+|           8-Bit-Daten) und die Kennungen der Digi-Instrumente
+|  "GGX1"   Anhang (Zeilen neuer Patterns)
+
+Open lädt auch GoatTracker- (.sng) und C64-GrooveGoat-Songs (.ggt): die Stimmen des ersten SID
+werden übernommen, die Digi-Spur ist leer.
+
+## Export-Dialog (F9)
+
+|  Format           SID-Datei, lauffähiges PRG mit Player-Bildschirm, reine Musik als PRG
+|                   oder BIN
+|  Player address   Wo der Player beginnt (voreingestellt $1000)
+|  Zeropage         Zwei Zeropage-Bytes des Players
+|  Optionen         Gepufferte Schreibzugriffe, Soundeffekte, Lautstärke, Autoren-Info ...
+
+Der Player nutzt den Registerpuffer des Multi-SID-GoatTracker-Players: die Register von SID 1
+werden am Anfang jedes Frames zusammen mit den Entscheidungen des Digi-Players geschrieben, so
+starten die Samples genau mit den SID-Noten.
+
+## SID-Dateien
+
+C64 DigiGoat schreibt RSID-Dateien (echte C64-Umgebung), weil die Samples den NMI brauchen. Die
+Init-Routine startet einen CIA-1-Timer-Interrupt für die Musik. Player wie sidplayfp, VICE
+(VSID) und JSIDPlay2 spielen sie; Player ohne NMI-Unterstützung spielen nur die SID-Stimmen.
+
+## Lauffähiges PRG
+
+Das PRG startet mit RUN auf einem C64 oder in einem Emulator und zeigt Song-Info, Spielzeit,
+Subtunes (+/- oder 1-9) und eine Klaviatur. Das KERNAL bleibt eingeschaltet.
+
+## Reine Musik (PRG und BIN)
+
+Für eigene Programme: die Player-Adresse aufrufen (Init mit der Subtune in A) und Player + 3
+einmal pro Frame. Der Digi-Player setzt die NMI-Vektoren $0318/$0319 (KERNAL an) und
+$FFFA/$FFFB (KERNAL aus) und benutzt Timer A der CIA 2. Dein Programm darf weder den NMI noch
+Timer A der CIA 2 benutzen, und der NMI braucht etwa 50 Taktzyklen pro Sample.
+
+## Audio-Export (WAV, MP3)
+
+STRG+F9 oder der Knopf Audio: WAV (16 Bit, 44,1 / 48 kHz, stereo oder mono, auch jede
+SID-Stimme und die Digi-Spur als eigene Datei) oder MP3 (128-320 kbit/s mit ID3-Tags), mit
+Erkennung der Songlänge und Ausblenden.
+
+## Video-Export (MP4)
+
+STRG+SHIFT+F9 oder der Knopf Video: 1280x720, H.264 und AAC, vier Oszilloskope (SID-Stimmen
+1-3 und DIGI), Song-Info, Spielzeit, ein C64-Regenbogen-Fortschrittsbalken und eine Klaviatur.
+
+## Kommandozeile
+
+|  digigoat song.dgg --export=song.sid
+|  digigoat song.dgg --export=song.prg --format=prg
+|  digigoat song.dgg --render=song.wav (oder .mp3, .mp4)
+|  digigoat --compose=disco,42,90 --save=neu.dgg
+|  digigoat song.dgg --improve --save=besser.dgg
+
+## Einstellungen und Sicherungen
+
+Die Einstellungen stehen in digigoat.cfg (Windows: neben dem Programm, macOS / Linux: in
+~/.digigoat). Beim Speichern bleibt die vorige Fassung als NAME.bak erhalten; alle 3 Minuten
+wird eine automatische Sicherung in den Projektordner geschrieben.
+
+# Über
+
+## Mitwirkende
+
+C64 DigiGoat 1.0 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
+(IT-Dummkopfen), GoatTracker 2 von Lasse Oorni (Cadaver) und dem GoatTracker 2 "Silver Fork"
+von Joel Ricci. SID-Emulation: reSID von Dag Lem und reSID-fp von Antti S. Lankila. Codecs:
+LAME und faac (LGPL), minih264 und minimp4 (Public Domain). Schrift: Fira Code (SIL Open Font
+License). Der Knopf Info zeigt alle Mitwirkenden und Lizenzen.
+
+## Lizenz
+
+C64 DigiGoat ist freie Software unter der GNU General Public License Version 2 oder später. Die
+C64-Playroutinen (player.s, altplayer.s, mplayer.s, dplayer.s) und der PRG-Player fallen nicht
+unter die GPL: die Musik, die du mit C64 DigiGoat machst - Songs, SID-Dateien, PRGs - darfst du
+frei für jeden Zweck verwenden. Die eingebauten Samples wurden für C64 DigiGoat erzeugt und
+sind frei verwendbar.

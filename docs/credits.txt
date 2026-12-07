@@ -1,8 +1,10 @@
-C64 GrooveGoat 1.0
-Copyright (C) 2026 IT-Dummkopfen
+C64 DigiGoat 1.0
+Copyright (C) 2026 IT-Dummkopfen (made with AI help)
 
-C64 GrooveGoat is a multi-SID music editor for the Commodore 64 SID chip. It
-is based on GoatTracker 2.76 and the GoatTracker 2 "Silver Fork".
+C64 DigiGoat is a music editor for the Commodore 64: 3 SID voices plus a digi
+track for 4 bit samples, in the style of the Amiga trackers. It is based on
+C64 GrooveGoat (IT-Dummkopfen), GoatTracker 2.76 and the GoatTracker 2
+"Silver Fork".
 
 This program is free software; you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
@@ -11,7 +13,7 @@ version. This program is distributed in the hope that it will be useful, but
 WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
 FITNESS FOR A PARTICULAR PURPOSE. See the file COPYING for details.
 
-The C64 playroutines (player.s, altplayer.s, mplayer.s) and the PRG player
+The C64 playroutines (player.s, altplayer.s, mplayer.s, dplayer.s) and the PRG player
 frontend (frontend.s) do not fall under the GPL. Use them, and the music
 files created with them, freely for any purpose, commercial or noncommercial.
 The same applies to the WAV, MP3 and MP4 files you export.
@@ -19,6 +21,10 @@ The same applies to the WAV, MP3 and MP4 files you export.
 
 Credits and used software
 -------------------------
+
+C64 DigiGoat (digi player, samples, Amiga look) and C64 GrooveGoat
+  IT-Dummkopfen, with AI help (Claude by Anthropic)
+  GNU GPL v2 or later; dplayer.s and the samples are free to use
 
 GoatTracker 2 editor & playroutine
   Lasse Oorni (Cadaver), Covert Bitops - https://cadaver.github.io
@@ -64,14 +70,14 @@ Fira Code font
 LAME MP3 encoder 3.100 (MP3 export)
   The LAME project - https://lame.sourceforge.io
   GNU Lesser General Public License 2 (see licenses/LAME-COPYING.txt).
-  The complete source code is part of the C64 GrooveGoat source code
+  The complete source code is part of the C64 DigiGoat source code
   (src/codecs/lame).
 
 faac AAC encoder 2.2.0 (audio of the MP4 video export)
   Menno Bakker, Krzysztof Nikiel, Nils Schimmelmann and contributors
   https://github.com/knik0/faac
   GNU Lesser General Public License 2.1 (see licenses/faac-COPYING.txt).
-  The complete source code is part of the C64 GrooveGoat source code
+  The complete source code is part of the C64 DigiGoat source code
   (src/codecs/faac).
 
 minih264 H.264 video encoder and minimp4 MP4 muxer (MP4 video export)
