@@ -61,10 +61,10 @@ seconds a tooltip shows its name and shortcut.
 ## A first song in five minutes
 
 1. Click New. The song has 4 tracks: SID 1, SID 2, SID 3 and DIGI.
-2. Digi drums: click Library in the SAMPLE panel, choose "Kick Electro" and press ENTER. Click
-   "Make Digi Ins" - instrument 01 now plays this sample. Choose sample slot 02 (click it in
-   DIGI SAMPLES), load "Snare" from the library, Make Digi Ins (instrument 02), and the same
-   for slot 03 "HiHat closed" (instrument 03).
+2. Digi drums: click Library in the SAMPLE panel, choose "Kick Electro" and press ENTER. The
+   sample gets its digi instrument automatically (01, it is selected). Choose sample slot 02
+   (click it in DIGI SAMPLES), load "Snare" from the library (instrument 02), and the same for
+   slot 03 "HiHat closed" (instrument 03).
 3. Click into the DIGI track and press SPACE for edit mode. Set the octave to 4 (/ and * or the
    Octave button), select instrument 01 (- and +) and press Z: the note C-4 plays the sample at
    its own rate. Enter the snare and the hi-hats the same way - or simply click Beat with the
@@ -144,8 +144,17 @@ values:
 |  1stFrame Wave    09 (gate + test bit: this starts the sample)
 
 You do not need to set these values yourself: "Make Digi Ins" in the SAMPLE panel (or CTRL+F)
-creates the instrument for the current sample in the first free instrument slot. The instrument
-editor shows "DIGI INS" in its header and the sample below the parameters.
+creates the instrument for the current sample in the first free instrument slot. Loading a WAV
+or a library sample does this automatically. The instrument editor shows "DIGI INS" in its
+header and the sample below the parameters.
+
+Only digi instruments play on the DIGI track. If you enter a note there while an ordinary SID
+instrument is selected, the digi instrument of the current sample is used instead (and made if
+needed). An ordinary instrument already on the DIGI track is shown red with "no digi!" - it
+plays nothing and its sample is not exported. Songs of version 1.0 with such notes are repaired
+when they are loaded: an empty instrument used only there becomes the digi instrument of the
+sample with the same number. The packing results of the SID/PRG export list the samples that
+are exported and warn about samples that no digi instrument plays.
 
 ## Muting SID voices during a sample
 

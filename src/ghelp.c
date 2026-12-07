@@ -1116,8 +1116,7 @@ void showsidinfo(void)
 
     printstatus();
     dlg_drawframe(x, y, w, h, "SID chips");
-    sprintf(buf, "This song uses %d SID%s (%d voices). Model: %s, %s, %s output.", numsids, numsids > 1 ? "s" : "",
-      numchannels, editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL", stereomode ? "stereo" : "mono");
+    sprintf(buf, "1 SID (3 voices) + digi track. Model: %s, %s, %s output.", editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL", stereomode ? "stereo" : "mono");
     printtext(x + 3, y + 2, MKCOL(15, C_PANEL), buf);
     printtext(x + 3, y + 3, MKCOL(7, C_PANEL), "Default addresses for SID/PRG export (click or ENTER to edit):");
     for (c = 0; c < numsids; c++)

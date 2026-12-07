@@ -120,6 +120,8 @@ typedef struct
   int ghostaddr;
   // player variables for the piano keyboard of the PRG player (-1 = unknown)
   int chnnote, chngate, chnwave, numchn, multi;
+  // digi samples in the export (only those played by digi instruments)
+  int digisamples, digibytes, digiunused;
 } PACKRESULT;
 
 static char errortext[256];
@@ -1510,12 +1512,17 @@ static int packmusic(EXPORTSETTINGS *es, PACKRESULT *res)
             }
           }
         }
+        res->digisamples = res->digibytes = res->digiunused = 0;
+        for (sm = 1; sm < MAX_DIGI; sm++)
+          if ((digisample[sm].length) && (!smpused[sm])) res->digiunused++;
         for (sm = 1; sm < MAX_DIGI; sm++)
         {
           int n, b, ls;
           unsigned char packed[DIGI_MAXLEN / 2 + 2];
           if ((!smpused[sm]) || (!digisample[sm].length)) continue;
           n = digi_nibbles(sm, nib);
+          res->digisamples++;
+          res->digibytes += n / 2;
           for (b = 0; b < n / 2; b++) packed[b] = nib[b * 2] | (nib[b * 2 + 1] << 4);
           ls = digisample[sm].loopstart / 2;
           if (ls >= n / 2) ls = 0;
@@ -2633,23 +2640,33 @@ static int doexport(int format)
 
   // Results
   {
-    char lines[12][100];
-    const char *lp[12];
+    char lines[16][100];
+    const char *lp[16];
     const char *opts[2] = {"Save", "Cancel"};
     int n = 0;
-    sprintf(lines[n++], "Playroutine:      %5d bytes   (%d SID%s, %d voices)", res.playersize, numsids, numsids > 1 ? "s" : "", numchannels);
+    char lines2[3][100];
+    sprintf(lines[n++], "Playroutine:      %5d bytes   (1 SID: 3 voices + digi track)", res.playersize);
     sprintf(lines[n++], "Songtable:        %5d bytes   (%d subtune%s)", res.songtblsize, res.songs, res.songs > 1 ? "s" : "");
     sprintf(lines[n++], "Song-orderlists:  %5d bytes", res.songdatasize);
     sprintf(lines[n++], "Patterntable:     %5d bytes", res.patttblsize);
     sprintf(lines[n++], "Patterns:         %5d bytes", res.pattdatasize);
     sprintf(lines[n++], "Instruments:      %5d bytes", res.instrsize);
     sprintf(lines[n++], "Tables:           %5d bytes", res.tblsize);
+    sprintf(lines[n++], "Digi samples:     %5d bytes   (%d sample%s)", res.digibytes, res.digisamples, res.digisamples == 1 ? "" : "s");
     sprintf(lines[n++], "Total size:       %5d bytes   ($%04X-$%04X)", res.size, es.base, es.base + res.size - 1);
     if (es.format == EXP_PRGPLAYER)
       sprintf(lines[n++], "Runnable PRG:     %5d bytes   ($0801-$%04X, start with RUN)", prgsize - 2, 0x0801 + prgsize - 3);
     if (es.ghost)
       sprintf(lines[n++], "SID register buffer at $%04X", res.ghostaddr);
     for (c = 0; c < n; c++) lp[c] = lines[c];
+    if (res.digiunused)
+    {
+      // samples in the bank that no digi instrument plays are not exported
+      sprintf(lines2[0], " ");
+      sprintf(lines2[1], "Note: %d sample%s without a digi instrument %s not exported", res.digiunused, res.digiunused == 1 ? "" : "s", res.digiunused == 1 ? "is" : "are");
+      sprintf(lines2[2], "(sample panel: Make Digi Ins, then use it on the DIGI track)");
+      for (c = 0; c < 3; c++) lp[n++] = lines2[c];
+    }
     if (dlg_choose("Packing results", lp, n, opts, 2, 0) != 0)
     {
       free(res.data);
@@ -2825,9 +2842,9 @@ int commandlineexport(const char *outname, int format, int base)
     case EXP_BIN: fwrite(res.data, res.size, 1, h); break;
   }
   fclose(h);
-  printf("Exported %s: %d SID(s), %d subtune(s), music $%04X-$%04X%s\n", outname, numsids, res.songs, es.base, es.base + res.size - 1,
-    es.ghost ? " (register buffer)" : "");
-  for (c = 0; c < numsids; c++) printf("  SID %d at $%04X\n", c + 1, es.addr[c]);
+  printf("Exported %s: 1 SID + digi track, %d subtune(s), music $%04X-$%04X, %d digi sample(s) (%d bytes)\n", outname, res.songs,
+    es.base, es.base + res.size - 1, res.digisamples, res.digibytes);
+  if (res.digiunused) printf("  %d sample(s) without a digi instrument not exported\n", res.digiunused);
   free(res.data);
   free(prgdata);
   return 1;

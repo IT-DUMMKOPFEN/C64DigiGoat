@@ -123,8 +123,11 @@ def main():
             state["count"] -= dc
             while state["count"] < 0:
                 state["count"] += state["latch"] + 1
-                if state["nmien"] & 1:
+                # the /NMI line goes low when the flag is set; edge triggered:
+                # a new NMI only after the handler read $DD0D (acknowledge)
+                if (state["nmien"] & 1) and not state["icr"]:
                     state["nmi"] = True
+                state["icr"] = 1
         if state["c1run"]:
             state["c1count"] -= dc
             while state["c1count"] < 0:
@@ -133,6 +136,13 @@ def main():
                     state["irq"] = True
 
     state["nmi"] = state["irq"] = False
+    state["icr"] = 0
+
+    def cia2read(addr):
+        v = 0x81 if state["icr"] else 0
+        state["icr"] = 0
+        return v
+    mem.subscribe_to_read([0xDD0D], cia2read)
     # call init (A = 0) with a return into the idle loop
     cpu.sp = 0xFF
     push(0x01)

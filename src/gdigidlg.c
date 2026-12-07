@@ -80,6 +80,21 @@ void sample_makeinstrument(void)
   setstatusmessage(buf);
 }
 
+// after loading a sample: make sure a digi instrument plays it and select it,
+// so that it can be used on the DIGI track right away
+static void autoinstrument(char *buf, int size)
+{
+  int i = sample_digiinstrument(digicursample, 1);
+  size_t l = strlen(buf);
+  if (i)
+  {
+    editorInfo.einum = i;
+    snprintf(buf + l, size - l, " - digi instrument %02X", i);
+  }
+  else
+    snprintf(buf + l, size - l, " - no free instrument slot for it");
+}
+
 static int askrate(int def)
 {
   static const char *opt[5] = {"4500 Hz", "5500 Hz", "6500 Hz", "7500 Hz", "8500 Hz"};
@@ -120,6 +135,7 @@ void sample_loadwav(void)
       char buf[200];
       snprintf(buf, sizeof buf, "Loaded %s into sample %02X: %d samples at %d Hz, %d bytes on the C64",
         wavname, digicursample, digisample[digicursample].length, rate, digi_bytes(digicursample));
+      autoinstrument(buf, sizeof buf);
       setstatusmessage(buf);
     }
   }
@@ -294,6 +310,7 @@ void samplelibrary(void)
         snd_unlock();
         songmodified = 1;
         snprintf(msg, sizeof msg, "Sample %02X: %s from the library", digicursample, digi_libname(sel));
+        autoinstrument(msg, sizeof msg);
         setstatusmessage(msg);
         done = 1;
       }

@@ -62,6 +62,7 @@ jobs:
           mkdir -p $P
           strip -o $P/digigoat build/appimage/digigoat
           cp -r README.md LICENSE docs examples samples $P/
+          [ -d lib/instruments ] && cp -r lib/instruments $P/
           tar czf $P.tar.gz $P
       - uses: actions/upload-artifact@v7
         with:
@@ -101,6 +102,7 @@ jobs:
           mkdir -p $P
           cp build/msys2/DigiGoat.exe $P/
           cp -r README.md LICENSE docs examples samples $P/
+          [ -d lib/instruments ] && cp -r lib/instruments $P/
           zip -r $P.zip $P
       - uses: actions/upload-artifact@v7
         with:
@@ -129,6 +131,7 @@ jobs:
         run: |
           pack() {   # $1 = arch (arm64 / x86_64), $2 = build dir, $3 = package name, $4 = minimum macOS
             A="C64 DigiGoat.app"
+            V=$(sed -n 's/^VERSION = //p' Makefile)
             rm -rf "$A"
             mkdir -p "$A/Contents/MacOS" "$A/Contents/Frameworks" "$A/Contents/Resources"
             cp $2/digigoat "$A/Contents/MacOS/digigoat"
@@ -137,14 +140,17 @@ jobs:
             lipo -thin $1 "$A/Contents/Frameworks/SDL2.framework/Versions/A/SDL2" -output sdl2thin
             mv sdl2thin "$A/Contents/Frameworks/SDL2.framework/Versions/A/SDL2"
             cp res/digigoat.icns "$A/Contents/Resources/"
+            if [ -d lib/instruments ]; then
+              (cd lib/instruments && tar --format=ustar -cf "$OLDPWD/$A/Contents/Resources/instruments.tar" .)
+            fi
             printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
               '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
               '<plist version="1.0"><dict>' \
               '  <key>CFBundleName</key><string>C64 DigiGoat</string>' \
               '  <key>CFBundleDisplayName</key><string>C64 DigiGoat</string>' \
               '  <key>CFBundleIdentifier</key><string>de.it-dummkopfen.digigoat</string>' \
-              '  <key>CFBundleVersion</key><string>1.0</string>' \
-              '  <key>CFBundleShortVersionString</key><string>1.0</string>' \
+              "  <key>CFBundleVersion</key><string>$V</string>" \
+              "  <key>CFBundleShortVersionString</key><string>$V</string>" \
               '  <key>CFBundleExecutable</key><string>digigoat</string>' \
               '  <key>CFBundleIconFile</key><string>digigoat.icns</string>' \
               '  <key>CFBundlePackageType</key><string>APPL</string>' \

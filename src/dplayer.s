@@ -169,7 +169,15 @@ dg_dopend:      ldy dg_pend
                 bcs dg_stop
                 lsr
                 bcc dg_pendx
-                lda dg_newper
+                lda dg_newper+1                 ;New period while the timer runs:
+                cmp dg_curhi                    ;write the byte first that keeps
+                sta dg_curhi                    ;the latch in between >= the
+                bcc dg_perlofirst               ;smaller of old and new period
+                sta $dd05                       ;(else a too short period floods
+                lda dg_newper                   ;the C64 with NMIs)
+                sta $dd04
+                rts
+dg_perlofirst:  lda dg_newper
                 sta $dd04
                 lda dg_newper+1
                 sta $dd05
@@ -211,6 +219,7 @@ dg_start2:      sty dg_br+1
                 sta $dd04
                 lda dg_newper+1
                 sta $dd05
+                sta dg_curhi
                 lda ghostregs+$18
                 sta dg_rest+1
                 and dg_ormv
@@ -428,6 +437,7 @@ dg_curctrl:     .BYTE (0)
 dg_running:     .BYTE (0)
 dg_newsmp:      .BYTE (0)
 dg_newmute:     .BYTE (0)
+dg_curhi:       .BYTE (0)
 dg_detected:    .BYTE (0)
 dg_is8580:      .BYTE (0)
 dg_boostf:      .BYTE (0)

@@ -67,10 +67,10 @@ Sekunden zeigt ein Tooltip seinen Namen und sein Tastenkürzel.
 ## Ein erster Song in fünf Minuten
 
 1. Klicke New. Der Song hat 4 Spuren: SID 1, SID 2, SID 3 und DIGI.
-2. Digi-Drums: klicke Library im SAMPLE-Bereich, wähle "Kick Electro" und drücke ENTER. Klicke
-   "Make Digi Ins" - Instrument 01 spielt jetzt dieses Sample. Wähle Sample-Platz 02 (in DIGI
-   SAMPLES anklicken), lade "Snare" aus der Bibliothek, Make Digi Ins (Instrument 02), und
-   genauso Platz 03 "HiHat closed" (Instrument 03).
+2. Digi-Drums: klicke Library im SAMPLE-Bereich, wähle "Kick Electro" und drücke ENTER. Das
+   Sample bekommt automatisch sein Digi-Instrument (01, es wird ausgewählt). Wähle
+   Sample-Platz 02 (in DIGI SAMPLES anklicken), lade "Snare" aus der Bibliothek (Instrument 02),
+   und genauso Platz 03 "HiHat closed" (Instrument 03).
 3. Klicke in die DIGI-Spur und drücke SPACE für den Edit-Modus. Stelle die Oktave auf 4
    (/ und * oder der Octave-Knopf), wähle Instrument 01 (- und +) und drücke Y (auf einer
    englischen Tastatur Z): die Note C-4 spielt das Sample mit seiner eigenen Rate. Snare und
@@ -161,8 +161,18 @@ besonderen Werten:
 |  1stFrame Wave    09 (Gate + Testbit: das startet das Sample)
 
 Diese Werte musst du nicht selbst setzen: "Make Digi Ins" im SAMPLE-Bereich (oder STRG+F)
-legt das Instrument für das aktuelle Sample im ersten freien Instrumentplatz an. Der
-Instrument-Editor zeigt dann "DIGI INS" in der Kopfzeile und das Sample unter den Parametern.
+legt das Instrument für das aktuelle Sample im ersten freien Instrumentplatz an. Beim Laden
+einer WAV-Datei oder eines Bibliotheks-Samples passiert das automatisch. Der Instrument-Editor
+zeigt dann "DIGI INS" in der Kopfzeile und das Sample unter den Parametern.
+
+Auf der DIGI-Spur spielen nur Digi-Instrumente. Gibst du dort eine Note ein, während ein
+normales SID-Instrument ausgewählt ist, wird stattdessen das Digi-Instrument des aktuellen
+Samples genommen (und bei Bedarf angelegt). Ein normales Instrument, das schon auf der
+DIGI-Spur steht, wird rot mit "no digi!" angezeigt - es spielt nichts, und sein Sample wird
+nicht exportiert. Songs der Version 1.0 mit solchen Noten werden beim Laden repariert: Ein
+leeres Instrument, das nur dort benutzt wird, wird zum Digi-Instrument des Samples mit der
+gleichen Nummer. Die Packing-Ergebnisse beim SID/PRG-Export zeigen die exportierten Samples und
+warnen vor Samples, die kein Digi-Instrument spielt.
 
 ## SID-Stimmen während eines Samples stummschalten
 

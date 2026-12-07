@@ -2385,12 +2385,7 @@ void save(void)
     {
       char title[100];
       if (strlen(loadedsongfilename)) strcpy(songfilename, loadedsongfilename);
-      if (numsids > 2)
-        sprintf(title, "SAVE SONG (%d SIDs: C64 DigiGoat .ggt format)", numsids);
-      else if (numsids == 2)
-        strcpy(title, "SAVE SONG (2 SIDs: GoatTracker Stereo compatible .sng)");
-      else
-        strcpy(title, "SAVE SONG (GoatTracker 2 compatible .sng)");
+      strcpy(title, "SAVE SONG (C64 DigiGoat .dgg: 1 SID + digi track with samples)");
       if (fileselector(songfilename, songpath, songfilter, title, 3))
         done = savesong();
       else done = 1;

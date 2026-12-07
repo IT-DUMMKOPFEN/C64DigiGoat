@@ -305,6 +305,25 @@ void patterncommands(void)
 // enter a note at the cursor (recordmode) and play it
 static void enternote(int newnote, int play)
 {
+    // the DIGI track plays only digi instruments: with an ordinary instrument
+    // selected, take the digi instrument of the current sample (made if needed)
+    if ((editorInfo.epchn == DIGI_CHN) && (newnote < REST) && (!digi_isinstrument(editorInfo.einum)))
+    {
+      char buf[160];
+      int s = digicursample, i = 0;
+      if (!digisample[s].length)
+        for (s = 1; s < MAX_DIGI; s++) if (digisample[s].length) break;
+      if ((s < MAX_DIGI) && (digisample[s].length)) i = sample_digiinstrument(s, 1);
+      if (i)
+      {
+        snprintf(buf, sizeof buf, "DIGI track: instrument %02X is no digi instrument - using digi instrument %02X (sample %02X %s)",
+          editorInfo.einum, i, s, digisample[s].name);
+        editorInfo.einum = i;
+      }
+      else
+        snprintf(buf, sizeof buf, "DIGI track: load a sample and make a digi instrument first (Samples, Make Digi Ins)");
+      setstatusmessage(buf);
+    }
     {
       if ((recordmode) && (editorInfo.eppos < pattlen[editorUndoInfo.editorInfo[editorInfo.epchn].epnum]))
       {

@@ -14,6 +14,7 @@ A=$(mktemp -d)/AppDir
 mkdir -p $A/usr/bin $A/usr/share/applications $A/usr/share/icons/hicolor/256x256/apps $A/usr/share/doc/digigoat
 strip -o $A/usr/bin/digigoat build/appimage/digigoat
 cp -r examples samples $A/usr/bin/
+[ -d lib/instruments ] && cp -r lib/instruments $A/usr/bin/
 cp -r README.md LICENSE docs $A/usr/share/doc/digigoat/
 python3 -c "
 from PIL import Image

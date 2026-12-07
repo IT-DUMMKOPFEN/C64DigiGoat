@@ -87,7 +87,7 @@ static const char *buttonhint(int id)
     case BTN_SAVE: return "Save the song - F11 (a .bak copy of the previous version is kept)";
     case BTN_INSLOAD: return "Load an instrument (.ins)";
     case BTN_INSSAVE: return "Save the current instrument (.ins)";
-    case BTN_EXPORTSID: return "Export a .sid file for SID players (PSID v2/v3/v5) - F9";
+    case BTN_EXPORTSID: return "Export a .sid file for SID players (RSID with the digi player) - F9";
     case BTN_EXPORTPRG: return "Export a C64 program (.prg), optionally with a player screen";
     case BTN_EXPORTAUDIO: return "Export audio: WAV (also single voices) or MP3 - Ctrl+F9";
     case BTN_EXPORTVIDEO: return "Export an MP4 video (720p) with an oscilloscope for every voice";
@@ -530,6 +530,13 @@ static void drawpatterns(void)
             sprintf(buf, "%.9s", digisample[sm].name);
             printtext(x + 13, y, MKCOL(muted ? CMUTE : 3, rowbg), buf);
           }
+        }
+        // an ordinary instrument on the DIGI track plays nothing: show it red
+        else if ((ch == DIGI_CHN) && (pp[1]) && (note < REST))
+        {
+          sprintf(buf, "%02X", pp[1]);
+          printtext(x + 7, y, MKCOL(muted ? CMUTE : 10, rowbg), buf);
+          printtext(x + 13, y, MKCOL(muted ? CMUTE : 10, rowbg), "no digi!");
         }
       }
 

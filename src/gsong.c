@@ -112,6 +112,39 @@ void clearinactivechannels(void)
 
 // DigiGoat songs always have 4 channels: 3 SID voices + the digi track
 // (internally voice 1 of a ghost SID). Other layouts are converted.
+// Songs saved by 1.0 could carry notes on the DIGI track with an ordinary,
+// empty instrument (no wavetable, so it is silent on the SID too). Such an
+// instrument used only on the DIGI track becomes the digi instrument of the
+// sample with the same number. Returns the number of repaired instruments.
+static int digi_repairtrack(void)
+{
+  unsigned char ondigi[MAX_INSTR], onsid[MAX_INSTR];
+  int sg, c, o, r, i, n = 0;
+  memset(ondigi, 0, sizeof ondigi);
+  memset(onsid, 0, sizeof onsid);
+  for (sg = 0; sg < MAX_SONGS; sg++)
+    for (c = 0; c < MAX_CHN; c++)
+      for (o = 0; (o < MAX_SONGLEN) && (songorder[sg][c][o] != LOOPSONG); o++)
+      {
+        int p = songorder[sg][c][o];
+        if (p >= MAX_PATT) continue;
+        for (r = 0; (r < MAX_PATTROWS) && (pattern[p][r*4] != ENDPATT); r++)
+        {
+          int ins = pattern[p][r*4+1];
+          if ((!ins) || (ins >= MAX_INSTR) || (pattern[p][r*4] >= REST)) continue;
+          if (c == DIGI_CHN) ondigi[ins] = 1;
+          else onsid[ins] = 1;
+        }
+      }
+  for (i = 1; i < MAX_INSTR - 1; i++)
+  {
+    if ((!ondigi[i]) || (onsid[i]) || (digi_isinstrument(i))) continue;
+    if ((instr[i].ptr[WTBL]) || (i >= MAX_DIGI) || (!digisample[i].length)) continue;
+    if (digi_makeinstrument(i, i)) n++;
+  }
+  return n;
+}
+
 void digi_ensurechannels(void)
 {
   if ((numsids == 2) && (numchannels == 4)) return;
@@ -722,8 +755,14 @@ void loadsong(void)
         digi_read(buf + pos + used, len - pos - used);
         ok = 1;
         countpatternlengths();
-        songchange();
-        snprintf(statusmessage, sizeof statusmessage, "Loaded %s (C64 DigiGoat format, %d samples)", songfilename, digi_count());
+        {
+          int rep = digi_repairtrack();
+          songchange();
+          if (rep)
+            snprintf(statusmessage, sizeof statusmessage, "Loaded %s - %d instrument%s on the DIGI track made into digi instruments", songfilename, rep, rep > 1 ? "s" : "");
+          else
+            snprintf(statusmessage, sizeof statusmessage, "Loaded %s (C64 DigiGoat format, %d samples)", songfilename, digi_count());
+        }
         bodyversion = '5';
       }
     }

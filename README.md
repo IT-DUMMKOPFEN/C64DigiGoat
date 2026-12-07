@@ -60,6 +60,20 @@ on 2 and 4, offbeat open hats, SID offbeat bass, deep house chord stabs, a break
 choir pad and a clap roll (written by `tools/mkdemo_house.py`). Both songs are also in
 `examples/` as SID and PRG.
 
+## Changes
+
+**1.0.1**
+- Samples on the DIGI track play again: loading a sample makes its digi instrument, notes on the
+  DIGI track always use a digi instrument, ordinary instruments there are shown red, and songs of
+  1.0 with such notes are repaired when they are loaded
+- 6502 player: a new sample rate while a sample plays could flood the C64 with NMIs (the timer
+  latch was written in the wrong order) - fixed
+- SID/PRG export: the packing results show "1 SID + digi track" and the exported samples, and
+  warn about samples without a digi instrument
+- Exports detect the SID model on the C64 (Auto: 6581 classic, 8580 boost), louder 8580 boost
+- The instrument library is part of all packages
+- Linux AppImage, separate macOS packages for Apple Silicon and Intel
+
 ## Building
 
     make TARGET=linux SDLINC=/usr/include/SDL2      # Linux (libsdl2-dev)
