@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - key codes
+// C64 DigiGoat - key codes
 //
 // The editor code of GoatTracker compares "raw" key codes against KEY_xxx
 // constants. These keep the numbering of SDL 1.2 so that all existing logic

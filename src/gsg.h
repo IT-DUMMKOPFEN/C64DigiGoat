@@ -1,7 +1,7 @@
 #ifndef GSG_H
 #define GSG_H
 
-// C64 GrooveGoat - the core of the composer (composer, playing technique,
+// C64 DigiGoat - the core of the composer (composer, playing technique,
 // layers for 4-8 SIDs, MIDI importer); the style and instrument data are in
 // gsgdata.c.
 

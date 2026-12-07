@@ -697,3 +697,208 @@ int digi_position(void)
 {
   return dg.active ? dg.pos : -1;
 }
+
+// ---------------------------------------------------------------------------
+// Built-in sample library (res/digilib.bin, made by tools/mksamples.py)
+// ---------------------------------------------------------------------------
+
+#include "gres.h"
+
+typedef struct
+{
+  char name[DIGI_NAMELEN];
+  int rate, basenote, loop, loopstart, length;
+  const signed char *data;
+} LIBSAMPLE;
+
+static LIBSAMPLE libsmp[64];
+static int libcount = -1;
+
+static void libinit(void)
+{
+  int len = 0, pos, n, i;
+  const unsigned char *b;
+  if (libcount >= 0) return;
+  libcount = 0;
+  b = res_getfile("digilib.bin", &len);
+  if ((!b) || (len < 5) || (memcmp(b, "DGL1", 4))) return;
+  n = b[4];
+  pos = 5;
+  for (i = 0; (i < n) && (i < 64); i++)
+  {
+    LIBSAMPLE *l = &libsmp[libcount];
+    if (pos + 36 > len) break;
+    memcpy(l->name, b + pos, DIGI_NAMELEN);
+    l->name[DIGI_NAMELEN - 1] = 0;
+    l->rate = rd16(b + pos + 24);
+    l->basenote = b[pos + 26];
+    l->loop = b[pos + 27];
+    l->loopstart = rd32(b + pos + 28);
+    l->length = rd32(b + pos + 32);
+    pos += 36;
+    if (pos + l->length > len) break;
+    l->data = (const signed char *)(b + pos);
+    pos += l->length;
+    libcount++;
+  }
+}
+
+int digi_libcount(void)
+{
+  libinit();
+  return libcount;
+}
+
+const char *digi_libname(int i)
+{
+  libinit();
+  if ((i < 0) || (i >= libcount)) return "";
+  return libsmp[i].name;
+}
+
+int digi_liblength(int i)
+{
+  libinit();
+  if ((i < 0) || (i >= libcount)) return 0;
+  return libsmp[i].length;
+}
+
+int digi_librate(int i)
+{
+  libinit();
+  if ((i < 0) || (i >= libcount)) return 0;
+  return libsmp[i].rate;
+}
+
+int digi_libload(int i, int s)
+{
+  LIBSAMPLE *l;
+  libinit();
+  if ((i < 0) || (i >= libcount) || (s <= 0) || (s >= MAX_DIGI)) return 0;
+  l = &libsmp[i];
+  digisample[s].loop = 0;
+  digisample[s].loopstart = 0;
+  if (!digi_setsample(s, l->name, l->data, l->length, l->rate)) return 0;
+  digisample[s].basenote = l->basenote;
+  digisample[s].volume = 100;
+  digisample[s].loop = l->loop ? 1 : 0;
+  digisample[s].loopstart = l->loopstart & ~1;
+  digi_dirty(s);
+  return 1;
+}
+
+// find a library sample by name (-1 = not found)
+int digi_libfind(const char *name)
+{
+  int i;
+  libinit();
+  for (i = 0; i < libcount; i++)
+    if (!strcmp(libsmp[i].name, name)) return i;
+  return -1;
+}
+
+// ---------------------------------------------------------------------------
+// Sample tools
+// ---------------------------------------------------------------------------
+
+void digi_normalize(int s)
+{
+  int c, peak = 1;
+  DIGISAMPLE *d;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return;
+  d = &digisample[s];
+  for (c = 0; c < d->length; c++)
+  {
+    int a = d->data[c] < 0 ? -d->data[c] : d->data[c];
+    if (a > peak) peak = a;
+  }
+  for (c = 0; c < d->length; c++)
+  {
+    int v = d->data[c] * 127 / peak;
+    d->data[c] = v < -128 ? -128 : (v > 127 ? 127 : v);
+  }
+  digi_dirty(s);
+}
+
+void digi_reverse(int s)
+{
+  int a, b;
+  DIGISAMPLE *d;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return;
+  d = &digisample[s];
+  for (a = 0, b = d->length - 1; a < b; a++, b--)
+  {
+    signed char t = d->data[a];
+    d->data[a] = d->data[b];
+    d->data[b] = t;
+  }
+  digi_dirty(s);
+}
+
+// resample the data to a new rate (the pitch stays the same, memory changes)
+int digi_resample(int s, int newrate)
+{
+  DIGISAMPLE *d;
+  int n, c;
+  signed char *nd;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return 0;
+  if (newrate < 1000) newrate = 1000;
+  if (newrate > 20000) newrate = 20000;
+  d = &digisample[s];
+  n = (int)((double)d->length * newrate / d->rate);
+  if (n < 2) n = 2;
+  if (n > DIGI_MAXLEN) n = DIGI_MAXLEN;
+  nd = (signed char *)malloc(n);
+  if (!nd) return 0;
+  for (c = 0; c < n; c++)
+  {
+    double a = (double)c * d->rate / newrate, b = (double)(c + 1) * d->rate / newrate;
+    int i0 = (int)a, i1 = (int)b, i, cnt = 0;
+    int sum = 0;
+    if (i1 <= i0) i1 = i0 + 1;
+    for (i = i0; (i < i1) && (i < d->length); i++) { sum += d->data[i]; cnt++; }
+    nd[c] = cnt ? sum / cnt : 0;
+  }
+  d->loopstart = (int)((double)d->loopstart * newrate / d->rate) & ~1;
+  if (d->loopstart >= n) { d->loopstart = 0; d->loop = 0; }
+  free(d->data);
+  d->data = nd;
+  d->length = n;
+  d->rate = newrate;
+  digi_dirty(s);
+  return 1;
+}
+
+// cut the quiet end (below 1/16 of the peak, i.e. below one 4 bit step)
+void digi_trim(int s)
+{
+  DIGISAMPLE *d;
+  int c, peak = 1, end;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return;
+  d = &digisample[s];
+  for (c = 0; c < d->length; c++)
+  {
+    int a = d->data[c] < 0 ? -d->data[c] : d->data[c];
+    if (a > peak) peak = a;
+  }
+  end = d->length;
+  while ((end > 2) && (abs(d->data[end - 1]) * d->volume / 100 < 8)) end--;
+  if (end < d->length)
+  {
+    d->length = (end + 1) & ~1;
+    if (d->length > end) d->data[end] = 0;
+    if (d->loopstart >= d->length) { d->loopstart = 0; d->loop = 0; }
+    digi_dirty(s);
+  }
+}
+
+void digi_fadeout(int s)
+{
+  DIGISAMPLE *d;
+  int c;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return;
+  d = &digisample[s];
+  for (c = 0; c < d->length; c++)
+    d->data[c] = d->data[c] * (d->length - c) / d->length;
+  digi_dirty(s);
+}

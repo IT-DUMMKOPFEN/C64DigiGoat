@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - the orderlist editor (CTRL+O)
+// C64 DigiGoat - the orderlist editor (CTRL+O)
 //
 // All voices of all SIDs side by side, the orderlist positions downwards.
 // Every voice keeps its own length and its own loop position, as in

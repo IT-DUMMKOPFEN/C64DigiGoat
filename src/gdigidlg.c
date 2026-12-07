@@ -1,0 +1,613 @@
+//
+// C64 DigiGoat - sample panel actions, sample editor and sample library
+//
+
+#include "goattrk2.h"
+#include "gres.h"
+
+extern int win_quitted;
+
+void sample_play(int s, int note)
+{
+  snd_lock();
+  digi_preview(s, note);
+  snd_unlock();
+}
+
+void sample_stop(void)
+{
+  snd_lock();
+  digi_stoppreview();
+  snd_unlock();
+}
+
+static int instrempty(int i)
+{
+  INSTR *p = &instr[i];
+  return (!p->ad) && (!p->sr) && (!p->ptr[0]) && (!p->ptr[1]) && (!p->ptr[2]) && (!p->ptr[3]) &&
+         (!p->vibdelay) && (!p->gatetimer) && (!p->firstwave) && (!p->name[0]);
+}
+
+// A digi instrument for sample s: an existing one, else the first free slot.
+// Returns the instrument number or 0.
+int sample_digiinstrument(int s, int create)
+{
+  int i;
+  for (i = 1; i < MAX_INSTR - 1; i++)
+    if ((digi_isinstrument(i)) && (digi_instrsample(i) == s)) return i;
+  if (!create) return 0;
+  for (i = 1; i < MAX_INSTR - 1; i++)
+  {
+    if (instrempty(i))
+    {
+      if (digi_makeinstrument(i, s))
+      {
+        songmodified = 1;
+        return i;
+      }
+      return 0;
+    }
+  }
+  return 0;
+}
+
+void sample_makeinstrument(void)
+{
+  int i;
+  char buf[100];
+  if (!digisample[digicursample].length)
+  {
+    setstatusmessage("The sample slot is empty - load a sample first");
+    return;
+  }
+  i = sample_digiinstrument(digicursample, 0);
+  if (i)
+  {
+    snprintf(buf, sizeof buf, "Instrument %02X already plays sample %02X", i, digicursample);
+    editorInfo.einum = i;
+    setstatusmessage(buf);
+    return;
+  }
+  i = sample_digiinstrument(digicursample, 1);
+  if (!i)
+  {
+    setstatusmessage("No free instrument slot (or the wavetable is full)");
+    return;
+  }
+  editorInfo.einum = i;
+  editorInfo.epchn = DIGI_CHN;
+  snprintf(buf, sizeof buf, "Digi instrument %02X plays sample %02X (%s) - enter notes on the DIGI track", i, digicursample, digisample[digicursample].name);
+  setstatusmessage(buf);
+}
+
+static int askrate(int def)
+{
+  static const char *opt[5] = {"4500 Hz", "5500 Hz", "6500 Hz", "7500 Hz", "8500 Hz"};
+  static const int rates[5] = {4500, 5500, 6500, 7500, 8500};
+  static const char *lines[4] = {
+    "Sample rate on the C64",
+    "Higher rates sound clearer, but need more memory and CPU time (the NMI).",
+    "Drums: 7500 Hz. Bass, chords, voices: 5500-6500 Hz (they can be played higher).",
+    "One second at 6500 Hz needs 3.2 KB of C64 memory (2 samples per byte)."};
+  int c, d = 3;
+  for (c = 0; c < 5; c++) if (rates[c] == def) d = c;
+  c = dlg_choose("LOAD WAV", lines, 4, opt, 5, d);
+  if (c < 0) return 0;
+  return rates[c];
+}
+
+void sample_loadwav(void)
+{
+  static char wavname[MAX_FILENAME] = "";
+  static char wavpath[MAX_PATHNAME] = "";
+  char title[100];
+  int rate;
+  if (!wavpath[0]) getcwd(wavpath, MAX_PATHNAME);
+  snprintf(title, sizeof title, "LOAD WAV INTO SAMPLE %02X (8-32 bit, mono or stereo)", digicursample);
+  if (!fileselector(wavname, wavpath, "*.wav", title, 0)) return;
+  rate = askrate(7500);
+  if (!rate) return;
+  snd_lock();
+  digisample[digicursample].loop = 0;
+  digisample[digicursample].loopstart = 0;
+  if (digi_loadwav(wavname, digicursample, rate))
+  {
+    digisample[digicursample].basenote = DIGI_DEFNOTE;
+    digisample[digicursample].volume = 100;
+    snd_unlock();
+    songmodified = 1;
+    {
+      char buf[200];
+      snprintf(buf, sizeof buf, "Loaded %s into sample %02X: %d samples at %d Hz, %d bytes on the C64",
+        wavname, digicursample, digisample[digicursample].length, rate, digi_bytes(digicursample));
+      setstatusmessage(buf);
+    }
+  }
+  else
+  {
+    snd_unlock();
+    setstatusmessage("Could not load the WAV file (PCM 8/16/24/32 bit or float, at least 1000 Hz)");
+  }
+}
+
+static void samplewaveform(int id, int x, int y, int cw, int ch, int s, int markloop)
+{
+  unsigned *wb = fxcanvas_begin(id, cw, ch);
+  DIGISAMPLE *ds = &digisample[s];
+  unsigned bg = theme_color(theme, 0);
+  unsigned fg = theme_color(theme, C_RB4);
+  unsigned q4 = theme_color(theme, C_RB5);
+  unsigned grid = theme_color(theme, C_LINE);
+  unsigned lp = theme_color(theme, C_RB3);
+  unsigned pos = theme_color(theme, C_RB1);
+  int w = cw * 16, h = ch * 32, px, py;
+  int playpos = (digi_playingsample() == s) ? digi_position() : -1;
+  unsigned char *nib = NULL;
+  if (!wb) return;
+  for (py = 0; py < h; py++)
+    for (px = 0; px < w; px++)
+      wb[py * w + px] = (py == h / 2) ? grid : bg;
+  if (ds->length)
+  {
+    nib = (unsigned char *)malloc(ds->length + 2);
+    if (nib) digi_nibbles(s, nib);
+    for (px = 0; px < w; px++)
+    {
+      int a = (int)((long long)px * ds->length / w), b = (int)((long long)(px + 1) * ds->length / w);
+      int lo = 127, hi = -128, i, nlo = 15, nhi = 0;
+      int inloop = ds->loop && (a >= ds->loopstart);
+      if (b <= a) b = a + 1;
+      for (i = a; (i < b) && (i < ds->length); i++)
+      {
+        int v = ds->data[i] * ds->volume / 100;
+        if (v > 127) v = 127;
+        if (v < -128) v = -128;
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+        if (nib)
+        {
+          if (nib[i] < nlo) nlo = nib[i];
+          if (nib[i] > nhi) nhi = nib[i];
+        }
+      }
+      {
+        // the 8 bit original (light) and the 4 bit C64 version (outline)
+        int y0 = h / 2 - hi * (h / 2 - 2) / 128, y1 = h / 2 - lo * (h / 2 - 2) / 128;
+        for (py = y0; py <= y1; py++)
+          if ((py >= 0) && (py < h)) wb[py * w + px] = inloop ? lp : fg;
+        if (nib)
+        {
+          int n0 = h / 2 - (nhi - 8) * (h / 2 - 2) / 8, n1 = h / 2 - (nlo - 8) * (h / 2 - 2) / 8;
+          if ((n0 >= 0) && (n0 < h)) wb[n0 * w + px] = q4;
+          if ((n1 >= 0) && (n1 < h)) wb[n1 * w + px] = q4;
+        }
+      }
+      if ((markloop) && (ds->loop) && (ds->loopstart >= a) && (ds->loopstart < b))
+        for (py = 0; py < h; py++) wb[py * w + px] = lp;
+      if ((playpos >= a) && (playpos < b))
+        for (py = 0; py < h; py++) wb[py * w + px] = pos;
+    }
+    free(nib);
+  }
+  fxcanvas_draw(id, x, y);
+}
+
+// ---------------------------------------------------------------------------
+// Sample library
+// ---------------------------------------------------------------------------
+
+void samplelibrary(void)
+{
+  int n = digi_libcount();
+  int sel = 0, c;
+  int w = 64, h = n + 8;
+  int x, y;
+  int done = 0;
+  if (h > MAX_ROWS - 4) h = MAX_ROWS - 4;
+  x = (MAX_COLUMNS - w) / 2;
+  y = (MAX_ROWS - h) / 2;
+  key = rawkey = 0;
+  while (!done)
+  {
+    int hit = -1, btn = -1;
+    char buf[100];
+    printstatus();
+    dlg_drawframe(x, y, w, h, "DIGI SAMPLE LIBRARY");
+    sprintf(buf, "Into sample slot %02X   SPACE = listen   RETURN = take   ESC = close", digicursample);
+    printtext(x + 2, y + 1, MKCOL(7, C_PANEL), buf);
+    for (c = 0; c < n; c++)
+    {
+      int r = y + 3 + c;
+      if (r >= y + h - 3) break;
+      sprintf(buf, " %-20s %5d Hz %6d bytes ", digi_libname(c), digi_librate(c), (digi_liblength(c) + 1) / 2);
+      printtext(x + 2, r, MKCOL(c == sel ? C_BUTTONTEXT : 8, c == sel ? C_BUTTONHI : C_PANEL), buf);
+      if ((mousey == r) && (mousex >= x + 2) && (mousex < x + 2 + (int)strlen(buf))) hit = c;
+    }
+    {
+      static const char *bl[3] = {"  Listen  ", "  Take  ", "  Close  "};
+      int bx = x + 2;
+      for (c = 0; c < 3; c++)
+      {
+        printtext(bx, y + h - 2, MKCOL(C_BUTTONTEXT, C_BUTTON), bl[c]);
+        if ((mousey == y + h - 2) && (mousex >= bx) && (mousex < bx + (int)strlen(bl[c]))) btn = c;
+        bx += strlen(bl[c]) + 2;
+      }
+    }
+    fliptoscreen();
+    getkey();
+    if (win_quitted) break;
+    if ((mouseb & MOUSEB_LEFT) && (!prevmouseb))
+    {
+      if (hit >= 0)
+      {
+        if (hit == sel) btn = 1;
+        else
+        {
+          sel = hit;
+          btn = 0;
+        }
+      }
+      if (btn == 0) rawkey = KEY_SPACE;
+      if (btn == 1) rawkey = KEY_ENTER;
+      if (btn == 2) rawkey = KEY_ESC;
+    }
+    if (mousewheel) sel -= mousewheel;
+    switch (rawkey)
+    {
+      case KEY_UP: sel--; break;
+      case KEY_DOWN: sel++; break;
+      case KEY_SPACE:
+      {
+        // listen: a temporary copy in slot 31 would change the song, so
+        // load into the current slot only when taken; play from a scratch slot
+        int keep = digicursample;
+        DIGISAMPLE save = digisample[MAX_DIGI - 1];
+        snd_lock();
+        digi_stoppreview();
+        digisample[MAX_DIGI - 1].data = NULL;
+        digisample[MAX_DIGI - 1].length = 0;
+        digi_libload(sel, MAX_DIGI - 1);
+        snd_unlock();
+        sample_play(MAX_DIGI - 1, -1);
+        // wait until the preview is over (max. 2 s), then restore slot 31
+        {
+          Uint32 t0 = SDL_GetTicks();
+          SDL_Delay(40);
+          while ((digi_playingsample() == MAX_DIGI - 1) && (SDL_GetTicks() - t0 < 2000))
+            SDL_Delay(10);
+        }
+        snd_lock();
+        digi_stoppreview();
+        digi_applypending();
+        free(digisample[MAX_DIGI - 1].data);
+        digisample[MAX_DIGI - 1] = save;
+        digi_dirty(MAX_DIGI - 1);
+        snd_unlock();
+        digicursample = keep;
+      }
+      break;
+      case KEY_ENTER:
+      {
+        char msg[120];
+        snd_lock();
+        digi_libload(sel, digicursample);
+        snd_unlock();
+        songmodified = 1;
+        snprintf(msg, sizeof msg, "Sample %02X: %s from the library", digicursample, digi_libname(sel));
+        setstatusmessage(msg);
+        done = 1;
+      }
+      break;
+      case KEY_ESC: done = 1; break;
+    }
+    if (sel < 0) sel = 0;
+    if (sel >= n) sel = n - 1;
+  }
+  key = rawkey = 0;
+}
+
+// ---------------------------------------------------------------------------
+// Sample editor
+// ---------------------------------------------------------------------------
+
+#define SE_MAXBTN 48
+typedef struct { int x, y, w, id; } SEBTN;
+static SEBTN sebtn[SE_MAXBTN];
+static int numsebtn;
+
+enum
+{
+  SE_NONE = 0, SE_NAME, SE_RATEM5, SE_RATEM1, SE_RATEP1, SE_RATEP5, SE_NOTEM, SE_NOTEP, SE_VOLM, SE_VOLP,
+  SE_LOOP, SE_LSM, SE_LSMS, SE_LSP, SE_LSPS, SE_PLAY, SE_STOP, SE_LOAD, SE_SAVE, SE_LIB, SE_NORM,
+  SE_REV, SE_FADE, SE_TRIM, SE_RESAMPLE, SE_CLEAR, SE_MAKEINS, SE_CLOSE, SE_WAVE
+};
+
+static void sebutton(int x, int y, const char *label, int id)
+{
+  int hover = (mousey == y) && (mousex >= x) && (mousex < x + (int)strlen(label));
+  printtext(x, y, MKCOL(C_BUTTONTEXT, hover ? C_SELECT : C_BUTTON), label);
+  if (numsebtn < SE_MAXBTN)
+  {
+    sebtn[numsebtn].x = x;
+    sebtn[numsebtn].y = y;
+    sebtn[numsebtn].w = strlen(label);
+    sebtn[numsebtn].id = id;
+    numsebtn++;
+  }
+}
+
+static int sehit(void)
+{
+  int c;
+  for (c = 0; c < numsebtn; c++)
+    if ((mousey == sebtn[c].y) && (mousex >= sebtn[c].x) && (mousex < sebtn[c].x + sebtn[c].w)) return sebtn[c].id;
+  return SE_NONE;
+}
+
+static int pianonote(int k, int base)
+{
+  static const char *keys = "zsxdcvgbhnjm,l.;/";
+  const char *p;
+  if ((k >= 'A') && (k <= 'Z')) k += 32;
+  if (!k) return -1;
+  p = strchr(keys, k);
+  if (!p) return -1;
+  return (base / 12) * 12 + (int)(p - keys);
+}
+
+void sampleeditor(void)
+{
+  int w = 124, h = 36;
+  int x = (MAX_COLUMNS - w) / 2, y = (MAX_ROWS - h) / 2 - 1;
+  int done = 0;
+  int wavex = x + 44, wavey = y + 3, wavecw = 78, wavech = 7;
+  char buf[200];
+  int c;
+
+  if ((digicursample < 1) || (digicursample >= MAX_DIGI)) digicursample = 1;
+  key = rawkey = 0;
+  while (!done)
+  {
+    DIGISAMPLE *ds = &digisample[digicursample];
+    int act = SE_NONE, slothit = 0;
+    int ry;
+    int clicked = (mouseb & MOUSEB_LEFT) && (!prevmouseb);
+    numsebtn = 0;
+
+    printstatus();
+    sprintf(buf, "SAMPLE EDITOR - SLOT %02X", digicursample);
+    dlg_drawframe(x, y, w, h, buf);
+
+    // slots
+    printtext(x + 2, y + 2, MKCOL(15, C_PANEL), "SAMPLE SLOTS");
+    for (c = 1; c < MAX_DIGI; c++)
+    {
+      int col = (c - 1) / 16, row = (c - 1) % 16;
+      int sx = x + 2 + col * 20, sy = y + 3 + row;
+      int sel = (c == digicursample);
+      if (digisample[c].length) sprintf(buf, "%02X %-16.16s", c, digisample[c].name);
+      else sprintf(buf, "%02X -               ", c);
+      printtext(sx, sy, MKCOL(sel ? C_BUTTONTEXT : (digisample[c].length ? 8 : 3), sel ? C_BUTTONHI : C_PANEL), buf);
+      if ((mousey == sy) && (mousex >= sx) && (mousex < sx + 19)) slothit = c;
+    }
+    sprintf(buf, "Total %5d bytes on the C64", digi_totalbytes());
+    printtext(x + 2, y + 20, MKCOL(7, C_PANEL), buf);
+    printtext(x + 2, y + 22, MKCOL(7, C_PANEL), "Keys:");
+    printtext(x + 2, y + 23, MKCOL(7, C_PANEL), "Z S X D C ... M  play notes");
+    printtext(x + 2, y + 24, MKCOL(7, C_PANEL), "SPACE play   UP/DOWN slot");
+    printtext(x + 2, y + 25, MKCOL(7, C_PANEL), "ESC close");
+    printtext(x + 2, y + 27, MKCOL(7, C_PANEL), "Click the waveform to set");
+    printtext(x + 2, y + 28, MKCOL(7, C_PANEL), "the loop start (loop on).");
+    printtext(x + 2, y + 30, MKCOL(7, C_PANEL), "Light: original 8 bit,");
+    printtext(x + 2, y + 31, MKCOL(7, C_PANEL), "outline: 4 bit on the C64.");
+
+    // waveform
+    printtext(wavex, y + 2, MKCOL(15, C_PANEL), ds->length ? ds->name : "(empty slot)");
+    samplewaveform(0, wavex, wavey, wavecw, wavech, digicursample, 1);
+
+    // parameters
+    ry = wavey + wavech + 1;
+    printtext(wavex, ry, MKCOL(7, C_PANEL), "Name");
+    sprintf(buf, " %-22s ", ds->name);
+    sebutton(wavex + 12, ry, buf, SE_NAME);
+    ry += 2;
+    printtext(wavex, ry, MKCOL(7, C_PANEL), "Rate");
+    sprintf(buf, "%5d Hz", ds->rate);
+    printtext(wavex + 12, ry, MKCOL(15, C_PANEL), buf);
+    sebutton(wavex + 22, ry, " -500 ", SE_RATEM5);
+    sebutton(wavex + 29, ry, " -100 ", SE_RATEM1);
+    sebutton(wavex + 36, ry, " +100 ", SE_RATEP1);
+    sebutton(wavex + 43, ry, " +500 ", SE_RATEP5);
+    printtext(wavex + 51, ry, MKCOL(7, C_PANEL), "speed at the base note");
+    ry++;
+    printtext(wavex, ry, MKCOL(7, C_PANEL), "Base note");
+    printtext(wavex + 12, ry, MKCOL(15, C_PANEL), notename[ds->basenote]);
+    sebutton(wavex + 22, ry, " " GS_PREV " ", SE_NOTEM);
+    sebutton(wavex + 26, ry, " " GS_NEXT " ", SE_NOTEP);
+    printtext(wavex + 51, ry, MKCOL(7, C_PANEL), "note that plays at the rate");
+    ry++;
+    printtext(wavex, ry, MKCOL(7, C_PANEL), "Volume");
+    sprintf(buf, "%3d %%", ds->volume);
+    printtext(wavex + 12, ry, MKCOL(15, C_PANEL), buf);
+    sebutton(wavex + 22, ry, " -10 ", SE_VOLM);
+    sebutton(wavex + 28, ry, " +10 ", SE_VOLP);
+    printtext(wavex + 51, ry, MKCOL(7, C_PANEL), "gain for the 4 bit version");
+    ry++;
+    printtext(wavex, ry, MKCOL(7, C_PANEL), "Loop");
+    sebutton(wavex + 12, ry, ds->loop ? " on  " : " off ", SE_LOOP);
+    sprintf(buf, "start %5d", ds->loopstart);
+    printtext(wavex + 22, ry, MKCOL(ds->loop ? 15 : 3, C_PANEL), buf);
+    sebutton(wavex + 34, ry, " " GS_PREV GS_PREV " ", SE_LSMS);
+    sebutton(wavex + 39, ry, " " GS_PREV " ", SE_LSM);
+    sebutton(wavex + 43, ry, " " GS_NEXT " ", SE_LSP);
+    sebutton(wavex + 47, ry, " " GS_NEXT GS_NEXT " ", SE_LSPS);
+    printtext(wavex + 53, ry, MKCOL(7, C_PANEL), "to the end of the sample");
+    ry += 2;
+    if (ds->length)
+    {
+      sprintf(buf, "Length %d samples = %d ms at the base note, %d bytes on the C64",
+        ds->length, (int)(ds->length * 1000LL / ds->rate), digi_bytes(digicursample));
+      printtext(wavex, ry, MKCOL(8, C_PANEL), buf);
+      ry++;
+      c = sample_digiinstrument(digicursample, 0);
+      if (c) sprintf(buf, "Played by digi instrument %02X (%s)", c, instr[c].name);
+      else sprintf(buf, "No digi instrument plays this sample yet: \"Make Digi Ins\"");
+      printtext(wavex, ry, MKCOL(c ? 8 : 4, C_PANEL), buf);
+    }
+    ry += 2;
+    {
+      int bx = wavex;
+      sebutton(bx, ry, " " GS_PLAY " Play ", SE_PLAY); bx += 10;
+      sebutton(bx, ry, " " GS_STOP " Stop ", SE_STOP); bx += 10;
+      sebutton(bx, ry, " Load WAV ", SE_LOAD); bx += 11;
+      sebutton(bx, ry, " Save WAV ", SE_SAVE); bx += 11;
+      sebutton(bx, ry, " Library ", SE_LIB); bx += 10;
+      sebutton(bx, ry, " Make Digi Ins ", SE_MAKEINS); bx += 16;
+      ry += 2;
+      bx = wavex;
+      sebutton(bx, ry, " Normalize ", SE_NORM); bx += 12;
+      sebutton(bx, ry, " Reverse ", SE_REV); bx += 10;
+      sebutton(bx, ry, " Fade out ", SE_FADE); bx += 11;
+      sebutton(bx, ry, " Trim end ", SE_TRIM); bx += 11;
+      sebutton(bx, ry, " Resample ", SE_RESAMPLE); bx += 11;
+      sebutton(bx, ry, " Clear ", SE_CLEAR); bx += 8;
+      sebutton(x + w - 11, y + h - 2, " Close ", SE_CLOSE);
+    }
+    fliptoscreen();
+    getkey();
+    if (win_quitted) break;
+
+    if (clicked) act = sehit();
+    if ((clicked) && (slothit)) digicursample = slothit;
+    if ((clicked) && (mousey >= wavey) && (mousey < wavey + wavech) && (mousex >= wavex) && (mousex < wavex + wavecw) && (ds->length) && (ds->loop))
+    {
+      int pos = (int)((long long)(mousepx - wavex * 16) * ds->length / (wavecw * 16));
+      if (pos < 0) pos = 0;
+      if (pos >= ds->length - 2) pos = ds->length - 2;
+      snd_lock();
+      ds->loopstart = pos & ~1;
+      digi_dirty(digicursample);
+      snd_unlock();
+      songmodified = 1;
+    }
+    if (mousewheel)
+    {
+      digicursample -= mousewheel;
+      if (digicursample < 1) digicursample = 1;
+      if (digicursample > MAX_DIGI - 1) digicursample = MAX_DIGI - 1;
+    }
+    switch (rawkey)
+    {
+      case KEY_ESC: act = SE_CLOSE; break;
+      case KEY_SPACE: act = SE_PLAY; break;
+      case KEY_UP: if (digicursample > 1) digicursample--; break;
+      case KEY_DOWN: if (digicursample < MAX_DIGI - 1) digicursample++; break;
+      default:
+      {
+        int n = pianonote(key, ds->basenote);
+        if ((n >= 0) && (n < MAX_NOTES)) sample_play(digicursample, n);
+      }
+      break;
+    }
+    ds = &digisample[digicursample];
+
+    if (act != SE_NONE)
+    {
+      int changed = 1;
+      snd_lock();
+      switch (act)
+      {
+        case SE_RATEM5: ds->rate -= 500; break;
+        case SE_RATEM1: ds->rate -= 100; break;
+        case SE_RATEP1: ds->rate += 100; break;
+        case SE_RATEP5: ds->rate += 500; break;
+        case SE_NOTEM: if (ds->basenote > 0) ds->basenote--; break;
+        case SE_NOTEP: if (ds->basenote < MAX_NOTES - 1) ds->basenote++; break;
+        case SE_VOLM: ds->volume -= 10; break;
+        case SE_VOLP: ds->volume += 10; break;
+        case SE_LOOP: ds->loop ^= 1; break;
+        case SE_LSM: ds->loopstart -= 2; break;
+        case SE_LSP: ds->loopstart += 2; break;
+        case SE_LSMS: ds->loopstart -= ds->length / 32; break;
+        case SE_LSPS: ds->loopstart += ds->length / 32; break;
+        case SE_NORM: digi_normalize(digicursample); break;
+        case SE_REV: digi_reverse(digicursample); break;
+        case SE_FADE: digi_fadeout(digicursample); break;
+        case SE_TRIM: digi_trim(digicursample); break;
+        default: changed = 0; break;
+      }
+      if (ds->rate < 1000) ds->rate = 1000;
+      if (ds->rate > 20000) ds->rate = 20000;
+      if (ds->volume < 10) ds->volume = 10;
+      if (ds->volume > 200) ds->volume = 200;
+      ds->loopstart &= ~1;
+      if (ds->loopstart < 0) ds->loopstart = 0;
+      if ((ds->length) && (ds->loopstart > ds->length - 2)) ds->loopstart = (ds->length - 2) & ~1;
+      if (changed) digi_dirty(digicursample);
+      snd_unlock();
+      if ((changed) && (ds->length)) songmodified = 1;
+
+      switch (act)
+      {
+        case SE_CLOSE: done = 1; break;
+        case SE_PLAY: sample_play(digicursample, -1); break;
+        case SE_STOP: sample_stop(); break;
+        case SE_LOAD: sample_loadwav(); break;
+        case SE_LIB: samplelibrary(); break;
+        case SE_MAKEINS: sample_makeinstrument(); break;
+        case SE_NAME:
+        if (ds->length)
+        {
+          char name[DIGI_NAMELEN];
+          strcpy(name, ds->name);
+          if (dlg_edittext("SAMPLE NAME", "Name", name, DIGI_NAMELEN - 1, 0))
+          {
+            strcpy(ds->name, name);
+            songmodified = 1;
+          }
+        }
+        break;
+        case SE_SAVE:
+        if (ds->length)
+        {
+          static char wavname[MAX_FILENAME] = "";
+          static char wavpath[MAX_PATHNAME] = "";
+          if (!wavpath[0]) getcwd(wavpath, MAX_PATHNAME);
+          snprintf(wavname, sizeof wavname, "%s.wav", ds->name);
+          if (fileselector(wavname, wavpath, "*.wav", "SAVE SAMPLE AS WAV", 3))
+          {
+            if (digi_savewav(wavname, digicursample)) setstatusmessage("Sample saved");
+            else setstatusmessage("Could not save the WAV file");
+          }
+        }
+        break;
+        case SE_RESAMPLE:
+        if (ds->length)
+        {
+          char val[16];
+          snprintf(val, sizeof val, "%d", ds->rate / 2);
+          if (dlg_edittext("RESAMPLE", "New rate (Hz)", val, 6, 1))
+          {
+            int r = atoi(val);
+            snd_lock();
+            digi_resample(digicursample, r);
+            snd_unlock();
+            songmodified = 1;
+          }
+        }
+        break;
+        case SE_CLEAR:
+        if ((ds->length) && (dlg_confirm("Clear sample", "Remove this sample from the song?")))
+        {
+          snd_lock();
+          digi_stoppreview();
+          digi_clearsample(digicursample);
+          snd_unlock();
+          songmodified = 1;
+        }
+        break;
+      }
+    }
+  }
+  key = rawkey = 0;
+}

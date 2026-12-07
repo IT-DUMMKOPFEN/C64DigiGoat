@@ -1,4 +1,4 @@
-// C64 GrooveGoat - the explanations of the dialog buttons (tooltips)
+// C64 DigiGoat - the explanations of the dialog buttons (tooltips)
 //
 // A button is found by the title of its dialog and its label (printable
 // characters only, spaces collapsed); "*" stands for every dialog.

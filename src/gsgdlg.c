@@ -1,4 +1,4 @@
-// C64 GrooveGoat - random songs: dialog and command line
+// C64 DigiGoat - random songs: dialog and command line
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -989,7 +989,7 @@ static int planpage(COMP **cp, int *variant, int *ok, int *previewing, char *err
       char *clip = SDL_GetClipboardText();
       SONGPLAN np = g_plan;
       char m2[200];
-      if ((clip) && (strstr(clip, "You are the arranger of C64 GrooveGoat")))
+      if ((clip) && (strstr(clip, "You are the arranger of C64 DigiGoat")))
         snprintf(msg, sizeof msg, "The clipboard holds the prompt - paste it into an AI chatbot first, then copy its answer");
       else if ((clip) && (plan_parse(clip, &np, m2, sizeof m2)))
       {

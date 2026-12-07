@@ -1,7 +1,7 @@
 #ifndef GSGCOMP_H
 #define GSGCOMP_H
 
-// C64 GrooveGoat - the composer
+// C64 DigiGoat - the composer
 
 #include "gsg.h"
 

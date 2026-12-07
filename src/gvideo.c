@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - MP4 video export
+// C64 DigiGoat - MP4 video export
 //
 // Renders a 1280x720 oscilloscope view of all SID voices, encodes it with
 // minih264 (H.264 baseline) and the audio with faac (AAC-LC) and muxes both

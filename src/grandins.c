@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - random instrument generator
+// C64 DigiGoat - random instrument generator
 //
 // Creates playable GoatTracker instruments (ADSR, wave-, pulse-, filter- and
 // vibrato tables) from recipes for typical C64 sounds. The recipes take the

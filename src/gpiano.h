@@ -1,7 +1,7 @@
 #ifndef GPIANO_H
 #define GPIANO_H
 
-// C64 GrooveGoat - piano keyboard visualisation (editor and MP4 video)
+// C64 DigiGoat - piano keyboard visualisation (editor and MP4 video)
 
 #define PIANO_KEYS 96             // C-0 ... B-7
 #define PIANO_WHITEKEYS 56

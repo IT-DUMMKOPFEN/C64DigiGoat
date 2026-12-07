@@ -1,4 +1,4 @@
-// C64 GrooveGoat - playing technique: register arc, glides, acid
+// C64 DigiGoat - playing technique: register arc, glides, acid
 // slides, scoops, fall-offs, delayed vibrato, filter sweeps, and the
 // arrangement ideas (key change, stop before a chorus)
 //

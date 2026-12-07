@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# C64 GrooveGoat logo: an eighth note in front of the C64 rainbow stripes.
+# C64 DigiGoat logo: a 4 bit sample wave and an eighth note in front of the C64 rainbow stripes.
 import sys, math
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -51,32 +51,45 @@ def logo(size=S, rounded=True):
         sd.polygon(poly, fill=col + (255,))
     img.paste(stripes, (0, 0), Image.composite(stripes, Image.new('RGBA', (W, W), (0,0,0,0)), mask).split()[3])
 
-    # eighth note
+    # a 4 bit sample: a sine wave in sample-and-hold steps (the digi
+    # track), with a small eighth note on top (the SID voices)
     note = Image.new('L', (W, W), 0)
     nd = ImageDraw.Draw(note)
-    hx, hy = W * 0.40, W * 0.70      # note head centre
-    hrx, hry = W * 0.150, W * 0.110
+    stepw = W * 0.052
+    x0, x1 = W * 0.12, W * 0.88
+    pts = []
+    x = x0
+    k = 0
+    while x < x1:
+        v = math.sin((x - x0) / (x1 - x0) * math.pi * 2.0 * 1.25 + 0.4)
+        q = round(v * 4) / 4.0
+        y = W * 0.60 - q * W * 0.22
+        pts.append((x, y))
+        pts.append((min(x + stepw, x1), y))
+        x += stepw
+        k += 1
+    nd.line(pts, fill=255, width=int(W * 0.048), joint='curve')
+    # small eighth note above the wave
+    hx, hy = W * 0.36, W * 0.30
+    hrx, hry = W * 0.075, W * 0.055
     head = Image.new('L', (W, W), 0)
     hd = ImageDraw.Draw(head)
     hd.ellipse([hx - hrx, hy - hry, hx + hrx, hy + hry], fill=255)
     head = head.rotate(25, center=(hx, hy), resample=Image.BICUBIC)
     note.paste(255, (0, 0), head)
-    stw = W * 0.055
+    stw = W * 0.03
     sx = hx + hrx * 0.86 - stw
-    top = W * 0.17
+    top = W * 0.08
     nd.rectangle([sx, top, sx + stw, hy - hry * 0.2], fill=255)
-    # flag
     fx = sx + stw
     flag = [(sx, top)]
     steps = 40
     for k in range(steps + 1):
         t = k / steps
-        flag.append((fx + W * 0.20 * math.sin(t * math.pi * 0.9) + W * 0.02 * t,
-                     top + W * 0.06 + W * 0.33 * t))
+        flag.append((fx + W * 0.10 * math.sin(t * math.pi * 0.9) + W * 0.01 * t, top + W * 0.03 + W * 0.165 * t))
     for k in range(steps, -1, -1):
         t = k / steps
-        flag.append((fx + W * 0.14 * math.sin(t * math.pi * 0.85) - W * 0.005,
-                     top + W * 0.16 + W * 0.20 * t))
+        flag.append((fx + W * 0.07 * math.sin(t * math.pi * 0.85) - W * 0.003, top + W * 0.08 + W * 0.10 * t))
     nd.polygon(flag, fill=255)
 
     # shadow + outline

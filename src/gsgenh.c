@@ -1,4 +1,4 @@
-// C64 GrooveGoat - Enhanced SID calculation: the piece is composed for 8 SIDs (24 voices), written as a
+// C64 DigiGoat - Enhanced SID calculation: the piece is composed for 8 SIDs (24 voices), written as a
 // multi-track MIDI score and then calculated down to 1 or 2 SIDs by the MIDI
 // importer, with hints of the composer (grid, swing, roles, instruments);
 // afterwards the style's playing technique is added to the reduced voices.

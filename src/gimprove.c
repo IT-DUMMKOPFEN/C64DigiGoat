@@ -1,4 +1,4 @@
-// C64 GrooveGoat - Improve (CTRL+I)
+// C64 DigiGoat - Improve (CTRL+I)
 //
 // Automatic improvements of the current subtune:
 //   - instrument roles from the tables and the notes (kick, snare, hi-hat,

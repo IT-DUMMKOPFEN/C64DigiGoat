@@ -1,7 +1,7 @@
 #ifndef GIMPROVE_H
 #define GIMPROVE_H
 
-// C64 GrooveGoat - Improve: automatic improvements of the current subtune
+// C64 DigiGoat - Improve: automatic improvements of the current subtune
 // (drums, bass, slides, vibrato, pulse width modulation, balance, gate
 // timer fixes, echo, filter sweeps, SID chip adaptation, clean-up).
 // Changed instruments are copies; only the current subtune uses them.

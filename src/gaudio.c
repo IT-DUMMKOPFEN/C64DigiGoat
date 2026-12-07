@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - audio output (SDL2)
+// C64 DigiGoat - audio output (SDL2)
 //
 // The SID emulation is rendered by a separate thread into a ring buffer some
 // milliseconds ahead of playback. The SDL audio callback (which runs in the
@@ -125,13 +125,13 @@ int snd_init(unsigned mixrate, unsigned mixmode, unsigned bufferlength)
   snd_uninit();
 
 #ifdef SDL_HINT_AUDIO_DEVICE_APP_NAME
-  SDL_SetHint(SDL_HINT_AUDIO_DEVICE_APP_NAME, "C64 GrooveGoat");
+  SDL_SetHint(SDL_HINT_AUDIO_DEVICE_APP_NAME, "C64 DigiGoat");
 #endif
 #ifdef SDL_HINT_AUDIO_DEVICE_STREAM_NAME
   SDL_SetHint(SDL_HINT_AUDIO_DEVICE_STREAM_NAME, "SID playback");
 #endif
 #ifdef SDL_HINT_APP_NAME
-  SDL_SetHint(SDL_HINT_APP_NAME, "C64 GrooveGoat");
+  SDL_SetHint(SDL_HINT_APP_NAME, "C64 DigiGoat");
 #endif
 
   memset(&desired, 0, sizeof desired);

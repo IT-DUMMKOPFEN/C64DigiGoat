@@ -1,4 +1,4 @@
-// C64 GrooveGoat - core: JSON, random numbers, music theory,
+// C64 DigiGoat - core: JSON, random numbers, music theory,
 // instrument data, tracks
 
 #include <stdio.h>

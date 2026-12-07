@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat packer/relocator & exporter
+// C64 DigiGoat packer/relocator & exporter
 // (based on the GoatTracker v2 packer/relocator)
 //
 // 1 SID:  original GoatTracker playroutine (player.s / altplayer.s)
@@ -9,7 +9,7 @@
 //         a register buffer ("ghost registers") copied to each SID per frame.
 //
 // Output formats: SID (PSID v2 for 1 SID, v3 for 2 SIDs, v5 for 4/8 SIDs),
-// PRG (music only, or runnable with the GrooveGoat player screen), BIN.
+// PRG (music only, or runnable with the DigiGoat player screen), BIN.
 //
 
 #define GRELOC_C
@@ -1807,7 +1807,7 @@ static int writesidfile(FILE *handle, EXPORTSETTINGS *es, PACKRESULT *res)
 }
 
 // ---------------------------------------------------------------------------
-// Runnable PRG with the C64 GrooveGoat player screen
+// Runnable PRG with the C64 DigiGoat player screen
 // ---------------------------------------------------------------------------
 
 static unsigned char petscii_screencode(unsigned char c)
@@ -1916,7 +1916,7 @@ static void buildprgscreen(C64SCREEN *s, PACKRESULT *res)
   c64char(s, 0, 24, PRG_TEXT, 0x6d);
   c64char(s, 39, 24, PRG_TEXT, 0x7d);
 
-  c64text(s, 10, 2, PRG_HILITE, "C64 GROOVEGOAT");
+  c64text(s, 10, 2, PRG_HILITE, "C64 DIGIGOAT");
   c64text(s, 10, 3, PRG_VALUE, "VERSION " PROGRAMVERSION);
   c64text(s, 10, 5, PRG_TEXT, "BY " PROGRAMAUTHOR);
 
@@ -2147,7 +2147,7 @@ static int buildprgfrontend(EXPORTSETTINGS *es, PACKRESULT *res, unsigned char *
 
 static const char *formatnames[4] = {
   "SID file (for SID players & emulators)",
-  "PRG - runnable, with GrooveGoat player screen",
+  "PRG - runnable, with DigiGoat player screen",
   "PRG - music data + playroutine only",
   "BIN - raw binary (no load address)"};
 
@@ -2766,7 +2766,7 @@ void exportprg(void)
   rawkey = 0;
 }
 
-// Command line export (no window): groovegoat -export song.sng out.sid
+// Command line export (no window): digigoat -export song.sng out.sid
 int commandlineexport(const char *outname, int format, int base)
 {
   EXPORTSETTINGS es;

@@ -1,4 +1,4 @@
-// C64 GrooveGoat - composer, part 2: rendering the sections into the
+// C64 DigiGoat - composer, part 2: rendering the sections into the
 // voices (1 SID: layouts, shared voices; 2 SIDs: six voices) and the
 // accompaniment modes
 

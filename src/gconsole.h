@@ -11,8 +11,8 @@
 #define HOLDDELAY 24
 #define DOUBLECLICKDELAY 15
 
-// Colour schemes (0 = Paper, the default)
-#define NUM_THEMES 23
+// Colour schemes (0 = Amiga, the default)
+#define NUM_THEMES 24
 #define THEME_DEFAULT 0
 
 // Extended palette entries (16-31). Entries 0-15 keep the semantic meaning

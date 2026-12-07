@@ -1,4 +1,4 @@
-// C64 GrooveGoat - MIDI input, the system part
+// C64 DigiGoat - MIDI input, the system part
 //
 //   Windows  winmm (midiIn...), linked
 //   macOS    CoreMIDI + CoreFoundation, loaded at runtime with dlopen
@@ -404,7 +404,7 @@ static int sysinit(void)
   if ((!pMIDIClientCreate) || (!pMIDIInputPortCreate) || (!pMIDIGetNumberOfSources) || (!pMIDIGetSource) ||
       (!pMIDIPortConnectSource) || (!pMIDIPortDisconnectSource) || (!pMIDIObjectGetStringProperty) ||
       (!pCFStringCreateWithCString) || (!pCFStringGetCString) || (!pCFRelease)) return 0;
-  nm = pCFStringCreateWithCString(NULL, "C64 GrooveGoat", UTF8);
+  nm = pCFStringCreateWithCString(NULL, "C64 DigiGoat", UTF8);
   if (pMIDIClientCreate(nm, NULL, NULL, &client)) return 0;
   if (pMIDIInputPortCreate(client, nm, macread, NULL, &port)) return 0;
   pCFRelease(nm);
@@ -569,9 +569,9 @@ static int sysinit(void)
     seq = NULL;
     return 0;
   }
-  p_set_client_name(seq, "C64 GrooveGoat");
+  p_set_client_name(seq, "C64 DigiGoat");
   myclient = p_client_id(seq);
-  myport = p_create_simple_port(seq, "C64 GrooveGoat in", CAP_WRITE | CAP_SUBS_WRITE, TYPE_MIDI_GENERIC | TYPE_APPLICATION);
+  myport = p_create_simple_port(seq, "C64 DigiGoat in", CAP_WRITE | CAP_SUBS_WRITE, TYPE_MIDI_GENERIC | TYPE_APPLICATION);
   if (myport < 0)
   {
     p_close(seq);

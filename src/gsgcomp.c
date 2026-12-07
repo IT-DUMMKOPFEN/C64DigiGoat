@@ -1,4 +1,4 @@
-// C64 GrooveGoat - composer, part 1: choices, structure, material,
+// C64 DigiGoat - composer, part 1: choices, structure, material,
 // melody, bass and drum figures
 
 #include <stdio.h>

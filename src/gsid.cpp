@@ -1,7 +1,7 @@
 /*
  * GOATTRACKER reSID interface
  *
- * C64 GrooveGoat: up to 8 reSID / reSID-fp instances, mixed to stereo with
+ * C64 DigiGoat: up to 8 reSID / reSID-fp instances, mixed to stereo with
  * a configurable panning per SID.
  */
 
@@ -111,11 +111,63 @@ void sid_setvoicemask(int s, int mutemask)
   }
 }
 
+// Live quadrascope of the editor: the last samples of the 3 SID voices and
+// of the digi track in a ring buffer (written by the audio thread)
+#define LIVERING 8192
+static short liveringbuf[4][LIVERING];
+static volatile unsigned liveringpos = 0;
+static short *livescopebuf = NULL;
+static int livescope = 0;
+
+void sid_setlivescope(int on)
+{
+  livescope = on;
+  if ((on) && (!livescopebuf))
+    livescopebuf = (short *)calloc(4096 * 3 * MAX_SIDS, sizeof(short));
+  if ((on) && (!scopeout)) sid_setscope(livescopebuf, 4096);
+}
+
+// last n samples of voice v (0-2: SID voices, 3: digi), -1.0 ... 1.0
+int sid_getlivescope(int v, float *out, int n)
+{
+  unsigned pos = liveringpos;
+  int c;
+  if ((v < 0) || (v > 3) || (n > LIVERING)) return 0;
+  for (c = 0; c < n; c++)
+  {
+    short x = liveringbuf[v][(pos - n + c) & (LIVERING - 1)];
+    out[c] = v < 3 ? x / 2048.0f : x / 8.0f;
+  }
+  return n;
+}
+
+static void liverecord(int samples)
+{
+  int c;
+  unsigned pos = liveringpos;
+  for (c = 0; c < samples; c++)
+  {
+    int v;
+    for (v = 0; v < 3; v++) liveringbuf[v][pos & (LIVERING - 1)] = scopeout[c * 3 + v];
+    {
+      int d = (digiscope) ? digiscope[c] : -1;
+      liveringbuf[3][pos & (LIVERING - 1)] = d < 0 ? 0 : (d - 8) * 2 + 1;
+    }
+    pos++;
+  }
+  liveringpos = pos;
+}
+
 // Enable oscilloscope capture: buf receives for every SID "stride" samples
 // of 3 voices (short [sidcount][stride][3]). NULL disables.
 void sid_setscope(short *buf, int stride)
 {
   int s;
+  if ((!buf) && (livescope) && (livescopebuf))
+  {
+    buf = livescopebuf;
+    stride = 4096;
+  }
   scopeout = buf;
   scopestride = stride;
   for (s = 0; s < MAX_SIDS; s++)
@@ -508,6 +560,7 @@ int sid_fillbuffer(short *ptr, int samples, unsigned int adparam, int stereo)
       }
       fillone(s, sidbuf, samples, adparam);
       if ((scopeout) && (scopesid[s]) && (samples <= scopestride)) fillscope(s, samples, adparam);
+      if ((s == 0) && (scopeout == livescopebuf) && (scopesid[0]) && (samples <= scopestride)) liverecord(samples);
       for (c = 0; c < samples; c++)
       {
         float v = sidbuf[c];

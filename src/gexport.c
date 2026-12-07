@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - audio & video export
+// C64 DigiGoat - audio & video export
 //
 // Offline rendering of a subtune with the editor playroutine and the
 // emulated SIDs into

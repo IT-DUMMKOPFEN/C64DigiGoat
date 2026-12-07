@@ -1,5 +1,5 @@
 ;-------------------------------------------------------------------------------
-; C64 GrooveGoat multi-SID playroutine (2-8 SIDs, up to 24 voices)
+; C64 DigiGoat multi-SID playroutine (2-8 SIDs, up to 24 voices)
 ; Based on the GoatTracker V2.73 playroutine by Lasse Oorni (Cadaver)
 ;
 ; NOTE: Like the GoatTracker playroutine, this playroutine source code does not

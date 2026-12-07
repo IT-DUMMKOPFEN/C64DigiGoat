@@ -2,7 +2,7 @@
 # Compares the register writes of the multi-SID playroutine with the original
 # single SID GoatTracker playroutine: every SID of a song whose orderlists are
 # duplicated to all SIDs must produce exactly the same register values.
-GG=${GG:-build/linux/groovegoat}
+GG=${GG:-build/linux/digigoat}
 T=${T:-build/tools/sidtrace}
 SONGS=${SONGS:-../gt2src/examples/*.sng}
 FRAMES=${FRAMES:-2500}

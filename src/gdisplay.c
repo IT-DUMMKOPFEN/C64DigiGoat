@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat screen display routines
+// C64 DigiGoat screen display routines
 // (based on the GoatTracker v2 display code)
 //
 
@@ -192,6 +192,13 @@ void displayupdate(void)
 // Toolbar
 // ---------------------------------------------------------------------------
 
+int digicursample = 1;
+
+int theme_isamiga(void)
+{
+  return !strcmp(theme_name(theme), "Amiga");
+}
+
 static void drawtoolbar(void)
 {
   int x;
@@ -200,15 +207,16 @@ static void drawtoolbar(void)
 
   printblankc(0, TOOLBAR_Y, hc, MAX_COLUMNS);
   drawimage(0, TOOLBAR_Y, "logo", 2, 1);
-  printtext(3, TOOLBAR_Y, MKCOL(15, C_PANEL), "GrooveGoat");
-  printtext(14, TOOLBAR_Y, MKCOL(3, C_PANEL), PROGRAMVERSION);
+  printtext(3, TOOLBAR_Y, MKCOL(15, C_PANEL), "DigiGoat");
+  printtext(12, TOOLBAR_Y, MKCOL(3, C_PANEL), PROGRAMVERSION);
 
   x = 18;
   ui_drawbutton(x, TOOLBAR_Y, " " GS_NEWDOC " New ", BTN_NEW, 0, 0); x += 8;
   ui_drawbutton(x, TOOLBAR_Y, " " GS_FOLDER " Open ", BTN_OPEN, 0, 0); x += 9;
   ui_drawbutton(x, TOOLBAR_Y, " " GS_DISK " Save ", BTN_SAVE, 0, 0); x += 9;
-  ui_drawbutton(x, TOOLBAR_Y, " " GS_LOADINS " Load Ins ", BTN_INSLOAD, 0, 0); x += 13;
-  ui_drawbutton(x, TOOLBAR_Y, " " GS_SAVEINS " Save Ins ", BTN_INSSAVE, 0, 0); x += 13;
+  ui_drawbutton(x, TOOLBAR_Y, " " GS_LOADINS " Ins ", BTN_INSLOAD, 0, 0); x += 8;
+  ui_drawbutton(x, TOOLBAR_Y, " " GS_SAVEINS " Ins ", BTN_INSSAVE, 0, 0); x += 8;
+  ui_drawbutton(x, TOOLBAR_Y, " " GS_WAVE " Samples ", BTN_SMPEDIT, 0, 0); x += 12;
   ui_drawbutton(x, TOOLBAR_Y, " " GS_CHIP " SID ", BTN_EXPORTSID, 0, 0); x += 8;
   ui_drawbutton(x, TOOLBAR_Y, " " GS_PRG " PRG ", BTN_EXPORTPRG, 0, 0); x += 8;
   ui_drawbutton(x, TOOLBAR_Y, " " GS_WAVE " Audio ", BTN_EXPORTAUDIO, 0, 0); x += 10;
@@ -223,12 +231,18 @@ static void drawtoolbar(void)
   ui_drawbutton(x, TOOLBAR_Y, " " GS_INFO " Info ", BTN_INFO, 0, 0);
 }
 
+static const char *digimodename(void)
+{
+  if (digimode == DIGIMODE_CLASSIC) return " Digi: Classic ";
+  if (digimode == DIGIMODE_BOOST) return " Digi: Boost ";
+  return editorInfo.sidmodel ? " Digi: Auto/Boost " : " Digi: Auto/Classic ";
+}
+
 static void drawsettingsbar(void)
 {
   int x = 0;
   int pc = MKCOL(7, C_PANEL);
   char buf[80];
-  int c;
 
   printblankc(0, SETTINGS_Y, pc, MAX_COLUMNS);
   x = 1;
@@ -236,19 +250,10 @@ static void drawsettingsbar(void)
   ui_drawbutton(x, SETTINGS_Y, " " GS_PLAYPOS " Pos ", BTN_PLAYPOS, 0, isplaying() && lastsonginit == PLAY_POS); x += 8;
   ui_drawbutton(x, SETTINGS_Y, " " GS_PLAYPAT " Patt ", BTN_PLAYPATT, 0, isplaying() && lastsonginit == PLAY_PATTERN); x += 9;
   ui_drawbutton(x, SETTINGS_Y, " " GS_STOP " Stop ", BTN_STOP, 0, 0); x += 9;
-  ui_drawbutton(x, SETTINGS_Y, " Follow ", BTN_FOLLOW, 0, followplay); x += 9;
+  ui_drawbutton(x, SETTINGS_Y, " Follow ", BTN_FOLLOW, 0, followplay); x += 10;
 
-  printtext(x, SETTINGS_Y, MKCOL(15, C_PANEL), "SIDs");
-  x += 5;
-  for (c = 0; c < 4; c++)
-  {
-    static const int n[4] = {1, 2, 4, 8};
-    sprintf(buf, " %d ", n[c]);
-    ui_drawbutton(x, SETTINGS_Y, buf, BTN_SIDS1 + c, n[c], numsids == n[c]);
-    x += 4;
-  }
-  x += 1;
-  ui_drawbutton(x, SETTINGS_Y, editorInfo.sidmodel ? " 8580 " : " 6581 ", BTN_MODEL, 0, 0); x += 7;
+  ui_drawbutton(x, SETTINGS_Y, editorInfo.sidmodel ? " SID 8580 " : " SID 6581 ", BTN_MODEL, 0, 0); x += 11;
+  ui_drawbutton(x, SETTINGS_Y, digimodename(), BTN_DIGIMODE, 0, digi_boost()); x += strlen(digimodename()) + 1;
   ui_drawbutton(x, SETTINGS_Y, editorInfo.ntsc ? " NTSC " : " PAL ", BTN_NTSC, 0, 0); x += editorInfo.ntsc ? 7 : 6;
   if (editorInfo.multiplier)
     sprintf(buf, " " GS_PREV "%2dx" GS_NEXT " ", editorInfo.multiplier);
@@ -264,75 +269,79 @@ static void drawsettingsbar(void)
   ui_drawbutton(x, SETTINGS_Y, " RO ", BTN_RO, 0, editorInfo.optimizerealtime); x += 5;
   ui_drawbutton(x, SETTINGS_Y, " INT ", BTN_INT, 0, interpolate & 1); x += 6;
   ui_drawbutton(x, SETTINGS_Y, " FP ", BTN_FP, 0, (interpolate & 2) ? 1 : 0); x += 5;
-  if (stereomode) sprintf(buf, " Stereo %d%% ", stereowidth());
-  else strcpy(buf, " Mono ");
-  ui_drawbutton(x, SETTINGS_Y, buf, BTN_STEREO, 0, 0);
 }
 
 // ---------------------------------------------------------------------------
-// Pattern editor
+// Pattern editor: 4 tracks with vertical VU bars
 // ---------------------------------------------------------------------------
-
-static void drawlevel(int x, int y, int level, int bg)
-{
-  // 3 cells, 24 steps
-  int steps = level * 24 / 255;
-  int c;
-  for (c = 0; c < 3; c++)
-  {
-    int v = steps - c * 8;
-    int col = c == 0 ? C_RB4 : (c == 1 ? C_RB3 : C_RB1);
-    if (v <= 0)
-      printglyph(x + c, y, MKCOL(C_LINE, bg), GL_BAR1);
-    else
-    {
-      if (v > 8) v = 8;
-      printglyph(x + c, y, MKCOL(col, bg), GL_BAR1 + v - 1);
-    }
-  }
-}
 
 static int chnlevel(int c)
 {
   int env;
   if (chn[c].mute) return 0;
-  env = sid_getenv(c / 3, c % 3);
-  if (!(sidreg[c / 3][4 + 7 * (c % 3)] & 0xf0)) env = env / 2;
+  if (c == DIGI_CHN)
+  {
+    float buf[512];
+    int i;
+    float peak = 0;
+    sid_getlivescope(3, buf, 512);
+    for (i = 0; i < 512; i++)
+      if (fabsf(buf[i]) > peak) peak = fabsf(buf[i]);
+    return digi_active() ? (int)(peak * 255) : 0;
+  }
+  env = sid_getenv(0, c % 3);
+  if (!(sidreg[0][4 + 7 * (c % 3)] & 0xf0)) env = env / 2;
   return env;
+}
+
+// smoothed levels (fast attack, slow decay like the ProTracker bars)
+static float vulevel[4];
+
+static void drawvu(int ch, int x, int bg)
+{
+  int lv = chnlevel(ch);
+  int rows = VISIBLEPATTROWS;
+  int eighths, r;
+  if (lv > vulevel[ch]) vulevel[ch] = lv;
+  else vulevel[ch] = vulevel[ch] * 0.85f;
+  eighths = (int)(vulevel[ch] * rows * 8 / 255);
+  for (r = 0; r < rows; r++)
+  {
+    int y = PATT_ROWS_Y + rows - 1 - r;
+    int v = eighths - r * 8;
+    int col = r < rows / 2 ? C_RB4 : (r < rows * 5 / 6 ? C_RB3 : C_RB1);
+    int i;
+    for (i = 0; i < 3; i++)
+    {
+      if (v <= 0) printglyph(x + i, y, MKCOL(C_LINE, bg), r == 0 ? GL_BAR1 : ' ');
+      else printglyph(x + i, y, MKCOL(col, bg), v >= 8 ? GL_FULL : GL_BAR1 + v - 1);
+    }
+  }
 }
 
 static void drawpatterns(void)
 {
   int c, d, i;
-  int cc = cursorcolortable[cursorflash];
-  int vis = numchannels < VISIBLECHANNELS ? numchannels : VISIBLECHANNELS;
   char buf[80];
+  int amiga = theme_isamiga();
+  int pbg = amiga ? 0 : C_PANEL;
+  int hcol = MKCOL(C_HEADERTEXT, editorInfo.editmode == EDIT_PATTERN ? C_SELECT : C_HEADER);
 
-  (void)cc;
   validatechnview();
+  chnview = 0;
 
-  // Panel header
-  printblankc(PATT_X, PATT_Y, MKCOL(C_HEADERTEXT, editorInfo.editmode == EDIT_PATTERN ? C_SELECT : C_HEADER), PATT_W);
-  printtext(PATT_X + 1, PATT_Y, MKCOL(C_HEADERTEXT, editorInfo.editmode == EDIT_PATTERN ? C_SELECT : C_HEADER), "PATTERNS");
-  if (numsids > 2)
+  // Panel header with the generators
+  printblankc(PATT_X, PATT_Y, hcol, PATT_W);
+  printtext(PATT_X + 1, PATT_Y, hcol, "PATTERNS");
+  sprintf(buf, "3 SID voices + digi track   rows %d", pattlen[editorUndoInfo.editorInfo[editorInfo.epchn].epnum]);
+  printtext(PATT_X + 11, PATT_Y, hcol, buf);
   {
-    int x = PATT_X + 14;
-    for (c = 0; c < numchannels; c += VISIBLECHANNELS)
-    {
-      sprintf(buf, " SID %d-%d ", c / 3 + 1, c / 3 + 2);
-      ui_drawbutton(x, PATT_Y, buf, BTN_CHNVIEW, c, chnview == c);
-      x += strlen(buf) + 1;
-    }
-  }
-  if (numsids > 2) sprintf(buf, "%d SIDs", numsids);
-  else sprintf(buf, "%d SID%s  %d channels", numsids, numsids > 1 ? "s" : "", numchannels);
-  printtext(PATT_X + PATT_W - strlen(buf) - 1, PATT_Y, MKCOL(C_HEADERTEXT, editorInfo.editmode == EDIT_PATTERN ? C_SELECT : C_HEADER), buf);
-  // generators: new song, MIDI import, bass / chords / arpeggios
-  {
-    int x = PATT_X + PATT_W - strlen(buf) - 2 - 28;
+    int x = PATT_X + PATT_W - 46;
     ui_drawbutton(x, PATT_Y, " Compose ", BTN_COMPOSE, 0, 0); x += 10;
-    ui_drawbutton(x, PATT_Y, " MIDI file ", BTN_MIDIFILE, 0, 0); x += 12;
-    ui_drawbutton(x, PATT_Y, " Bass ", BTN_BASS, 0, 0);
+    ui_drawbutton(x, PATT_Y, " Bass ", BTN_BASS, 0, 0); x += 7;
+    ui_drawbutton(x, PATT_Y, " Beat ", BTN_BEAT, 0, 0); x += 7;
+    ui_drawbutton(x, PATT_Y, " Improve ", BTN_IMPROVE, 0, 0); x += 10;
+    ui_drawbutton(x, PATT_Y, " Orderlist ", BTN_ORDEDIT, 0, 0);
   }
 
   // Tool row: transpose, mark, select pattern, cut / copy / paste
@@ -351,14 +360,12 @@ static void drawpatterns(void)
     ui_drawbutton(x, PATT_TOOLS_Y, " " GS_NEXT " ", BTN_PATTNEXT, 0, 0); x += 4;
     ui_drawbutton(x, PATT_TOOLS_Y, " Cut ", BTN_CUT, 0, 0); x += 6;
     ui_drawbutton(x, PATT_TOOLS_Y, " Copy ", BTN_COPY, 0, 0); x += 7;
-    ui_drawbutton(x, PATT_TOOLS_Y, " Paste ", BTN_PASTE, 0, 0); x += 8;
-    ui_drawbutton(x, PATT_TOOLS_Y, " Speech ", BTN_SPEECH, 0, 0); x += 9;
-    ui_drawbutton(x, PATT_TOOLS_Y, " Beat ", BTN_BEAT, 0, 0); x += 7;
-    ui_drawbutton(x, PATT_TOOLS_Y, " Improve ", BTN_IMPROVE, 0, 0);
+    ui_drawbutton(x, PATT_TOOLS_Y, " Paste ", BTN_PASTE, 0, 0); x += 9;
+    printtext(x, PATT_TOOLS_Y, lc, "DIGI track: digi instrument = sample, note = rate, === stops");
   }
 
   // Background of the pattern area
-  fillarea(PATT_X, PATT_CHNHDR_Y, PATT_W, VISIBLEPATTROWS + 1, MKCOL(8, C_PANEL), ' ');
+  fillarea(PATT_X, PATT_CHNHDR_Y, PATT_W, VISIBLEPATTROWS + 1, MKCOL(8, pbg), ' ');
 
   if ((followplay) && (isplaying()))
   {
@@ -396,38 +403,61 @@ static void drawpatterns(void)
     }
   }
 
-  for (i = 0; i < vis; i++)
+  for (i = 0; i < VISIBLECHANNELS; i++)
   {
     int x = CHN_X(i);
-    int ch = chnview + i;
+    int box = CHN_BOX(i);
+    int ch = i;
     int pn;
-    int hdrbg = (ch == editorInfo.epchn) ? C_SELECT : C_PANEL;
+    int sel = (ch == editorInfo.epchn);
+    int hdrbg = sel ? C_SELECT : C_HEADER;
     if (ch >= numchannels) break;
     pn = editorUndoInfo.editorInfo[ch].epnum;
 
-    // Channel header
-    printblankc(x - 1, PATT_CHNHDR_Y, MKCOL(15, hdrbg), CHN_W - 1);
-    sprintf(buf, "%d.%d", ch / 3 + 1, ch % 3 + 1);
-    printtext(x, PATT_CHNHDR_Y, MKCOL(chn[ch].mute ? CMUTE : 15, hdrbg), buf);
-    sprintf(buf, "P%02X", pn);
-    printtext(x + 4, PATT_CHNHDR_Y, MKCOL(14, hdrbg), buf);
-    ui_addbutton(x + 4, PATT_CHNHDR_Y, 3, BTN_PATTNUM, ch);
-    drawlevel(x + 8, PATT_CHNHDR_Y, chnlevel(ch), hdrbg);
-    printtext(x + 11, PATT_CHNHDR_Y, chn[ch].mute ? MKCOL(C_HEADERTEXT, 4) : MKCOL(7, hdrbg), "M");
-    ui_addbutton(x + 11, PATT_CHNHDR_Y, 1, BTN_MUTE, ch);
+    // Track header
+    printblankc(box, PATT_CHNHDR_Y, MKCOL(C_HEADERTEXT, hdrbg), CHN_W - 1);
+    if (ch == DIGI_CHN) strcpy(buf, " DIGI ");
+    else sprintf(buf, " SID %d ", ch + 1);
+    printtext(box + 1, PATT_CHNHDR_Y, MKCOL(chn[ch].mute ? CMUTE : C_HEADERTEXT, hdrbg), buf);
+    sprintf(buf, "Patt %02X", pn);
+    printtext(box + 10, PATT_CHNHDR_Y, MKCOL(C_HEADERTEXT, hdrbg), buf);
+    ui_addbutton(box + 15, PATT_CHNHDR_Y, 2, BTN_PATTNUM, ch);
+    if (ch == DIGI_CHN)
+    {
+      int sm = digi_playingsample();
+      if (sm) sprintf(buf, "%02X %-8.8s", sm, digisample[sm].name);
+      else strcpy(buf, "");
+      printtext(box + 18, PATT_CHNHDR_Y, MKCOL(C_RB3, hdrbg), buf);
+    }
+    else
+    {
+      static const char *wn[8] = {"", "tri", "saw", "t+s", "pul", "p+t", "p+s", "pts"};
+      int w = sidreg[0][4 + 7 * ch];
+      if (w & 0x80) strcpy(buf, "noise");
+      else strcpy(buf, wn[(w >> 4) & 7]);
+      printtext(box + 18, PATT_CHNHDR_Y, MKCOL(C_RB3, hdrbg), buf);
+    }
+    printtext(box + CHN_W - 5, PATT_CHNHDR_Y, chn[ch].mute ? MKCOL(C_HEADERTEXT, 4) : MKCOL(C_HEADERTEXT, hdrbg), "M");
+    ui_addbutton(box + CHN_W - 5, PATT_CHNHDR_Y, 1, BTN_MUTE, ch);
     {
       int solo = !chn[ch].mute;
       for (c = 0; c < numchannels; c++)
         if ((c != ch) && (!chn[c].mute)) solo = 0;
-      printtext(x + 12, PATT_CHNHDR_Y, solo ? MKCOL(C_HEADERTEXT, 10) : MKCOL(7, hdrbg), "S");
+      printtext(box + CHN_W - 3, PATT_CHNHDR_Y, solo ? MKCOL(C_HEADERTEXT, 10) : MKCOL(C_HEADERTEXT, hdrbg), "S");
     }
-    ui_addbutton(x + 12, PATT_CHNHDR_Y, 1, BTN_SOLO, ch);
+    ui_addbutton(box + CHN_W - 3, PATT_CHNHDR_Y, 1, BTN_SOLO, ch);
+
+    // separator between the tracks
+    for (d = 0; d < VISIBLEPATTROWS; d++)
+      printglyph(box + CHN_W - 1, PATT_ROWS_Y + d, MKCOL(C_LINE, pbg), GL_VLINE);
+
+    drawvu(ch, CHN_VU_X(i), pbg);
 
     for (d = 0; d < VISIBLEPATTROWS; d++)
     {
       int p = editorInfo.epview + d;
       int y = PATT_ROWS_Y + d;
-      int rowbg = C_PANEL;
+      int rowbg = pbg;
       int playing = 0;
       int muted = chn[ch].mute;
       int beat = (p >= 0) && ((p % stepsize) == 0);
@@ -443,11 +473,11 @@ static void drawpatterns(void)
         if (chnrow == p) playing = 1;
       }
 
-      if (beat) rowbg = C_BEATROW;
+      if ((beat) && (!amiga)) rowbg = C_BEATROW;
       if (p == editorInfo.eppos) rowbg = C_EDITROW;
       if (playing) rowbg = C_PLAYROW;
 
-      printblankc(x - 1, y, MKCOL(8, rowbg), CHN_W - 1);
+      printblankc(box + 6, y, MKCOL(8, rowbg), CHN_W - 7);
 
       if (!(patterndispmode & 1))
       {
@@ -456,7 +486,8 @@ static void drawpatterns(void)
       }
       else
         sprintf(buf, " %02X", p);
-      printtext(x - 1, y, MKCOL(beat ? 7 : 3, rowbg), buf);
+      if (amiga) printtext(x - 1, y, MKCOL(beat ? 11 : 9, rowbg), buf);
+      else printtext(x - 1, y, MKCOL(beat ? 7 : 3, rowbg), buf);
 
       pp = &pattern[pn][p*4];
       if (pp[0] == ENDPATT)
@@ -488,6 +519,16 @@ static void drawpatterns(void)
           sprintf(buf, "%02X", pp[3]);
           printtext(x + 10, y, MKCOL(muted ? CMUTE : (pp[2] ? 14 : 3), rowbg), buf);
         }
+        // the sample name of digi notes
+        if ((ch == DIGI_CHN) && (pp[1]) && (digi_isinstrument(pp[1])) && (note != REST))
+        {
+          int sm = digi_instrsample(pp[1]);
+          if ((sm) && (digisample[sm].length))
+          {
+            sprintf(buf, "%.9s", digisample[sm].name);
+            printtext(x + 13, y, MKCOL(muted ? CMUTE : 3, rowbg), buf);
+          }
+        }
       }
 
       // Marked area
@@ -518,14 +559,20 @@ static void drawpatterns(void)
 }
 
 // ---------------------------------------------------------------------------
-// Right panel: orderlist, instrument, tables, song info
+// Upper block: orderlist, song info, memory, instrument, tables, scope, sample
 // ---------------------------------------------------------------------------
 
-static void panelheader(int y, const char *title, int active)
+static void panelheaderx(int x, int w, int y, const char *title, int active)
 {
   int col = MKCOL(C_HEADERTEXT, active ? C_SELECT : C_HEADER);
-  printblankc(RP_X, y, col, RP_W);
-  printtext(RP_X + 1, y, col, title);
+  printblankc(x, y, col, w);
+  printtext(x + 1, y, col, title);
+}
+
+static const char *trackname(int c)
+{
+  static const char *n[4] = {"SID1", "SID2", "SID3", "DIGI"};
+  return (c >= 0) && (c < 4) ? n[c] : "?";
 }
 
 static void draworderlist(void)
@@ -535,27 +582,20 @@ static void draworderlist(void)
   int active = editorInfo.editmode == EDIT_ORDERLIST;
   int hc = MKCOL(C_HEADERTEXT, active ? C_SELECT : C_HEADER);
 
-  panelheader(ORD_Y, "ORDERLIST", active);
+  panelheaderx(ORD_PANEL_X, ORD_PANEL_W, ORD_Y, "ORDERLIST", active);
   sprintf(buf, "SUB " GS_PREV "%02X" GS_NEXT, editorInfo.esnum);
-  printtext(RP_X + 11, ORD_Y, hc, buf);
-  ui_addbutton(RP_X + 15, ORD_Y, 4, BTN_SUBTUNE, 0);
+  printtext(ORD_PANEL_X + 11, ORD_Y, hc, buf);
+  ui_addbutton(ORD_PANEL_X + 15, ORD_Y, 4, BTN_SUBTUNE, 0);
   sprintf(buf, "POS %02X", editorInfo.eseditpos);
-  printtext(RP_X + 20, ORD_Y, hc, buf);
-  ui_drawbutton(RP_X + 27, ORD_Y, " Join ", BTN_JOIN, 0, 0);
-  ui_drawbutton(RP_X + 33, ORD_Y, " Edit ", BTN_ORDEDIT, 0, 0);
-  if (numchannels > VISIBLEORDERCHNS)
-  {
-    ui_drawbutton(RP_X + RP_W - 5, ORD_Y, " " GS_UP " ", BTN_ORDVIEW, -1, 0);
-    ui_drawbutton(RP_X + RP_W - 3, ORD_Y, " " GS_DOWN " ", BTN_ORDVIEW, 1, 0);
-  }
+  printtext(ORD_PANEL_X + 21, ORD_Y, hc, buf);
+  ui_drawbutton(ORD_PANEL_X + ORD_PANEL_W - 7, ORD_Y, " Edit ", BTN_ORDEDIT, 0, 0);
 
-  fillarea(RP_X, ORD_ROWS_Y, RP_W, VISIBLEORDERCHNS, MKCOL(8, C_PANEL), ' ');
+  fillarea(ORD_PANEL_X, ORD_ROWS_Y, ORD_PANEL_W, VISIBLEORDERCHNS, MKCOL(8, C_PANEL), ' ');
 
-  for (c = ordchnview; (c < numchannels) && (c < ordchnview + VISIBLEORDERCHNS); c++)
+  for (c = 0; c < numchannels && c < VISIBLEORDERCHNS; c++)
   {
-    int y = ORD_ROWS_Y + c - ordchnview;
-    sprintf(buf, "%d.%d", c / 3 + 1, c % 3 + 1);
-    printtext(RP_X + 1, y, MKCOL(c == editorInfo.eschn ? 15 : 7, C_PANEL), buf);
+    int y = ORD_ROWS_Y + c;
+    printtext(ORD_PANEL_X + 1, y, MKCOL(c == editorInfo.eschn ? 15 : 7, C_PANEL), trackname(c));
 
     for (d = 0; d < VISIBLEORDERLIST; d++)
     {
@@ -614,6 +654,7 @@ static void draworderlist(void)
           if (color == 8) color = 6;
         }
       }
+      if ((bg == C_PLAYROW) && (color == 8)) color = 15;
       printtext(ORD_X + d*3, y, MKCOL(color, bg), buf);
       if (c == editorInfo.esmarkchn)
       {
@@ -634,20 +675,21 @@ static void drawinstrument(void)
   int active = (editorInfo.editmode == EDIT_INSTRUMENT);
   int hc = MKCOL(C_HEADERTEXT, active ? C_SELECT : C_HEADER);
   int c;
+  int isdigi = digi_isinstrument(editorInfo.einum);
   static const char *names[9] = {"Attack/Decay", "Sustain/Release", "Wavetable Pos", "Pulsetable Pos",
     "Filtertable Pos", "Vibrato Param", "Vibrato Delay", "HR/Gate Timer", "1stFrame Wave"};
   int vals[9];
 
-  panelheader(INS_Y, "INSTRUMENT", active);
+  panelheaderx(INS_PANEL_X, INS_PANEL_W, INS_Y, isdigi ? "DIGI INS" : "INSTRUMENT", active);
   sprintf(buf, GS_PREV "%02X" GS_NEXT, editorInfo.einum);
-  printtext(RP_X + 12, INS_Y, hc, buf);
-  ui_addbutton(RP_X + 12, INS_Y, 4, BTN_INSTRNUM, 0);
+  printtext(INS_PANEL_X + 12, INS_Y, hc, buf);
+  ui_addbutton(INS_PANEL_X + 12, INS_Y, 4, BTN_INSTRNUM, 0);
   sprintf(buf, "%-15s", instr[editorInfo.einum].name);
-  printtext(RP_X + 17, INS_Y, MKCOL(C_RB3, active ? C_SELECT : C_HEADER), buf);
-  ui_drawbutton(RP_X + RP_W - 13, INS_Y, " " GS_DICE GS_DICER " ", BTN_RANDOMINS, 0, 0);
-  ui_drawbutton(RP_X + RP_W - 9, INS_Y, " Library ", BTN_LIBRARY, 0, 0);
+  printtext(INS_NAME_X, INS_Y, MKCOL(C_RB3, active ? C_SELECT : C_HEADER), buf);
+  ui_drawbutton(INS_PANEL_X + INS_PANEL_W - 13, INS_Y, " " GS_DICE GS_DICER " ", BTN_RANDOMINS, 0, 0);
+  ui_drawbutton(INS_PANEL_X + INS_PANEL_W - 9, INS_Y, " Library ", BTN_LIBRARY, 0, 0);
 
-  fillarea(RP_X, INS_ROWS_Y, RP_W, 5, MKCOL(8, C_PANEL), ' ');
+  fillarea(INS_PANEL_X, INS_ROWS_Y, INS_PANEL_W, 5, MKCOL(8, C_PANEL), ' ');
   vals[0] = instr[editorInfo.einum].ad;
   vals[1] = instr[editorInfo.einum].sr;
   vals[2] = instr[editorInfo.einum].ptr[WTBL];
@@ -662,18 +704,40 @@ static void drawinstrument(void)
     int x = c < 5 ? INS_COL1_X : INS_COL2_X;
     int y = INS_ROWS_Y + (c % 5);
     int sel = (editorInfo.eipos == c);
-    printtext(x, y, MKCOL(sel ? CEDIT : 7, C_PANEL), names[c]);
+    const char *nm = names[c];
+    if ((isdigi) && (c == 0)) nm = "Digi Sample";
+    printtext(x, y, MKCOL(sel ? CEDIT : 7, C_PANEL), nm);
     sprintf(buf, "%02X", vals[c]);
     printtext(x + INS_VAL_OFS, y, MKCOL(sel ? CEDIT : 15, C_PANEL), buf);
   }
 
-  // ADSR envelope graph
+  fillarea(INS_PANEL_X, ADSR_Y, INS_PANEL_W, 3, MKCOL(8, C_PANEL), ' ');
+  if (isdigi)
+  {
+    // a digi instrument: the sample instead of the ADSR graph
+    int sm = digi_instrsample(editorInfo.einum);
+    if ((sm) && (digisample[sm].length))
+    {
+      DIGISAMPLE *ds = &digisample[sm];
+      sprintf(buf, "Sample %02X  %-22.22s", sm, ds->name);
+      printtext(INS_PANEL_X + 1, ADSR_Y, MKCOL(15, C_PANEL), buf);
+      sprintf(buf, "%5d Hz at %s, %d samples, %s", ds->rate, notename[ds->basenote], ds->length, ds->loop ? "loop" : "one shot");
+      printtext(INS_PANEL_X + 1, ADSR_Y + 1, MKCOL(7, C_PANEL), buf);
+      printtext(INS_PANEL_X + 1, ADSR_Y + 2, MKCOL(7, C_PANEL), "Use it on the DIGI track; keyoff stops it.");
+    }
+    else
+    {
+      sprintf(buf, "Sample %02X is empty - load one in the sample panel", vals[0]);
+      printtext(INS_PANEL_X + 1, ADSR_Y, MKCOL(4, C_PANEL), buf);
+    }
+    ui_addbutton(INS_PANEL_X, ADSR_Y, INS_PANEL_W, BTN_SMPEDIT, 0);
+  }
+  else
   {
     int ad = instr[editorInfo.einum].ad, sr = instr[editorInfo.einum].sr;
     char t[16];
-    int tx = RP_X + ADSR_W + 2;
-    fillarea(RP_X, ADSR_Y, RP_W, 3, MKCOL(8, C_PANEL), ' ');
-    drawadsrgraph(0, RP_X + 1, ADSR_Y, ADSR_W, 3, ad, sr, MKCOL(11, C_PANEL));
+    int tx = INS_PANEL_X + ADSR_W + 2;
+    drawadsrgraph(0, INS_PANEL_X + 1, ADSR_Y, ADSR_W, 3, ad, sr, MKCOL(11, C_PANEL));
     adsr_timestr(t, adsr_attackms(ad >> 4));
     sprintf(buf, "A %8s", t);
     printtext(tx, ADSR_Y, MKCOL(7, C_PANEL), buf);
@@ -683,7 +747,7 @@ static void drawinstrument(void)
     adsr_timestr(t, adsr_decayms(sr & 15));
     sprintf(buf, "S%X R%7s", sr >> 4, t);
     printtext(tx, ADSR_Y + 2, MKCOL(7, C_PANEL), buf);
-    ui_addbutton(RP_X, ADSR_Y, RP_W, BTN_ADSRGRAPH, 0);
+    ui_addbutton(INS_PANEL_X, ADSR_Y, INS_PANEL_W, BTN_ADSRGRAPH, 0);
   }
 
   if ((editorInfo.editmode == EDIT_INSTRUMENT) && (!eamode))
@@ -691,7 +755,7 @@ static void drawinstrument(void)
     if (editorInfo.eipos < 9)
       printcursor((editorInfo.eipos < 5 ? INS_COL1_X : INS_COL2_X) + INS_VAL_OFS + editorInfo.eicolumn, INS_ROWS_Y + (editorInfo.eipos % 5), 1);
     else
-      printcursor(RP_X + 17 + editstring_cursor(instr[editorInfo.einum].name), INS_Y, 1);
+      printcursor(INS_NAME_X + editstring_cursor(instr[editorInfo.einum].name), INS_Y, 1);
   }
 }
 
@@ -702,10 +766,10 @@ static void drawtables(void)
   int active = (editorInfo.editmode == EDIT_TABLES);
   static const char *tnames[4] = {"WAVE", "PULSE", "FILTER", "SPEED"};
 
-  panelheader(TBL_Y, "", active);
+  panelheaderx(TBL_PANEL_X, TBL_PANEL_W, TBL_Y, "", active);
   for (c = 0; c < MAX_TABLES; c++)
     printtext(TBL_X(c), TBL_Y, MKCOL(C_HEADERTEXT, active ? C_SELECT : C_HEADER), tnames[c]);
-  fillarea(RP_X, TBL_ROWS_Y, RP_W, VISIBLETABLEROWS, MKCOL(8, C_PANEL), ' ');
+  fillarea(TBL_PANEL_X, TBL_ROWS_Y, TBL_PANEL_W, VISIBLETABLEROWS, MKCOL(8, C_PANEL), ' ');
 
   for (c = 0; c < MAX_TABLES; c++)
   {
@@ -764,8 +828,8 @@ static void drawnames(void)
   values[1] = authorname;
   values[2] = copyrightname;
 
-  panelheader(NAMES_Y, "SONG INFO", active);
-  fillarea(RP_X, NAMES_ROWS_Y, RP_W, 3, MKCOL(8, C_PANEL), ' ');
+  panelheaderx(NAMES_PANEL_X, NAMES_PANEL_W, NAMES_Y, "SONG INFO", active);
+  fillarea(NAMES_PANEL_X, NAMES_ROWS_Y, NAMES_PANEL_W, 3, MKCOL(8, C_PANEL), ' ');
   for (c = 0; c < 3; c++)
   {
     printtext(NAMES_X, NAMES_ROWS_Y + c, MKCOL(7, C_PANEL), labels[c]);
@@ -774,6 +838,198 @@ static void drawnames(void)
   }
   if ((editorInfo.editmode == EDIT_NAMES) && (!eamode))
     printcursor(NAMES_VAL_X + editstring_cursor(values[editorInfo.enpos]), NAMES_ROWS_Y + editorInfo.enpos, 1);
+}
+
+// Digi memory and the sample slots
+static void drawmemory(void)
+{
+  char buf[100];
+  int total = digi_totalbytes();
+  int budget = 40000;   // free RAM for samples next to player and song ($1000-$CFFF)
+  int c, w = COLA_W - 14;
+  int filled = total * w / budget;
+  int y;
+
+  panelheaderx(COLA_X, COLA_W, MEM_Y, "DIGI SAMPLES", 0);
+  fillarea(COLA_X, MEM_ROWS_Y, COLA_W, UPPER_END_Y - MEM_ROWS_Y + 1, MKCOL(8, C_PANEL), ' ');
+  sprintf(buf, "Memory %5d", total);
+  printtext(COLA_X + 1, MEM_ROWS_Y, MKCOL(7, C_PANEL), buf);
+  if (filled > w) filled = w;
+  for (c = 0; c < w; c++)
+    printglyph(COLA_X + 13 + c, MEM_ROWS_Y, MKCOL(c < filled ? (filled > w * 9 / 10 ? C_RB1 : C_RB4) : C_LINE, C_PANEL), c < filled ? GL_FULL : GL_BAR1);
+  // the sample slots: 2 columns of names
+  y = MEM_ROWS_Y + 1;
+  for (c = 1; c < MAX_DIGI; c++)
+  {
+    int col = (c - 1) / 7, row = (c - 1) % 7;
+    int x = COLA_X + 1 + col * 9;
+    int cc;
+    if (col > 4) break;
+    if (y + row > UPPER_END_Y) continue;
+    if (digisample[c].length) sprintf(buf, "%02X %-5.5s", c, digisample[c].name);
+    else sprintf(buf, "%02X -    ", c);
+    cc = digisample[c].length ? 8 : 3;
+    if (c == digi_playingsample()) cc = C_RB4;
+    printtext(x, y + row, MKCOL(c == digicursample ? 15 : cc, c == digicursample ? C_SELECT : C_PANEL), buf);
+    ui_addbutton(x, y + row, 8, BTN_SMPNUM, c);
+  }
+}
+
+// one oscilloscope into the RGB canvas: buf is cw*16 x ch*32 pixels
+static void scopeline(unsigned *buf, int stride, int x0, int w, int h, const float *v, int n, unsigned col, unsigned bg, unsigned grid)
+{
+  int x, y, prev = -1;
+  // find a rising zero crossing for a steady picture
+  int start = 0;
+  int i;
+  for (i = n / 2; i > 1; i--)
+    if ((v[i - 1] < 0) && (v[i] >= 0)) { start = i - w / 2; break; }
+  if (start < 0) start = 0;
+  if (start + w > n) start = n - w;
+  for (y = 0; y < h; y++)
+    for (x = 0; x < w; x++)
+      buf[y * stride + x0 + x] = (y == h / 2) ? grid : bg;
+  for (x = 0; x < w; x++)
+  {
+    float s = v[start + x];
+    int yy = (int)(h / 2 - s * (h / 2 - 3));
+    int a, b;
+    if (yy < 1) yy = 1;
+    if (yy > h - 2) yy = h - 2;
+    if (prev < 0) prev = yy;
+    a = prev < yy ? prev : yy;
+    b = prev < yy ? yy : prev;
+    for (y = a; y <= b; y++)
+    {
+      buf[y * stride + x0 + x] = col;
+      if (y + 1 < h) buf[(y + 1) * stride + x0 + x] = col;
+    }
+    prev = yy;
+  }
+}
+
+static void drawscope(void)
+{
+  int cw = COLC_W, ch = SCOPE_H;
+  unsigned *buf;
+  int v;
+  static float data[4][1600];
+  unsigned bg = theme_color(theme, 0);
+  unsigned grid = theme_color(theme, C_LINE);
+  static const int cols[4] = {C_RB4, C_RB3, C_RB5, C_RB1};
+
+  panelheaderx(COLC_X, COLC_W, SCOPE_Y, "", 0);
+  {
+    static const char *sn[4] = {"SID 1", "SID 2", "SID 3", "DIGI"};
+    for (v = 0; v < 4; v++)
+      printtext(COLC_X + v * COLC_W / 4 + 4, SCOPE_Y, MKCOL(chn[v].mute ? CMUTE : C_HEADERTEXT, C_HEADER), sn[v]);
+  }
+  buf = fxcanvas_begin(2, cw, ch);
+  if (!buf) return;
+  for (v = 0; v < 4; v++)
+  {
+    int w = cw * 16 / 4;
+    sid_getlivescope(v, data[v], 1600);
+    if (chn[v].mute) memset(data[v], 0, sizeof data[v]);
+    scopeline(buf, cw * 16, v * w + 4, w - 8, ch * 32, data[v], 1600, theme_color(theme, cols[v]), bg, grid);
+  }
+  fxcanvas_draw(2, COLC_X, SCOPE_ROWS_Y);
+  for (v = 0; v < ch; v++) ui_addbutton(COLC_X, SCOPE_ROWS_Y + v, cw, BTN_SCOPE, 0);
+}
+
+static void drawsample(void)
+{
+  char buf[100];
+  DIGISAMPLE *ds;
+  int cw = COLC_W, ch = SMP_WAVE_H;
+  unsigned *wb;
+  int x, y;
+  unsigned bg = theme_color(theme, 0);
+  unsigned fg = theme_color(theme, C_RB4);
+  unsigned grid = theme_color(theme, C_LINE);
+  unsigned lp = theme_color(theme, C_RB3);
+  unsigned pos = theme_color(theme, C_RB1);
+  int hc = MKCOL(C_HEADERTEXT, C_HEADER);
+
+  // a newly chosen digi instrument shows its sample
+  {
+    static int lastein = -1;
+    if ((editorInfo.einum != lastein) && (digi_isinstrument(editorInfo.einum)) && (digi_instrsample(editorInfo.einum)))
+      digicursample = digi_instrsample(editorInfo.einum);
+    lastein = editorInfo.einum;
+  }
+  if ((digicursample < 1) || (digicursample >= MAX_DIGI)) digicursample = 1;
+  ds = &digisample[digicursample];
+  panelheaderx(COLC_X, COLC_W, SMP_Y, "SAMPLE", 0);
+  sprintf(buf, GS_PREV "%02X" GS_NEXT, digicursample);
+  printtext(COLC_X + 8, SMP_Y, hc, buf);
+  ui_addbutton(COLC_X + 8, SMP_Y, 4, BTN_SMPNUM, -1);
+  sprintf(buf, "%-18.18s", ds->length ? ds->name : "(empty)");
+  printtext(COLC_X + 13, SMP_Y, MKCOL(C_RB3, C_HEADER), buf);
+  ui_drawbutton(COLC_X + COLC_W - 15, SMP_Y, " " GS_PLAY " ", BTN_SMPPLAY, 0, 0);
+  ui_drawbutton(COLC_X + COLC_W - 11, SMP_Y, " Editor ", BTN_SMPEDIT, 0, 0);
+
+  wb = fxcanvas_begin(3, cw, ch);
+  if (wb)
+  {
+    int w = cw * 16, h = ch * 32;
+    int playpos = (digi_playingsample() == digicursample) ? digi_position() : -1;
+    for (y = 0; y < h; y++)
+      for (x = 0; x < w; x++)
+        wb[y * w + x] = (y == h / 2) ? grid : bg;
+    if (ds->length)
+    {
+      for (x = 0; x < w; x++)
+      {
+        int a = (int)((long long)x * ds->length / w), b = (int)((long long)(x + 1) * ds->length / w);
+        int lo = 127, hi = -128, i;
+        int inloop = ds->loop && (a >= ds->loopstart);
+        if (b <= a) b = a + 1;
+        for (i = a; (i < b) && (i < ds->length); i++)
+        {
+          int v = ds->data[i] * ds->volume / 100;
+          if (v > 127) v = 127;
+          if (v < -128) v = -128;
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+        }
+        {
+          int y0 = h / 2 - hi * (h / 2 - 2) / 128, y1 = h / 2 - lo * (h / 2 - 2) / 128;
+          for (y = y0; y <= y1; y++)
+            if ((y >= 0) && (y < h)) wb[y * w + x] = inloop ? lp : fg;
+        }
+        if ((playpos >= a) && (playpos < b))
+          for (y = 0; y < h; y++) wb[y * w + x] = pos;
+      }
+    }
+    fxcanvas_draw(3, COLC_X, SMP_ROWS_Y);
+    for (y = 0; y < ch; y++) ui_addbutton(COLC_X, SMP_ROWS_Y + y, cw, BTN_SMPWAVE, 0);
+  }
+
+  fillarea(COLC_X, SMP_INFO_Y, COLC_W, UPPER_END_Y - SMP_INFO_Y + 1, MKCOL(8, C_PANEL), ' ');
+  if (ds->length)
+  {
+    sprintf(buf, "Length %5d   Rate %5d Hz   Base %s", ds->length, ds->rate, notename[ds->basenote]);
+    printtext(COLC_X + 1, SMP_INFO_Y, MKCOL(8, C_PANEL), buf);
+    if (ds->loop)
+      sprintf(buf, "Volume %3d%%   Loop %5d-%-5d   C64 %5d bytes", ds->volume, ds->loopstart, ds->length, digi_bytes(digicursample));
+    else
+      sprintf(buf, "Volume %3d%%   One shot         C64 %5d bytes", ds->volume, digi_bytes(digicursample));
+    printtext(COLC_X + 1, SMP_INFO_Y + 1, MKCOL(8, C_PANEL), buf);
+  }
+  else
+    printtext(COLC_X + 1, SMP_INFO_Y, MKCOL(7, C_PANEL), "Empty slot: load a WAV file or take one from the library");
+  {
+    int bx = COLC_X + 1, by = SMP_INFO_Y + 3;
+    ui_drawbutton(bx, by, " Load WAV ", BTN_SMPLOAD, 0, 0); bx += 11;
+    ui_drawbutton(bx, by, " Library ", BTN_SMPLIB, 0, 0); bx += 10;
+    ui_drawbutton(bx, by, " Make Digi Ins ", BTN_SMPINS, 0, 0); bx += 16;
+    ui_drawbutton(bx, by, " Editor ", BTN_SMPEDIT, 0, 0);
+  }
+  {
+    sprintf(buf, "%s: digi %s", editorInfo.sidmodel ? "8580" : "6581", digi_boost() ? "boost (voice 3 = level)" : "classic ($D418)");
+    printtext(COLC_X + 1, SMP_INFO_Y + 5, MKCOL(7, C_PANEL), buf);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -815,9 +1071,6 @@ static void drawstatusarea(void)
   x += 9;
   ui_drawbutton(x, STATUS_Y, " " GS_REDO " Redo ", BTN_REDO, 0, 0);
   x += 9;
-  ui_drawbutton(x, STATUS_Y, " " GS_NOTE " Piano ", BTN_PIANO, 0, showpiano);
-  x += 10;
-  ui_drawbutton(x, STATUS_Y, " MIDI ", BTN_MIDI, 0, midi_active());
 
   // Play status and time
   if (editorInfo.multiplier)
@@ -857,22 +1110,15 @@ static void drawstatusarea(void)
     if (chnpos < 0) chnpos = 0;
     if (chnrow > pattlen[chn[c].pattnum]) chnrow = pattlen[chn[c].pattnum];
     if (chnrow >= 100) chnrow -= 100;
-    sprintf(buf, "%d.%d", c / 3 + 1, c % 3 + 1);
-    printtext(x, POSITIONS_Y, MKCOL(chn[c].mute ? CMUTE : 7, C_PANEL), buf);
+    printtext(x, POSITIONS_Y, MKCOL(chn[c].mute ? CMUTE : 7, C_PANEL), trackname(c));
     sprintf(buf, "%03d/%02d", chnpos, chnrow);
-    printtext(x + 4, POSITIONS_Y, MKCOL(15, C_PANEL), buf);
-    ui_addbutton(x, POSITIONS_Y, 10, BTN_MUTE, c);
-    x += 12;
+    printtext(x + 5, POSITIONS_Y, MKCOL(15, C_PANEL), buf);
+    ui_addbutton(x, POSITIONS_Y, 11, BTN_MUTE, c);
+    x += 13;
   }
-  // SID addresses
-  x = MAX_COLUMNS - 1 - numsids * 6 - 5;
-  printtext(x, POSITIONS_Y, sc, "SIDs");
-  for (c = 0; c < numsids; c++)
-  {
-    sprintf(buf, "$%04X", sidaddr[c]);
-    printtext(x + 5 + c * 6, POSITIONS_Y, MKCOL(c >= chnview / 3 && c < (chnview + VISIBLECHANNELS) / 3 ? 15 : 7, C_PANEL), buf);
-  }
-  ui_addbutton(x, POSITIONS_Y, 5 + numsids * 6, BTN_SIDADDR, 0);
+  // SID address and digi
+  sprintf(buf, "SID $D400 %s + DIGI (NMI, %s)", editorInfo.sidmodel ? "8580" : "6581", digi_boost() ? "boost" : "$D418");
+  printtext(MAX_COLUMNS - 1 - strlen(buf), POSITIONS_Y, sc, buf);
 
   // Message line
   if (strcmp(statusmessage, shownmessage))
@@ -927,47 +1173,6 @@ static void drawstatusarea(void)
 }
 
 // ---------------------------------------------------------------------------
-// Piano keyboard
-// ---------------------------------------------------------------------------
-
-static void drawpiano(void)
-{
-  unsigned keys[PIANO_KEYS];
-  unsigned *buf = rgbcanvas_begin(MAX_COLUMNS, PIANO_H);
-  PIANOFONT f = {res_font2, 16, 32};
-  int r;
-  fillarea(0, PIANO_SEP_Y, MAX_COLUMNS, 1, MKCOL(8, 0), ' ');
-  piano_getstate(keys);
-  {
-    // the frame: a rounded keybed on the background
-    const PIANOCOLORS *pc = theme_piano();
-    unsigned bgc = theme_color(theme, 0);
-    int w = MAX_COLUMNS * 16, h = PIANO_H * 32, x, y, rr = 18;
-    int fx0 = 16, fy0 = 2, fx1 = w - 16, fy1 = h - 2;
-    for (y = 0; y < h; y++)
-      for (x = 0; x < w; x++)
-      {
-        float px = x + 0.5f, py = y + 0.5f;
-        float cx = px < fx0 + rr ? fx0 + rr : (px > fx1 - rr ? fx1 - rr : px);
-        float cy = py < fy0 + rr ? fy0 + rr : (py > fy1 - rr ? fy1 - rr : py);
-        float d = rr - sqrtf((px - cx) * (px - cx) + (py - cy) * (py - cy));
-        int a;
-        if ((px < fx0) || (px > fx1) || (py < fy0) || (py > fy1)) d = -1;
-        a = d >= 0.5f ? 256 : (d <= -0.5f ? 0 : (int)((d + 0.5f) * 256));
-        {
-          int r = (((bgc >> 16) & 0xff) * (256 - a) + ((pc->bg >> 16) & 0xff) * a) >> 8;
-          int g = (((bgc >> 8) & 0xff) * (256 - a) + ((pc->bg >> 8) & 0xff) * a) >> 8;
-          int b = ((bgc & 0xff) * (256 - a) + (pc->bg & 0xff) * a) >> 8;
-          buf[y * RGBCANVAS_STRIDE + x] = (r << 16) | (g << 8) | b;
-        }
-      }
-    piano_render(buf + PIANO_KY * RGBCANVAS_STRIDE + PIANO_KX, RGBCANVAS_STRIDE, PIANO_KW, PIANO_KH, keys, pc, &f);
-  }
-  rgbcanvas_draw(0, PIANO_Y);
-  for (r = 0; r < PIANO_H; r++) ui_addbutton(0, PIANO_Y + r, MAX_COLUMNS, BTN_PIANOKEY, 0);
-}
-
-// ---------------------------------------------------------------------------
 // Tooltips: name and shortcut of the button under the mouse pointer, shown
 // after the pointer rested on it for 2 seconds
 // ---------------------------------------------------------------------------
@@ -991,7 +1196,7 @@ static int tooltip(int id, const char **name, const char **keys)
     case BTN_INFO: *name = "What's new in this version, then credits and licenses"; break;
     case BTN_MANUAL: *name = "The complete manual"; break;
     case BTN_HISTORY: *name = "The history of SID music on the C64"; break;
-    case BTN_QUIT: *name = "Quit C64 GrooveGoat"; break;
+    case BTN_QUIT: *name = "Quit C64 DigiGoat"; break;
     case BTN_PLAY: *name = "Play from the beginning"; *keys = "F1 (SHIFT+F1: follow)"; break;
     case BTN_PLAYPOS: *name = "Play from the orderlist position"; *keys = "F2 (SHIFT+F2: follow)"; break;
     case BTN_PLAYPATT: *name = "Play the current pattern"; *keys = "F3 (SHIFT+F3: follow)"; break;
@@ -1102,16 +1307,16 @@ void printstatus(void)
 
   drawtoolbar();
   drawsettingsbar();
-  drawpatterns();
-  printglyph(PATT_W, PATT_Y, MKCOL(8, 0), ' ');
+  // the upper block: background with gaps between the panels
+  fillarea(0, ORD_Y, MAX_COLUMNS, UPPER_END_Y - ORD_Y + 1, MKCOL(8, 0), ' ');
   draworderlist();
-  printblankc(RP_X, ORD_ROWS_Y + VISIBLEORDERCHNS, MKCOL(8, 0), RP_W);
-  drawinstrument();
-  printblankc(RP_X, ADSR_Y + 3, MKCOL(8, 0), RP_W);
-  drawtables();
-  printblankc(RP_X, TBL_ROWS_Y + VISIBLETABLEROWS, MKCOL(8, 0), RP_W);
   drawnames();
-  if (showpiano) drawpiano();
+  drawmemory();
+  drawinstrument();
+  drawtables();
+  drawscope();
+  drawsample();
+  drawpatterns();
   drawstatusarea();
 }
 

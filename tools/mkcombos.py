@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# C64 GrooveGoat - drum + bass combination instruments for the instrument
+# C64 DigiGoat - drum + bass combination instruments for the instrument
 # library: Kick+Bass, Snare+Bass, HiHat+Bass, Clap+Bass, Tom+Bass for the 6581
 # and the 8580.
 #
@@ -8,10 +8,10 @@
 # note - the classic way to get "bass drum + bass" (or snare + bass ...) out
 # of ONE SID voice. Drums come from the library (Drums/<Kick ...>) and from a
 # few new kit drums (808 / 909 / rock / chip), basses from Bass/. Every
-# instrument is rendered with the GrooveGoat playroutine and reSID on its chip
+# instrument is rendered with the DigiGoat playroutine and reSID on its chip
 # and kept only if the drum attack is audible and the bass sustains.
 #
-# usage: tools/mkcombos.py LIBRARY GROOVEGOAT [per-type count, default 36]
+# usage: tools/mkcombos.py LIBRARY DIGIGOAT [per-type count, default 36]
 #        (writes LIBRARY/<6581|8580>/<Type>+Bass/*.ins)
 
 import os, sys, struct, subprocess, tempfile, random, wave

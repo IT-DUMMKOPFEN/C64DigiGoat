@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - SDL2 platform layer (window, input, frame timing)
+// C64 DigiGoat - SDL2 platform layer (window, input, frame timing)
 //
 // This replaces the SDL 1.2 "BME" window, keyboard and mouse modules that
 // GoatTracker 2 used. Key codes are reported with the old SDL 1.2 numbering

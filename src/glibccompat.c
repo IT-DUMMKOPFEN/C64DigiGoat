@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - glibc compatibility for the Linux AppImage
+// C64 DigiGoat - glibc compatibility for the Linux AppImage
 //
 // The AppImage is built on a current Linux, but should also run on older
 // distributions (glibc 2.35, e.g. Ubuntu 22.04 and Debian 12). Newer glibc

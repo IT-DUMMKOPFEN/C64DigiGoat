@@ -1,4 +1,4 @@
-// C64 GrooveGoat - beat editor (CTRL+D)
+// C64 DigiGoat - beat editor (CTRL+D)
 //
 // Drum patterns from genre templates (gbeatcat.c) on the channel of the
 // pattern cursor. The template is looped over the whole length of the

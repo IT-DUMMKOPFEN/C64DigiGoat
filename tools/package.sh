@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the release packages of C64 GrooveGoat for Windows 11 (x64), Linux
+# Builds the release packages of C64 DigiGoat for Windows 11 (x64), Linux
 # (x86-64 AppImage and tar.gz) and macOS (Apple Silicon and Intel) into dist/.
 #
 #   tools/package.sh
@@ -13,7 +13,7 @@ set -e
 cd "$(dirname "$0")/.."
 
 VERSION=1.4
-NAME="C64-GrooveGoat-$VERSION"
+NAME="C64-DigiGoat-$VERSION"
 TOOLS=${TOOLS:-$(cd .. && pwd)/tools}
 INSTRUMENTS=${INSTRUMENTS:-$(cd .. && pwd)/ins_zip/Instrumente}
 RCODESIGN=${RCODESIGN:-$TOOLS/rcodesign/apple-codesign-0.29.0-x86_64-unknown-linux-musl/rcodesign}
@@ -46,17 +46,17 @@ mkdir -p $DIST/common/examples
 echo "== Demo song and examples"
 DEMO=solar_voyage_2sid
 cp examples/$DEMO.sng $DIST/common/examples/
-./build/linux/groovegoat --export=$DIST/common/examples/$DEMO.sid $DIST/common/examples/$DEMO.sng > /dev/null
-./build/linux/groovegoat --format=prg --export=$DIST/common/examples/$DEMO.prg $DIST/common/examples/$DEMO.sng > /dev/null
+./build/linux/digigoat --export=$DIST/common/examples/$DEMO.sid $DIST/common/examples/$DEMO.sng > /dev/null
+./build/linux/digigoat --format=prg --export=$DIST/common/examples/$DEMO.prg $DIST/common/examples/$DEMO.sng > /dev/null
 mkdir -p $DIST/common/examples/goattracker2
 # speech generator demo (8580, 1 SID)
 cp examples/together_we_hunt.sng $DIST/common/examples/
-./build/linux/groovegoat -E1 --export=$DIST/common/examples/together_we_hunt.sid $DIST/common/examples/together_we_hunt.sng > /dev/null
-./build/linux/groovegoat -E1 --format=prg --export=$DIST/common/examples/together_we_hunt.prg $DIST/common/examples/together_we_hunt.sng > /dev/null
+./build/linux/digigoat -E1 --export=$DIST/common/examples/together_we_hunt.sid $DIST/common/examples/together_we_hunt.sng > /dev/null
+./build/linux/digigoat -E1 --format=prg --export=$DIST/common/examples/together_we_hunt.prg $DIST/common/examples/together_we_hunt.sng > /dev/null
 # house / techno with the speech intro (1 SID)
 cp examples/the_monster_awakens.sng $DIST/common/examples/
-./build/linux/groovegoat --export=$DIST/common/examples/the_monster_awakens.sid $DIST/common/examples/the_monster_awakens.sng > /dev/null
-./build/linux/groovegoat --format=prg --export=$DIST/common/examples/the_monster_awakens.prg $DIST/common/examples/the_monster_awakens.sng > /dev/null
+./build/linux/digigoat --export=$DIST/common/examples/the_monster_awakens.sid $DIST/common/examples/the_monster_awakens.sng > /dev/null
+./build/linux/digigoat --format=prg --export=$DIST/common/examples/the_monster_awakens.prg $DIST/common/examples/the_monster_awakens.sng > /dev/null
 for f in examples/*.sng examples/*.ins; do case "$(basename $f)" in $DEMO.sng|together_we_hunt.sng|the_monster_awakens.sng) ;; *) cp $f $DIST/common/examples/goattracker2/;; esac; done 2>/dev/null || true
 cp examples/goatcompo.txt $DIST/common/examples/goattracker2/ 2>/dev/null || true
 
@@ -65,7 +65,7 @@ mkdir -p $DIST/common/instruments
 cp -r "$INSTRUMENTS/6581" "$INSTRUMENTS/8580" $DIST/common/instruments/
 cp "$INSTRUMENTS/README.txt" $DIST/common/instruments/ 2>/dev/null || true
 # title of the library
-[ -f $DIST/common/instruments/README.txt ] && sed -i '1s/.*/C64 GrooveGoat instruments/; 2s/.*/==========================/' $DIST/common/instruments/README.txt
+[ -f $DIST/common/instruments/README.txt ] && sed -i '1s/.*/C64 DigiGoat instruments/; 2s/.*/==========================/' $DIST/common/instruments/README.txt
 find $DIST/common/instruments -name "__MACOSX" -prune -exec rm -rf {} \; 2>/dev/null || true
 find $DIST/common/instruments -name ".DS_Store" -delete
 # instruments that are silent with the GoatTracker playroutine (envelope over
@@ -93,7 +93,7 @@ crlf() { sed 's/$/\r/' "$1" > "$2"; }
 echo "== Windows"
 W=$DIST/$NAME-Windows-x64
 mkdir -p $W
-$MINGWBIN/llvm-strip -o $W/GrooveGoat.exe build/win/GrooveGoat.exe
+$MINGWBIN/llvm-strip -o $W/DigiGoat.exe build/win/DigiGoat.exe
 cp -r $DIST/common/instruments $DIST/common/examples $W/
 mkdir -p $W/licenses
 for f in Manual.txt CREDITS.txt COPYING.txt README.txt; do crlf $DIST/common/$f $W/$f; done
@@ -102,38 +102,38 @@ for f in $DIST/common/licenses/*.txt; do crlf $f $W/licenses/$(basename $f); don
 
 echo "== Linux (AppImage)"
 A=$DIST/AppDir
-mkdir -p $A/usr/bin $A/usr/share/applications $A/usr/share/icons/hicolor/256x256/apps $A/usr/share/doc/groovegoat
-strip -o $A/usr/bin/groovegoat build/appimage/groovegoat
+mkdir -p $A/usr/bin $A/usr/share/applications $A/usr/share/icons/hicolor/256x256/apps $A/usr/share/doc/digigoat
+strip -o $A/usr/bin/digigoat build/appimage/digigoat
 # instrument library and examples next to the program (SDL_GetBasePath)
 cp -r $DIST/common/instruments $DIST/common/examples $A/usr/bin/
-cp $DIST/common/*.txt $A/usr/share/doc/groovegoat/
-cp -r $DIST/common/licenses $A/usr/share/doc/groovegoat/
+cp $DIST/common/*.txt $A/usr/share/doc/digigoat/
+cp -r $DIST/common/licenses $A/usr/share/doc/digigoat/
 python3 -c "
 from PIL import Image
-Image.open('res/logo1024.png').resize((256, 256), Image.LANCZOS).save('$A/groovegoat.png')"
-cp $A/groovegoat.png $A/usr/share/icons/hicolor/256x256/apps/groovegoat.png
-ln -s groovegoat.png $A/.DirIcon
-cat > $A/groovegoat.desktop <<'DESKTOP'
+Image.open('res/logo1024.png').resize((256, 256), Image.LANCZOS).save('$A/digigoat.png')"
+cp $A/digigoat.png $A/usr/share/icons/hicolor/256x256/apps/digigoat.png
+ln -s digigoat.png $A/.DirIcon
+cat > $A/digigoat.desktop <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=C64 GrooveGoat
+Name=C64 DigiGoat
 GenericName=SID Music Editor
 Comment=Multi-SID music editor for the Commodore 64
-Exec=groovegoat %f
-Icon=groovegoat
+Exec=digigoat %f
+Icon=digigoat
 Terminal=false
 Categories=AudioVideo;Audio;
 Keywords=C64;SID;tracker;chiptune;GoatTracker;music;
 DESKTOP
-cp $A/groovegoat.desktop $A/usr/share/applications/
+cp $A/digigoat.desktop $A/usr/share/applications/
 cat > $A/AppRun <<'APPRUN'
 #!/bin/sh
-# C64 GrooveGoat AppImage start script
+# C64 DigiGoat AppImage start script
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/bin/groovegoat" "$@"
+exec "$HERE/usr/bin/digigoat" "$@"
 APPRUN
-chmod +x $A/AppRun $A/usr/bin/groovegoat
-APPIMAGE_FILE=$DIST/C64_GrooveGoat-$VERSION-x86_64.AppImage
+chmod +x $A/AppRun $A/usr/bin/digigoat
+APPIMAGE_FILE=$DIST/C64_DigiGoat-$VERSION-x86_64.AppImage
 ARCH=x86_64 VERSION=$VERSION "$APPIMAGETOOL" --appimage-extract-and-run --no-appstream \
   --runtime-file "$APPIMAGERUNTIME" $A $APPIMAGE_FILE > $DIST/appimage.log 2>&1 || { cat $DIST/appimage.log; exit 1; }
 chmod +x $APPIMAGE_FILE
@@ -142,62 +142,62 @@ rm -rf $A
 echo "== Linux (tar.gz)"
 L=$DIST/$NAME-Linux-x86_64
 mkdir -p $L
-strip -o $L/groovegoat build/appimage/groovegoat
-chmod +x $L/groovegoat
+strip -o $L/digigoat build/appimage/digigoat
+chmod +x $L/digigoat
 cp -r $DIST/common/instruments $DIST/common/examples $DIST/common/licenses $DIST/common/*.txt $L/
 python3 -c "
 from PIL import Image
-Image.open('res/logo1024.png').resize((256, 256), Image.LANCZOS).save('$L/groovegoat.png')"
+Image.open('res/logo1024.png').resize((256, 256), Image.LANCZOS).save('$L/digigoat.png')"
 cat > $L/install.sh <<'INSTALL'
 #!/bin/sh
-# C64 GrooveGoat - install for the current user (no root rights needed).
-# Copies the program to ~/.local/share/groovegoat, links it as
-# ~/.local/bin/groovegoat and adds it to the application menu.
+# C64 DigiGoat - install for the current user (no root rights needed).
+# Copies the program to ~/.local/share/digigoat, links it as
+# ~/.local/bin/digigoat and adds it to the application menu.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
-DEST="$DATA/groovegoat"
+DEST="$DATA/digigoat"
 BIN="$HOME/.local/bin"
-if [ ! -x "$HERE/groovegoat" ]; then echo "groovegoat not found next to install.sh"; exit 1; fi
+if [ ! -x "$HERE/digigoat" ]; then echo "digigoat not found next to install.sh"; exit 1; fi
 if [ "$HERE" != "$DEST" ]; then
-  if [ -e "$DEST" ] && [ ! -x "$DEST/groovegoat" ]; then
-    echo "$DEST exists and is not a C64 GrooveGoat installation - not touching it"; exit 1
+  if [ -e "$DEST" ] && [ ! -x "$DEST/digigoat" ]; then
+    echo "$DEST exists and is not a C64 DigiGoat installation - not touching it"; exit 1
   fi
   rm -rf "$DEST"
   mkdir -p "$DEST"
   cp -r "$HERE/." "$DEST/"
 fi
 mkdir -p "$BIN" "$DATA/applications" "$DATA/icons/hicolor/256x256/apps"
-ln -sf "$DEST/groovegoat" "$BIN/groovegoat"
-cp "$DEST/groovegoat.png" "$DATA/icons/hicolor/256x256/apps/groovegoat.png"
-cat > "$DATA/applications/groovegoat.desktop" <<DESKTOP
+ln -sf "$DEST/digigoat" "$BIN/digigoat"
+cp "$DEST/digigoat.png" "$DATA/icons/hicolor/256x256/apps/digigoat.png"
+cat > "$DATA/applications/digigoat.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=C64 GrooveGoat
+Name=C64 DigiGoat
 GenericName=SID Music Editor
 Comment=Multi-SID music editor for the Commodore 64
-Exec="$DEST/groovegoat" %f
-Icon=groovegoat
+Exec="$DEST/digigoat" %f
+Icon=digigoat
 Terminal=false
 Categories=AudioVideo;Audio;
 Keywords=C64;SID;tracker;chiptune;GoatTracker;music;
 DESKTOP
 command -v update-desktop-database > /dev/null 2>&1 && update-desktop-database "$DATA/applications" > /dev/null 2>&1 || true
 command -v gtk-update-icon-cache > /dev/null 2>&1 && gtk-update-icon-cache -q "$DATA/icons/hicolor" > /dev/null 2>&1 || true
-echo "C64 GrooveGoat installed to $DEST"
-echo "Start it from the application menu or with: $BIN/groovegoat"
+echo "C64 DigiGoat installed to $DEST"
+echo "Start it from the application menu or with: $BIN/digigoat"
 INSTALL
 cat > $L/uninstall.sh <<'UNINSTALL'
 #!/bin/sh
-# C64 GrooveGoat - remove the installation made by install.sh.
-# Your songs and the settings in ~/.groovegoat are kept.
+# C64 DigiGoat - remove the installation made by install.sh.
+# Your songs and the settings in ~/.digigoat are kept.
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
-DEST="$DATA/groovegoat"
-if [ -x "$DEST/groovegoat" ]; then rm -rf "$DEST"; fi
-[ -L "$HOME/.local/bin/groovegoat" ] && rm -f "$HOME/.local/bin/groovegoat"
-rm -f "$DATA/applications/groovegoat.desktop" "$DATA/icons/hicolor/256x256/apps/groovegoat.png"
+DEST="$DATA/digigoat"
+if [ -x "$DEST/digigoat" ]; then rm -rf "$DEST"; fi
+[ -L "$HOME/.local/bin/digigoat" ] && rm -f "$HOME/.local/bin/digigoat"
+rm -f "$DATA/applications/digigoat.desktop" "$DATA/icons/hicolor/256x256/apps/digigoat.png"
 command -v update-desktop-database > /dev/null 2>&1 && update-desktop-database "$DATA/applications" > /dev/null 2>&1 || true
-echo "C64 GrooveGoat removed (settings in ~/.groovegoat are kept)"
+echo "C64 DigiGoat removed (settings in ~/.digigoat are kept)"
 UNINSTALL
 chmod +x $L/install.sh $L/uninstall.sh
 (cd $DIST && tar --owner=0 --group=0 -czf $NAME-Linux-x86_64.tar.gz $NAME-Linux-x86_64)
@@ -206,12 +206,12 @@ chmod +x $L/install.sh $L/uninstall.sh
 buildmacapp()
 {
 M=$DIST/$NAME-macOS-$1
-APP="$M/C64 GrooveGoat.app"
+APP="$M/C64 DigiGoat.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
-$MINGWBIN/llvm-strip -o "$APP/Contents/MacOS/GrooveGoat" build/$2/groovegoat
+$MINGWBIN/llvm-strip -o "$APP/Contents/MacOS/DigiGoat" build/$2/digigoat
 cp -a "$SDLFW" "$APP/Contents/Frameworks/"
 rm -rf "$APP/Contents/Frameworks/SDL2.framework/Versions/A/Headers" "$APP/Contents/Frameworks/SDL2.framework/Headers"
-cp res/groovegoat.icns "$APP/Contents/Resources/"
+cp res/digigoat.icns "$APP/Contents/Resources/"
 cp -r $DIST/common/examples "$APP/Contents/Resources/"
 # the instrument library as one file: macOS checks every file of an app at the
 # start, 5000+ single files made it slow (unpacked at the first start)
@@ -223,12 +223,12 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleExecutable</key><string>GrooveGoat</string>
-  <key>CFBundleIconFile</key><string>groovegoat</string>
-  <key>CFBundleIdentifier</key><string>de.itdummkopfen.groovegoat</string>
+  <key>CFBundleExecutable</key><string>DigiGoat</string>
+  <key>CFBundleIconFile</key><string>digigoat</string>
+  <key>CFBundleIdentifier</key><string>de.itdummkopfen.digigoat</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>C64 GrooveGoat</string>
-  <key>CFBundleDisplayName</key><string>C64 GrooveGoat</string>
+  <key>CFBundleName</key><string>C64 DigiGoat</string>
+  <key>CFBundleDisplayName</key><string>C64 DigiGoat</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
@@ -236,14 +236,14 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>$3</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>C64 GrooveGoat $VERSION by IT-Dummkopfen - GNU GPL v2</string>
+  <key>NSHumanReadableCopyright</key><string>C64 DigiGoat $VERSION by IT-Dummkopfen - GNU GPL v2</string>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
-      <key>CFBundleTypeName</key><string>C64 GrooveGoat Song</string>
+      <key>CFBundleTypeName</key><string>C64 DigiGoat Song</string>
       <key>CFBundleTypeExtensions</key><array><string>ggt</string><string>sng</string></array>
       <key>CFBundleTypeRole</key><string>Editor</string>
-      <key>CFBundleTypeIconFile</key><string>groovegoat</string>
+      <key>CFBundleTypeIconFile</key><string>digigoat</string>
     </dict>
     <dict>
       <key>CFBundleTypeName</key><string>GoatTracker Instrument</string>
@@ -255,7 +255,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </plist>
 EOF
 "$RCODESIGN" sign "$APP" > $DIST/codesign.log 2>&1 || { cat $DIST/codesign.log; exit 1; }
-"$RCODESIGN" verify "$APP/Contents/MacOS/GrooveGoat" >> $DIST/codesign.log 2>&1 || true
+"$RCODESIGN" verify "$APP/Contents/MacOS/DigiGoat" >> $DIST/codesign.log 2>&1 || true
 cp -r $DIST/common/examples $DIST/common/licenses $DIST/common/*.txt $M/
 (cd $DIST && zip -qry9 $NAME-macOS-$1.zip $NAME-macOS-$1)
 

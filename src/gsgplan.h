@@ -1,4 +1,4 @@
-// C64 GrooveGoat - the song plan (composer 1.1)
+// C64 DigiGoat - the song plan (composer 1.1)
 //
 // A song plan says what the composer should write: title, genre, key, tempo,
 // mood, the theme and the parts with their length, energy and chords. It is

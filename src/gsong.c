@@ -383,7 +383,7 @@ static int readtrailer(const unsigned char *buf, int len, int *plen)
 }
 
 // Save the song. 1 or 2 SIDs: GoatTracker (Stereo) compatible .sng,
-// 4 or 8 SIDs (or a .ggt name): C64 GrooveGoat format.
+// 4 or 8 SIDs (or a .ggt name): C64 DigiGoat format.
 // Write the song into a file (GTS5 = GoatTracker 2 / Stereo format, or GGT1
 // for more than 2 SIDs). Does not change any editor state.
 int writesongfile(const char *name, int ggt)
@@ -695,7 +695,7 @@ void loadsong(void)
       }
     }
 
-    // C64 GrooveGoat multi-SID format
+    // C64 DigiGoat multi-SID format
     if (!memcmp(ident, "GGT1", 4))
     {
       int pos = 4;
@@ -742,7 +742,7 @@ void loadsong(void)
       {
         countpatternlengths();
         songchange();
-        snprintf(statusmessage, sizeof statusmessage, "Loaded %s (%d SIDs, C64 GrooveGoat format)", songfilename, numsids);
+        snprintf(statusmessage, sizeof statusmessage, "Loaded %s (%d SIDs, C64 DigiGoat format)", songfilename, numsids);
         bodyversion = '5';  // GGT1 contains a GTS5 body: no old format conversions
       }
     }

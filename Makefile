@@ -1,4 +1,4 @@
-# C64 GrooveGoat build
+# C64 DigiGoat build
 #
 #   make TARGET=linux     native Linux build (needs SDL2 headers + libSDL2)
 #   make TARGET=appimage  Linux build for the AppImage (static SDL2, see tools/package.sh)
@@ -10,14 +10,14 @@
 
 TARGET ?= linux
 TOOLS ?= $(abspath ../tools)
-VERSION = 1.4
+VERSION = 1.0
 
 BUILDDIR = build/$(TARGET)
 SRCDIR = src
 
 CSRC = goattrk2.c gsong.c gorder.c gpattern.c ginstr.c gtable.c gplay.c gdisplay.c \
        gfile.c greloc.c ghelp.c gsound.c gconsole.c gundo.c gplatform.c gaudio.c \
-       gfileio.c gdialog.c gres.c gsonglen.c gautotest.c gexport.c gvideo.c gadsr.c ginslib.c grandins.c gbackup.c gpiano.c gspeech.c gspeechdlg.c gbeat.c gbeatcat.c gjoin.c gimprove.c gproject.c gmidi.c gmidisys.c gsgcore.c gsgtimbre.c gsgcomp.c gsgrender.c gsgexpr.c gsglayers.c gsgbuild.c gsgmidi.c gsgenh.c gsgdlg.c gsgdata.c gbassline.c glibpack.c gsgplan.c gtips.c gordedit.c gcrash.c gdigi.c
+       gfileio.c gdialog.c gres.c gsonglen.c gautotest.c gexport.c gvideo.c gadsr.c ginslib.c grandins.c gbackup.c gpiano.c gbeat.c gbeatcat.c gimprove.c gproject.c gmidi.c gmidisys.c gsgcore.c gsgtimbre.c gsgcomp.c gsgrender.c gsgexpr.c gsglayers.c gsgbuild.c gsgenh.c gsgmidi.c gsgdlg.c gsgdata.c gbassline.c glibpack.c gsgplan.c gtips.c gordedit.c gcrash.c gdigi.c gdigidlg.c
 CXXSRC = gsid.cpp
 RESIDSRC = resid/envelope.cpp resid/extfilt.cpp resid/filter.cpp resid/pot.cpp resid/sid.cpp \
        resid/wave.cpp resid/wave6581__ST.cpp resid/wave6581_P_T.cpp resid/wave6581_PS_.cpp \
@@ -42,7 +42,7 @@ SDLLIB ?= /usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0
 COMMONFLAGS += -I$(SDLINC) -D_REENTRANT -fno-stack-protector -U_FORTIFY_SOURCE
 LDFLAGS = -Wl,-rpath,'$$ORIGIN/lib' -Wl,--as-needed
 LIBS = $(SDLLIB) -lm -ldl -lpthread
-EXE = $(BUILDDIR)/groovegoat
+EXE = $(BUILDDIR)/digigoat
 endif
 
 # Linux AppImage: SDL 2 linked statically (built with dynamically loaded
@@ -54,7 +54,7 @@ SDLSTATIC ?= $(TOOLS)/sdlstatic
 COMMONFLAGS += -I$(SDLSTATIC)/include/SDL2 -D_REENTRANT -fno-stack-protector -U_FORTIFY_SOURCE
 LDFLAGS = -Wl,--as-needed -static-libstdc++ -static-libgcc
 LIBS = $(SDLSTATIC)/lib/libSDL2.a -lm -ldl -lpthread -lrt
-EXE = $(BUILDDIR)/groovegoat
+EXE = $(BUILDDIR)/digigoat
 CSRC += glibccompat.c
 endif
 
@@ -68,8 +68,8 @@ COMMONFLAGS += -I$(SDLMINGW)/include/SDL2 -Dmain=SDL_main -D__WIN32__
 LDFLAGS = -mwindows -static
 LIBS = -L$(SDLMINGW)/lib -lmingw32 -lSDL2main -lSDL2 -lm -ldinput8 -ldxguid -ldxerr8 -luser32 -lgdi32 \
        -lwinmm -limm32 -lole32 -loleaut32 -lshell32 -lsetupapi -lversion -luuid -lcfgmgr32
-EXE = $(BUILDDIR)/GrooveGoat.exe
-WINRES = $(BUILDDIR)/groovegoat_res.o
+EXE = $(BUILDDIR)/DigiGoat.exe
+WINRES = $(BUILDDIR)/digigoat_res.o
 endif
 
 ifneq ($(filter mac macintel,$(TARGET)),)
@@ -89,7 +89,7 @@ CXXFLAGS_EXTRA += -nostdinc++ -I$(SRCDIR)/macstub
 LDFLAGS = $(MACTARGET) -fuse-ld=lld -F$(SDLFW) -Wl,-rpath,@executable_path/../Frameworks \
        -Wl,-platform_version,macos,$(MACMIN),14.0 -Wl,-dead_strip
 LIBS = -framework SDL2 -lSystem
-EXE = $(BUILDDIR)/groovegoat
+EXE = $(BUILDDIR)/digigoat
 endif
 
 # Audio/video codecs: LAME (MP3, LGPL), faac (AAC, LGPL)
@@ -126,9 +126,9 @@ $(BUILDDIR)/%.o: $(SRCDIR)/%.cpp $(wildcard $(SRCDIR)/*.h)
 	@mkdir -p $(dir $@)
 	$(CXX) $(COMMONFLAGS) $(CXXFLAGS_EXTRA) -c -o $@ $<
 
-$(BUILDDIR)/groovegoat_res.o: res/groovegoat.rc res/groovegoat.ico
+$(BUILDDIR)/digigoat_res.o: res/digigoat.rc res/digigoat.ico
 	@mkdir -p $(dir $@)
-	$(WINDRES) -I res -o $@ res/groovegoat.rc
+	$(WINDRES) -I res -o $@ res/digigoat.rc
 
 ifneq ($(filter mac macintel,$(TARGET)),)
 $(EXE): $(OBJS) $(BUILDDIR)/macstub.o

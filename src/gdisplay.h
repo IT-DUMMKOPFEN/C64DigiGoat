@@ -27,8 +27,14 @@ enum
   BTN_PATTPREV, BTN_PATTNEXT, BTN_CUT, BTN_COPY, BTN_PASTE,
   // piano keyboard
   BTN_PIANO, BTN_PIANOKEY, BTN_SPEECH, BTN_BEAT, BTN_JOIN, BTN_IMPROVE, BTN_MIDI,
-  BTN_COMPOSE, BTN_MIDIFILE, BTN_BASS, BTN_ORDEDIT
+  BTN_COMPOSE, BTN_MIDIFILE, BTN_BASS, BTN_ORDEDIT,
+  // C64 DigiGoat
+  BTN_DIGIMODE, BTN_SMPNUM, BTN_SMPEDIT, BTN_SMPLOAD, BTN_SMPLIB, BTN_SMPPLAY,
+  BTN_SMPINS, BTN_SMPWAVE, BTN_SCOPE
 };
+
+extern int digicursample;      // the sample shown in the sample panel (1-31)
+int theme_isamiga(void);
 
 typedef struct
 {
@@ -37,7 +43,7 @@ typedef struct
   int param;
 } UIBUTTON;
 
-#define MAX_UIBUTTONS 128
+#define MAX_UIBUTTONS 192
 
 void printmainscreen(void);
 void displayupdate(void);

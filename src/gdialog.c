@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - simple modal dialogs drawn in the character screen
+// C64 DigiGoat - simple modal dialogs drawn in the character screen
 //
 
 #define GDIALOG_C

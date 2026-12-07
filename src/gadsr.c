@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - graphical ADSR envelope
+// C64 DigiGoat - graphical ADSR envelope
 //
 
 #include "goattrk2.h"

@@ -1,4 +1,4 @@
-// C64 GrooveGoat - song build: filter roles, voice tracks -> patterns
+// C64 DigiGoat - song build: filter roles, voice tracks -> patterns
 // and orderlists, instrument programs -> the four GoatTracker tables, all
 // written into the song in memory
 
@@ -1118,7 +1118,7 @@ int sg_buildsongs(COMP **subs, int nsubs, int writeto, char *err, int errsize)
       songlen[si][ch] = n;
     }
     snprintf(songname, sizeof songname, "%.31s", c->title);
-    snprintf(authorname, sizeof authorname, "%.31s", "C64 GrooveGoat");
+    snprintf(authorname, sizeof authorname, "%.31s", "C64 DigiGoat");
     // the parts for a whole-song beat (Beat editor)
     memset(&songparts, 0, sizeof songparts);
     if ((c->kind != 1) && (c->nsecs > 0) && (c->nsecs <= SP_MAX))
@@ -1140,7 +1140,7 @@ int sg_buildsongs(COMP **subs, int nsubs, int writeto, char *err, int errsize)
     }
     if ((c->kind == 1) && (!c->expressive)) snprintf(copyrightname, sizeof copyrightname, "2026 MIDI import");
     else if (c->kind == 1) snprintf(copyrightname, sizeof copyrightname, "2026 Enhanced (Seed %u)", c->seed);
-    else snprintf(copyrightname, sizeof copyrightname, c->engine ? "2026 C64 GrooveGoat (Seed %u)" : "2026 GG Classic (Seed %u)", c->seed);
+    else snprintf(copyrightname, sizeof copyrightname, c->engine ? "2026 C64 DigiGoat (Seed %u)" : "2026 GG Classic (Seed %u)", c->seed);
     for (ch = 0; ch < MAX_CHN; ch++)
     {
       editorUndoInfo.editorInfo[ch].epnum = songorder[0][ch][0] < MAX_PATT ? songorder[0][ch][0] : 0;

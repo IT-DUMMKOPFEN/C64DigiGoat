@@ -1,5 +1,5 @@
 /*
- * C64 GrooveGoat "console" output routines
+ * C64 DigiGoat "console" output routines
  *
  * Character cell screen like in GoatTracker, but rendered into a 32-bit
  * framebuffer with anti-aliased fonts, colour schemes with rounded buttons
@@ -68,6 +68,9 @@ typedef struct
 } THEMEDEF;
 
 static const THEMEDEF themes[NUM_THEMES] = {
+  {"Amiga", 0, 2,
+   {0x000000, 0x30406a, 0xf0c030, 0x6a6a6a, 0xd03030, 0xe07818, 0xe07818, 0x2a2a2a, 0x000000, 0x4c7cff, 0x30b050, 0x88aaff, 0xd03030, 0xa050d0, 0xe8902a, 0xf2f2f2, 0x8a8a8a, 0x606060, 0xffffff, 0xb4b4b4, 0x000000, 0xf0c030, 0xe2231a, 0xf7941d, 0xffde17, 0x39b54a, 0x00aeef, 0x4a4a4a, 0x7e7e7e, 0x2a3a7a, 0x303048, 0x3c5ccc},
+   {0x2a2a2a, 0xf0f0f0, 0xc8c8c8, 0x101010, 0x404040, 0x707070, 0x8a8a8a, {0xd03030, 0xf0c030, 0x4c7cff}}},
   {"Paper", 1, 0,
    {0xe6e9ee, 0xdbeafe, 0x2563eb, 0xa3abb8, 0xdc2626, 0xc2410c, 0xc2410c, 0x5f6879, 0x2b3240, 0x1d4ed8, 0x15803d, 0x1d4ed8, 0xdc2626, 0x7e22ce, 0xc2410c, 0x0b1220, 0xffffff, 0xf1f3f6, 0x2b3240, 0xe7eaee, 0x1f2937, 0x2563eb, 0xe2231a, 0xf7941d, 0xf2c500, 0x39b54a, 0x00aeef, 0xcfd5de, 0xf6f7f9, 0xfde4e1, 0xd8e3fb, 0xdbeafe},
    {0x2b3240, 0xfbfcfe, 0xd6d8dc, 0x1a1f29, 0x4c5058, 0x898d96, 0x5f6879, {0xdc2626, 0xc2410c, 0x2563eb}}},
@@ -419,17 +422,23 @@ void rgbcanvas_draw(int x, int y)
 // ---------------------------------------------------------------------------
 
 #define FXCANVAS_BASE 0xd400
-#define FXCANVAS_CELLS 1536
+#define FXCANVAS_TOTAL 3072                  // cells up to CANVAS_BASE
+#define NUMFX 4
+// canvases 0 and 1 for dialogs, 2 and 3 for the main screen (DigiGoat:
+// quadrascope and sample)
+static const int fxoffs[NUMFX] = {0, 1024, 2048, 2560};
+static const int fxcells[NUMFX] = {1024, 1024, 512, 512};
 
-static unsigned *fxbuf[2];
-static int fxcw[2], fxch[2];
+static unsigned *fxbuf[NUMFX];
+static int fxcw[NUMFX], fxch[NUMFX];
 
 unsigned *fxcanvas_begin(int id, int cw, int ch)
 {
-  if ((id < 0) || (id > 1)) return NULL;
+  if ((id < 0) || (id >= NUMFX)) return NULL;
   if (cw < 1) cw = 1;
   if (ch < 1) ch = 1;
-  while (cw * ch > FXCANVAS_CELLS) ch--;
+  while ((cw * ch > fxcells[id]) && (ch > 1)) ch--;
+  while (cw * ch > fxcells[id]) cw--;
   if ((!fxbuf[id]) || (fxcw[id] != cw) || (fxch[id] != ch))
   {
     free(fxbuf[id]);
@@ -454,14 +463,14 @@ void fxcanvas_end(void)
 void fxcanvas_draw(int id, int x, int y)
 {
   int cx, cy;
-  if ((id < 0) || (id > 1) || (!fxbuf[id]) || (!scrbuffer)) return;
+  if ((id < 0) || (id >= NUMFX) || (!fxbuf[id]) || (!scrbuffer)) return;
   for (cy = 0; cy < fxch[id]; cy++)
     for (cx = 0; cx < fxcw[id]; cx++)
     {
       int idx;
       if ((x + cx < 0) || (x + cx >= MAX_COLUMNS) || (y + cy < 0) || (y + cy >= MAX_ROWS)) continue;
       idx = (x + cx) + (y + cy) * MAX_COLUMNS;
-      scrbuffer[idx] = FXCANVAS_BASE + id * FXCANVAS_CELLS + cy * fxcw[id] + cx;
+      scrbuffer[idx] = FXCANVAS_BASE + fxoffs[id] + cy * fxcw[id] + cx;
       if (prevscrbuffer) prevscrbuffer[idx] = 0xffffffff;     // changes every frame
     }
 }
@@ -556,7 +565,7 @@ static int setupscale(void)
 int initscreen(void)
 {
   res_init();                  // the pictures that are stored with a palette
-  if (!plat_init("C64 GrooveGoat", MAX_COLUMNS * CELLW, MAX_ROWS * CELLH))
+  if (!plat_init("C64 DigiGoat", MAX_COLUMNS * CELLW, MAX_ROWS * CELLH))
     return 0;
   seticon();
 
@@ -1065,9 +1074,11 @@ static void rendercell_(int x, int y, unsigned cell)
   Uint32 *dst = fb + (y * ch) * fbw + x * cw;
   int px, py;
 
-  if ((glyph >= FXCANVAS_BASE) && (glyph < FXCANVAS_BASE + 2 * FXCANVAS_CELLS))
+  if ((glyph >= FXCANVAS_BASE) && (glyph < FXCANVAS_BASE + FXCANVAS_TOTAL))
   {
-    int id = (glyph - FXCANVAS_BASE) / FXCANVAS_CELLS, idx = (glyph - FXCANVAS_BASE) % FXCANVAS_CELLS;
+    int id = NUMFX - 1, idx;
+    while ((id > 0) && ((int)(glyph - FXCANVAS_BASE) < fxoffs[id])) id--;
+    idx = glyph - FXCANVAS_BASE - fxoffs[id];
     int ccw = fxcw[id] ? fxcw[id] : 1, stride = ccw * 16;
     int tx = idx % ccw, ty = idx / ccw;
     const unsigned *a;

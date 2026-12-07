@@ -1,4 +1,4 @@
-// C64 GrooveGoat - layers for 4, 6 and 8 SIDs: extra voices on top of
+// C64 DigiGoat - layers for 4, 6 and 8 SIDs: extra voices on top of
 // the 2-SID arrangement
 
 #include <stdio.h>

@@ -1,7 +1,7 @@
 //
 // GOATTRACKER v2 playroutine (editor playback)
 //
-// C64 GrooveGoat: extended to up to 8 SIDs / 24 channels. Every SID has its
+// C64 DigiGoat: extended to up to 8 SIDs / 24 channels. Every SID has its
 // own filter and master volume state; tempo commands affect all channels.
 //
 

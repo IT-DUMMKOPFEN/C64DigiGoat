@@ -1,4 +1,4 @@
-// C64 GrooveGoat - MIDI keyboard
+// C64 DigiGoat - MIDI keyboard
 //
 // Notes from a MIDI keyboard:
 //  - EDIT MODE in the pattern editor: the note is entered at the cursor like

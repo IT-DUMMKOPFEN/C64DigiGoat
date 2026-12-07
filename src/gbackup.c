@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - backup copies
+// C64 DigiGoat - backup copies
 //
 //  - Saving a song keeps the previous version of the file as NAME.bak
 //  - Every N minutes (3 by default, set at the start) an unsaved song is
@@ -69,7 +69,7 @@ static void writesession(void)
   if (!initialized) return;
   h = fopen(sessionfile, "wt");
   if (!h) return;
-  fprintf(h, "C64 GrooveGoat session\n%s\n%s\n", songfullpath, lastautosave);
+  fprintf(h, "C64 DigiGoat session\n%s\n%s\n", songfullpath, lastautosave);
   fclose(h);
 }
 
@@ -151,21 +151,21 @@ void backup_saved(void)
 
 
 // The automatic backup: ONE file, always overwritten - in the project
-// folder (GrooveGoat-autosave.sng, .ggt for 4 / 8 SIDs), or in the autosave
+// folder (DigiGoat-autosave.sng, .ggt for 4 / 8 SIDs), or in the autosave
 // folder of the configuration if there is no project folder.
 static void autosave(void)
 {
   char name[MAX_PATHNAME], other[MAX_PATHNAME], msg[200];
   int ggt = numsids > 2;
   const char *dir = projectdir[0] ? projectdir : autosavedir;
-  snprintf(name, sizeof name, "%s/GrooveGoat-autosave%s", dir, ggt ? ".ggt" : ".sng");
-  snprintf(other, sizeof other, "%s/GrooveGoat-autosave%s", dir, ggt ? ".sng" : ".ggt");
+  snprintf(name, sizeof name, "%s/DigiGoat-autosave%s", dir, ggt ? ".ggt" : ".sng");
+  snprintf(other, sizeof other, "%s/DigiGoat-autosave%s", dir, ggt ? ".sng" : ".ggt");
   if (writesongfile(name, ggt))
   {
     remove(other);              // only one backup file
     strcpy(lastautosave, name);
     writesession();
-    snprintf(msg, sizeof msg, "Backup saved: GrooveGoat-autosave%s (every %u minute%s)", ggt ? ".ggt" : ".sng", autosavemin,
+    snprintf(msg, sizeof msg, "Backup saved: DigiGoat-autosave%s (every %u minute%s)", ggt ? ".ggt" : ".sng", autosavemin,
              autosavemin > 1 ? "s" : "");
     setstatusmessage(msg);
   }
@@ -262,7 +262,7 @@ void backup_init(void)
     if (!s) s = strrchr(shortname, '\\');
     if (s) shortname = s + 1;
     strftime(t, sizeof t, "%Y-%m-%d %H:%M", localtime(&when));
-    snprintf(l0, sizeof l0, "C64 GrooveGoat was not closed properly last time.");
+    snprintf(l0, sizeof l0, "C64 DigiGoat was not closed properly last time.");
     snprintf(l1, sizeof l1, "There is an automatic backup of %.60s from %s.", shortname, t);
     snprintf(l2, sizeof l2, "Restore it? (The backup file stays where it is.)");
     lines[0] = l0;

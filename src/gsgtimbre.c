@@ -1,4 +1,4 @@
-// C64 GrooveGoat - timbre: similarity of instruments from measured
+// C64 DigiGoat - timbre: similarity of instruments from measured
 // spectra, alternatives, placing six voices on two SIDs
 
 #include <stdio.h>

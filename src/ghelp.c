@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat online help, manual viewer, info dialog and SID settings
+// C64 DigiGoat online help, manual viewer, info dialog and SID settings
 // (keyboard reference based on the GoatTracker v2 online help)
 //
 
@@ -185,7 +185,7 @@ static const char *multisid[] = {
   "Tempo F/E     Affects all channels",
   ".sng          GoatTracker 2 (1 SID) and",
   "              GoatTracker Stereo (2 SIDs)",
-  ".ggt          GrooveGoat format (4/8 SIDs)",
+  ".ggt          DigiGoat format (4/8 SIDs)",
   NULL
 };
 
@@ -314,7 +314,7 @@ void onlinehelp(int standalone, int context)
     printtext(95, third++, HELP_HEADER, "MULTI-SID");
     third = printrows(95, third, HELP_NORMAL, multisid);
     third++;
-    printtext(95, third++, HELP_HEADER, "NEW IN C64 GROOVEGOAT");
+    printtext(95, third++, HELP_HEADER, "NEW IN C64 DIGIGOAT");
     third = printrows(95, third, HELP_NORMAL, newkeys);
     third++;
 
@@ -342,7 +342,7 @@ void onlinehelp(int standalone, int context)
 
     printblankc(0, 0, MKCOL(C_HEADERTEXT, C_HEADER), MAX_COLUMNS);
     drawimage(0, 0, "logo", 2, 1);
-    printtext(3, 0, MKCOL(C_HEADERTEXT, C_HEADER), "C64 GrooveGoat " PROGRAMVERSION " - Keyboard reference");
+    printtext(3, 0, MKCOL(C_HEADERTEXT, C_HEADER), "C64 DigiGoat " PROGRAMVERSION " - Keyboard reference");
     ui_drawbutton(MAX_COLUMNS - 43, 0, " " GS_PRG " History ", BTN_HISTORY, 0, 0);
     ui_drawbutton(MAX_COLUMNS - 30, 0, " " GS_NOTE " Manual ", BTN_MANUAL, 0, 0);
     numuibuttons = 0;
@@ -541,7 +541,7 @@ static void showdocument(int which)
   char title[100];
   doc = &documents[which];
   buildmanual();
-  snprintf(title, sizeof title, "C64 GrooveGoat " PROGRAMVERSION " - %s", doc->title);
+  snprintf(title, sizeof title, "C64 DigiGoat " PROGRAMVERSION " - %s", doc->title);
 
   for (;;)
   {
@@ -725,7 +725,7 @@ void showhistory(void)
 // ---------------------------------------------------------------------------
 
 static const char *credits[] = {
-  "C64 GrooveGoat is based on GoatTracker 2.76 and uses:",
+  "C64 DigiGoat is based on GoatTracker 2.76 and uses:",
   "",
   "GoatTracker 2 editor & playroutine   Lasse \xd6\xf6rni (Cadaver), Covert Bitops",
   "GoatTracker 2 \"Silver Fork\"          Joel Ricci  (github.com/joelricci/goattracker2)",
@@ -768,9 +768,9 @@ void showinfo(void)
     char buf[100];
 
     printstatus();
-    dlg_drawframe(x, y, w, h, "About C64 GrooveGoat");
+    dlg_drawframe(x, y, w, h, "About C64 DigiGoat");
     drawimage(x + 3, y + 2, "logo", 16, 8);
-    printtext(x + 22, y + 3, MKCOL(15, C_PANEL), "C64 GrooveGoat");
+    printtext(x + 22, y + 3, MKCOL(15, C_PANEL), "C64 DigiGoat");
     sprintf(buf, "Version %s", PROGRAMVERSION);
     printtext(x + 22, y + 5, MKCOL(14, C_PANEL), buf);
     printtext(x + 22, y + 6, MKCOL(8, C_PANEL), "Author: " PROGRAMAUTHOR);
@@ -858,7 +858,7 @@ void showwelcomewindow(void)
     printstatus();
     dlg_drawframe(x, y, w, h, "Welcome");
     drawimage(x + 3, y + 2, "logo", 12, 6);
-    printtext(x + 18, y + 3, MKCOL(15, C_PANEL), "C64 GrooveGoat " PROGRAMVERSION);
+    printtext(x + 18, y + 3, MKCOL(15, C_PANEL), "C64 DigiGoat " PROGRAMVERSION);
     printtext(x + 18, y + 4, MKCOL(8, C_PANEL), "by " PROGRAMAUTHOR);
     printtext(x + 18, y + 6, MKCOL(7, C_PANEL), "Multi-SID music editor for the C64");
     for (c = 0; c < 5; c++)
@@ -1042,7 +1042,7 @@ int showversioninfo(int frominfo)
   {
     int c, ly, bx = x + 3, by = y + h - 2, cbx = x + w - 33;
     printmainscreen();
-    dlg_drawframe(x, y, w, h, "Welcome to C64 GrooveGoat " PROGRAMVERSION);
+    dlg_drawframe(x, y, w, h, "Welcome to C64 DigiGoat " PROGRAMVERSION);
     ly = y + 2;
     printtext(x + 3, ly++, MKCOL(14, C_PANEL), "Version " PROGRAMVERSION " - The Goat Got a Makeover");
     ly++;

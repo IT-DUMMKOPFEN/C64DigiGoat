@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - song length calculation
+// C64 DigiGoat - song length calculation
 //
 // Plays a subtune silently with the editor playroutine until every channel
 // has reached its loop point (or the song stops) and returns the length in

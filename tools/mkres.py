@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# C64 GrooveGoat resource generator
+# C64 DigiGoat resource generator
 #
 # Produces src/gres.c with:
 #  - two bitmap font atlases (8x16 and 16x32 pixels per cell) rendered from
@@ -388,7 +388,6 @@ def main():
         ('manual.txt', 'docs/manual.txt'),
         ('history.txt', 'docs/history.txt'),
         ('credits.txt', 'docs/credits.txt'),
-        ('speechdict.bin', 'res/speech/speechdict.bin'),
     ]
     flist = []
     for i, (name, path) in enumerate(files):

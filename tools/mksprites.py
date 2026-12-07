@@ -1,4 +1,4 @@
-# Generates the hires sprites of the C64 GrooveGoat logo (eighth note in
+# Generates the hires sprites of the C64 DigiGoat logo (eighth note in
 # front of the C64 rainbow) for the runnable PRG player (frontend.s).
 # Sprite 0: note (white), sprite 1: note outline (black), 2-6: rainbow stripes.
 import math, sys

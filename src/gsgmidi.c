@@ -1,4 +1,4 @@
-// C64 GrooveGoat - MIDI files: reader, the MIDI importer (roles,
+// C64 DigiGoat - MIDI files: reader, the MIDI importer (roles,
 // melody/bass lines, chords checked against everything that sounds, voices
 // for 1-8 SIDs) and the SID loudness model
 

@@ -1,10 +1,10 @@
-// C64 GrooveGoat - the instrument library as one file in the macOS app
+// C64 DigiGoat - the instrument library as one file in the macOS app
 //
 // macOS checks every file of an app bundle when it is started from a
 // download (Gatekeeper, app translocation): the more than 5000 instruments
 // as single files made the start slow. The macOS app therefore carries the
 // library as one tar file (Resources/instruments.tar); at the first start of
-// a version it is unpacked into ~/Library/Application Support/C64 GrooveGoat.
+// a version it is unpacked into ~/Library/Application Support/C64 DigiGoat.
 
 #include <stdio.h>
 #include <stdlib.h>

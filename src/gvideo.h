@@ -1,7 +1,7 @@
 #ifndef GVIDEO_H
 #define GVIDEO_H
 
-// C64 GrooveGoat - MP4 video export: oscilloscope view of every SID voice
+// C64 DigiGoat - MP4 video export: oscilloscope view of every SID voice
 // (1280x720 H.264 + AAC audio)
 
 #define VIDEO_W 1280

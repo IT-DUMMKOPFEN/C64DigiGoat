@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - instrument library browser
+// C64 DigiGoat - instrument library browser
 //
 // Lists the bundled instrument library (instruments/6581|8580/<category>/
 // *.ins) with search, categories, favourites, preview and an ADSR graph.

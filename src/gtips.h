@@ -65,7 +65,7 @@
 {"SID chips", "OK", "Use these SID addresses"},
 {"SID chips", "Reset to $D400,$D420...", "The usual addresses: $D400, $D420, $D500, $D520 ..."},
 {"MIDI keyboard", "OK", "Close the MIDI settings"},
-{"Quit", "Quit", "End C64 GrooveGoat (asks first if the song has unsaved changes)"},
+{"Quit", "Quit", "End C64 DigiGoat (asks first if the song has unsaved changes)"},
 {"Quit", "Cancel", "Back to the song"},
 {"Random instrument", "Bass", "The kind of sound: bass - the next random sounds are of this kind"},
 {"Random instrument", "Acid bass", "The kind of sound: acid bass - the next random sounds are of this kind"},

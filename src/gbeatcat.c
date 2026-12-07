@@ -1,4 +1,4 @@
-// C64 GrooveGoat - beat editor: genre catalog
+// C64 DigiGoat - beat editor: genre catalog
 //
 // Grid: one line per drum role, one character per 16th note.
 //   K kick  S snare  C clap  H closed hi-hat  O open hi-hat

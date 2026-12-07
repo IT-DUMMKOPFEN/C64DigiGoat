@@ -1,4 +1,4 @@
-// C64 GrooveGoat - the song plan (composer 1.1), see gsgplan.h
+// C64 DigiGoat - the song plan (composer 1.1), see gsgplan.h
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -487,7 +487,7 @@ int plan_prompt(const SONGPLAN *p, const char *genre_hint, int seconds, int sids
 {
   int o = 0, k;
 #define PUT(...) do { o += snprintf(out + o, size - o > 0 ? size - o : 0, __VA_ARGS__); if (o >= size) o = size - 1; } while (0)
-  PUT("You are the arranger of C64 GrooveGoat, a music program for the SID sound chip of the Commodore 64 "
+  PUT("You are the arranger of C64 DigiGoat, a music program for the SID sound chip of the Commodore 64 "
       "(%d SID chip%s, %d voices). Plan a song for this idea:\n\n%s\n\n", sids, sids > 1 ? "s" : "", sids * 3,
       p->idea[0] ? p->idea : "a catchy song");
   PUT("Answer with one JSON object only, no other text, in exactly this form:\n"

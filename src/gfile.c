@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat file selector
+// C64 DigiGoat file selector
 // (based on the GoatTracker v2 file selector)
 //
 // - multiple filters separated by ';' (e.g. "*.sng;*.ggt")
@@ -39,7 +39,7 @@ void initpaths(void)
   memset(songpath, 0, sizeof songpath);
   memset(instrpath, 0, sizeof instrpath);
   memset(packedpath, 0, sizeof packedpath);
-  strcpy(songfilter, "*.sng;*.ggt");
+  strcpy(songfilter, "*.dgg;*.sng;*.ggt");
   strcpy(instrfilter, "*.ins");
 
   getcwd(songpath, MAX_PATHNAME);

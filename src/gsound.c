@@ -1,7 +1,7 @@
 //
 // GOATTRACKER sound routines
 //
-// C64 GrooveGoat: stereo output of up to 8 emulated SIDs. HardSID/CatWeasel
+// C64 DigiGoat: stereo output of up to 8 emulated SIDs. HardSID/CatWeasel
 // hardware output is still supported, but only for the first SID.
 //
 
@@ -192,6 +192,7 @@ int sound_init(unsigned b, unsigned mr, unsigned writer, unsigned hardsid, unsig
   snd_lock();
   sid_init(playspeed, model, ntsc, interpolate & 1, customclockrate, interpolate >> 1, numsids);
   sid_setpanning(numsids, stereowidth());
+  sid_setlivescope(1);
   snd_player = &sound_playrout;
   snd_setcustommixer(sound_mixer);
   initted = 1;

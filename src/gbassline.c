@@ -1,4 +1,4 @@
-// C64 GrooveGoat - Bass & Arps (CTRL+P)
+// C64 DigiGoat - Bass & Arps (CTRL+P)
 //
 // A bassline and / or chord arpeggios for the current subtune:
 //   - the chords are recognised from what the other voices play (arpeggio

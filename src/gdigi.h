@@ -77,10 +77,32 @@ int digi_loadwav(const char *name, int s, int rate);
 int digi_savewav(const char *name, int s);
 int digi_loadraw(const unsigned char *wav, int len, int s, int rate, const char *name);
 
+// built-in library and sample tools
+int digi_libcount(void);
+const char *digi_libname(int i);
+int digi_liblength(int i);
+int digi_librate(int i);
+int digi_libload(int i, int s);
+int digi_libfind(const char *name);
+void digi_normalize(int s);
+void digi_reverse(int s);
+int digi_resample(int s, int newrate);
+void digi_trim(int s);
+void digi_fadeout(int s);
+
 // digi instruments: AD = sample number, no hard restart, 1st frame $09
 int digi_makeinstrument(int ins, int s);
 int digi_isinstrument(int ins);
 int digi_instrsample(int ins);
+
+// dialogs and actions (gdigidlg.c)
+void sample_play(int s, int note);
+void sample_stop(void);
+int sample_digiinstrument(int s, int create);
+void sample_makeinstrument(void);
+void sample_loadwav(void);
+void samplelibrary(void);
+void sampleeditor(void);
 
 // song file block
 void digi_write(FILE *f);

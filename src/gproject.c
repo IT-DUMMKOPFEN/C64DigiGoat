@@ -1,4 +1,4 @@
-// C64 GrooveGoat - project folder at the start
+// C64 DigiGoat - project folder at the start
 //
 // At the start the editor asks for the working folder of the project (songs,
 // instruments and exports are loaded and saved there, the automatic backup is
@@ -121,7 +121,7 @@ void projectstart(int interactive)
       {
         case S_BROWSE: sprintf(buf, "[ Browse... ]  choose the folder in the file selector"); break;
         case S_AUTO: sprintf(buf, "[%c] Automatic backup while you work", autosaveon ? 'x' : ' '); break;
-        case S_MIN: sprintf(buf, "    every " GS_PREV " %u " GS_NEXT " minute%s  (one file in the folder, always overwritten: GrooveGoat-autosave.sng)", autosavemin, autosavemin > 1 ? "s" : ""); break;
+        case S_MIN: sprintf(buf, "    every " GS_PREV " %u " GS_NEXT " minute%s  (one file in the folder, always overwritten: DigiGoat-autosave.sng)", autosavemin, autosavemin > 1 ? "s" : ""); break;
         case S_ASK: sprintf(buf, "[%c] Ask at every start", askproject ? 'x' : ' '); break;
       }
       printblankc(x0 + 2, ry, MKCOL(8, bg), w - 4);

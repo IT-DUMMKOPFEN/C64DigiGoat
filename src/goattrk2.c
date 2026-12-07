@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat 0.8b
+// C64 DigiGoat 0.8b
 // A multi-SID (1/2/4/8 SIDs) music editor for the Commodore 64,
 // based on GoatTracker v2.76 (Silver Fork) by Lasse Öörni and contributors.
 //
@@ -32,9 +32,7 @@
 #include "grandins.h"
 #include "gres.h"
 #include "gpiano.h"
-#include "gspeech.h"
 #include "gbeat.h"
-#include "gjoin.h"
 #include "gimprove.h"
 #include "gproject.h"
 #include "gsgbuild.h"
@@ -135,7 +133,7 @@ unsigned char hexkeytbl[] = { '0', '1', '2', '3', '4', '5', '6', '7',
   '8', '9', 'a', 'b', 'c', 'd', 'e', 'f' };
 
 static char *usage[] = {
-  "Usage: groovegoat [songname] [options]",
+  "Usage: digigoat [songname] [options]",
   "Options:",
   "-Axx Set ADSR parameter for hardrestart in hex. DEFAULT=0F00",
   "-Bxx Set sound buffer length in milliseconds DEFAULT=100",
@@ -202,14 +200,10 @@ static unsigned exportbase = 0;
 static int exportsids = 0;
 static char rendername[MAX_PATHNAME];
 static char savename[MAX_PATHNAME];
-static char speechtext[SPEECH_MAXTEXT];
 static char beatspec[64];
-static char joinspec[4096];
 static int improveopt = 0;
 static char composespec[200] = "";
-static char midispec[1100] = "";
 static char bassspec[200] = "";
-static char speechlist[MAX_PATHNAME];
 static int renderseconds = 0;
 static int renderstems = 0;
 static int renderfade = -1;
@@ -315,11 +309,6 @@ int main(int argc, char **argv)
           strcpy(exportname, "-");
           break;
         }
-        if (!strncmp(argv[c], "--speech=", 9))
-        {
-          strncpy(speechtext, argv[c] + 9, SPEECH_MAXTEXT - 1);
-          break;
-        }
         if (!strcmp(argv[c], "--improve"))
         {
           improveopt = 1;
@@ -330,29 +319,14 @@ int main(int argc, char **argv)
           strncpy(bassspec, argv[c] + 11, sizeof bassspec - 1);
           break;
         }
-        if (!strncmp(argv[c], "--midi=", 7))
-        {
-          strncpy(midispec, argv[c] + 7, sizeof midispec - 1);
-          break;
-        }
         if (!strncmp(argv[c], "--compose=", 10))
         {
           strncpy(composespec, argv[c] + 10, sizeof composespec - 1);
           break;
         }
-        if (!strncmp(argv[c], "--join=", 7))
-        {
-          strncpy(joinspec, argv[c] + 7, sizeof joinspec - 1);
-          break;
-        }
         if (!strncmp(argv[c], "--beat=", 7))
         {
           strncpy(beatspec, argv[c] + 7, sizeof beatspec - 1);
-          break;
-        }
-        if (!strncmp(argv[c], "--speechlist=", 13))
-        {
-          strncpy(speechlist, argv[c] + 13, MAX_PATHNAME - 1);
           break;
         }
         if (!strncmp(argv[c], "--save=", 7))
@@ -569,95 +543,6 @@ int main(int argc, char **argv)
         if (*sa == ',') sa++;
       }
     }
-    // --speech=TEXT: speech generator on channel 1 (or GG_SPEECHCHN), row 0
-    if (speechtext[0])
-    {
-      SPEECHPARAMS sp;
-      char err[200];
-      int chn = getenv("GG_SPEECHCHN") ? atoi(getenv("GG_SPEECHCHN")) : 0;
-      speech_defaults(&sp);
-      strncpy(sp.text, speechtext, SPEECH_MAXTEXT - 1);
-      if (getenv("GG_SPEECHMODE")) sp.mode = atoi(getenv("GG_SPEECHMODE"));
-      if (getenv("GG_SPEECHVOICE"))
-      {
-        sp.voice = atoi(getenv("GG_SPEECHVOICE"));
-        sp.basenote = speech_voicenote(sp.voice);
-      }
-      if (getenv("GG_SPEECHNOTE")) sp.basenote = atoi(getenv("GG_SPEECHNOTE"));
-      if (getenv("GG_SPEECHSPEED")) sp.speed = atoi(getenv("GG_SPEECHSPEED"));
-      if (getenv("GG_SPEECHMELODY")) sp.melody = atoi(getenv("GG_SPEECHMELODY"));
-      // pattern to write into (default: the pattern at the start of the channel's orderlist)
-      if (getenv("GG_SPEECHPATT")) editorUndoInfo.editorInfo[chn].epnum = atoi(getenv("GG_SPEECHPATT"));
-      // GG_SPEECHINTRO=ROWS: a new intro of ROWS rows before the song (subtune 0, all
-      // voices, the loop of the song stays behind it) for the speech
-      if (getenv("GG_SPEECHINTRO"))
-      {
-        int rows = atoi(getenv("GG_SPEECHINTRO")), ch, used[MAX_PATT];
-        if (rows < 1) rows = 1;
-        if (rows > MAX_PATTROWS) rows = MAX_PATTROWS;
-        memset(used, 0, sizeof used);
-        for (ch = 0; ch < numchannels; ch++)
-        {
-          int p, r, len = songlen[0][ch];
-          for (p = 0; p < MAX_PATT; p++)
-          {
-            int empty = 1;
-            if (used[p]) continue;
-            for (r = 0; r < pattlen[p]; r++)
-              if ((pattern[p][r * 4] != REST) || (pattern[p][r * 4 + 1]) || (pattern[p][r * 4 + 2]) || (pattern[p][r * 4 + 3])) empty = 0;
-            if (empty)
-            {
-              int s2, c2, d2, ref = 0;
-              for (s2 = 0; (s2 < MAX_SONGS) && (!ref); s2++)
-                for (c2 = 0; (c2 < MAX_CHN) && (!ref); c2++)
-                  for (d2 = 0; d2 < songlen[s2][c2]; d2++)
-                    if (songorder[s2][c2][d2] == p) { ref = 1; break; }
-              if (!ref) break;
-            }
-          }
-          if ((p >= MAX_PATT) || (len >= MAX_SONGLEN - 2))
-          {
-            fprintf(stderr, "error: no room for the intro\n");
-            return EXIT_FAILURE;
-          }
-          used[p] = 1;
-          for (r = 0; r < rows; r++)
-          {
-            pattern[p][r * 4] = REST;
-            pattern[p][r * 4 + 1] = pattern[p][r * 4 + 2] = pattern[p][r * 4 + 3] = 0;
-          }
-          pattern[p][rows * 4] = ENDPATT;
-          pattern[p][rows * 4 + 1] = pattern[p][rows * 4 + 2] = pattern[p][rows * 4 + 3] = 0;
-          pattlen[p] = rows;
-          // orderlist: the intro first, the restart position one further
-          memmove(&songorder[0][ch][1], &songorder[0][ch][0], len + 2);
-          songorder[0][ch][0] = p;
-          songlen[0][ch] = len + 1;
-          songorder[0][ch][len + 2]++;
-          if (ch == chn) editorUndoInfo.editorInfo[chn].epnum = p;
-        }
-        countpatternlengths();
-      }
-      // song speed (frames per row), default: from the song; GG_SPEECHSETTEMPO=1
-      // also writes the tempo command
-      sp.tempo = getenv("GG_SPEECHTEMPO") ? atoi(getenv("GG_SPEECHTEMPO")) : speech_songtempo(chn);
-      if (getenv("GG_SPEECHSETTEMPO")) sp.settempo = atoi(getenv("GG_SPEECHSETTEMPO"));
-      if (getenv("GG_SPEECHSHARE")) sp.share = atoi(getenv("GG_SPEECHSHARE"));
-      if (!speech_generate(&sp, chn, getenv("GG_SPEECHROW") ? atoi(getenv("GG_SPEECHROW")) : 0, err, sizeof err))
-      {
-        fprintf(stderr, "error: %s\n", err);
-        return EXIT_FAILURE;
-      }
-      if (speechlist[0])
-      {
-        FILE *lf = fopen(speechlist, "w");
-        if (lf)
-        {
-          fputs(speech_listing(), lf);
-          fclose(lf);
-        }
-      }
-    }
     if (getenv("GG_OETEST"))
     {
       extern int orderedit_selftest(void);
@@ -680,16 +565,6 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
       }
     }
-    // --midi=FILE,SIDS[,VOICES,MODEL,VARIANT,ACCOMP,HARMONY]: MIDI import
-    if (midispec[0])
-    {
-      char err[200];
-      if (!midi_cli(midispec, err, sizeof err))
-      {
-        fprintf(stderr, "error: %s\n", err);
-        return EXIT_FAILURE;
-      }
-    }
     // --compose=STYLE[/SUB],SEED,SECONDS,SIDS[,MODEL]: random song
     if (composespec[0])
     {
@@ -699,17 +574,6 @@ int main(int argc, char **argv)
         fprintf(stderr, "error: %s\n", err);
         return EXIT_FAILURE;
       }
-    }
-    // --join=FILE,FILE...: Join Songs (GG_JOINMODE=1 medley, GG_JOINRAISE=0
-    // no SID raise, GG_JOINBACKUP=1 write the backup)
-    if (joinspec[0])
-    {
-      char msg[400];
-      int ok = joinsongs_cli(joinspec, getenv("GG_JOINMODE") ? atoi(getenv("GG_JOINMODE")) : 0,
-                             getenv("GG_JOINRAISE") ? atoi(getenv("GG_JOINRAISE")) : 1,
-                             getenv("GG_JOINBACKUP") ? atoi(getenv("GG_JOINBACKUP")) : 0, msg, sizeof msg);
-      fprintf(stderr, "%s\n", msg);
-      if (!ok) return EXIT_FAILURE;
     }
     // --improve: Improve the first subtune (GG_IMPROVEMODS bitmask, GG_IMPROVESTRENGTH 1-3,
     // GG_IMPROVEKIT 0 Chip 1 808 2 909 3 Rock, GG_IMPROVECHIP 0/1/2)
@@ -788,7 +652,7 @@ int main(int argc, char **argv)
     snprintf(msg, sizeof msg, "Could not open the program window.\n\n%s", SDL_GetError());
     fprintf(stderr, "%s\n", msg);
     crash_note("no window: %s", SDL_GetError());
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "C64 GrooveGoat", msg, NULL);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "C64 DigiGoat", msg, NULL);
     return EXIT_FAILURE;
   }
 
@@ -807,6 +671,7 @@ int main(int argc, char **argv)
   undoInitAllAreas();
 
   // Init sound
+  digi_setclock(985248);
   if (!sound_init(b, mr, writer, hardsid, editorInfo.sidmodel, editorInfo.ntsc, editorInfo.multiplier, catweasel, interpolate, customclockrate))
   {
     const char *lines[3] = {"Sound initialization failed.", "The editor works, but you will not hear anything.", snd_error};
@@ -826,7 +691,7 @@ int main(int argc, char **argv)
     undoInitAllAreas();
   }
   else
-    setstatusmessage("Welcome to C64 GrooveGoat " PROGRAMVERSION " - press F12 or click Help for the keyboard reference");
+    setstatusmessage("Welcome to C64 DigiGoat " PROGRAMVERSION " - press F12 or click Help for the keyboard reference");
 
   if (getenv("GG_AUTOTEST"))
   {
@@ -896,24 +761,24 @@ static void initdirectories(void)
     char path[MAX_PATH];
     if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_APPDATA, NULL, 0, path)))
     {
-      snprintf(configfilename, MAX_PATHNAME, "%s\\C64 GrooveGoat", path);
+      snprintf(configfilename, MAX_PATHNAME, "%s\\C64 DigiGoat", path);
       mkdir(configfilename);
-      strncat(configfilename, "\\groovegoat.cfg", MAX_PATHNAME - strlen(configfilename) - 1);
+      strncat(configfilename, "\\digigoat.cfg", MAX_PATHNAME - strlen(configfilename) - 1);
     }
     else
-      snprintf(configfilename, MAX_PATHNAME, "%sgroovegoat.cfg", appdir);
+      snprintf(configfilename, MAX_PATHNAME, "%sdigigoat.cfg", appdir);
   }
   home = getenv("USERPROFILE");
 #else
   home = getenv("HOME");
   if (home)
   {
-    snprintf(configfilename, MAX_PATHNAME, "%s/.groovegoat", home);
+    snprintf(configfilename, MAX_PATHNAME, "%s/.digigoat", home);
     mkdir(configfilename, S_IRUSR | S_IWUSR | S_IXUSR);
-    strncat(configfilename, "/groovegoat.cfg", MAX_PATHNAME - strlen(configfilename) - 1);
+    strncat(configfilename, "/digigoat.cfg", MAX_PATHNAME - strlen(configfilename) - 1);
   }
   else
-    strcpy(configfilename, "groovegoat.cfg");
+    strcpy(configfilename, "digigoat.cfg");
 #endif
 
   // The macOS app carries the instrument library as one file (a quicker
@@ -925,9 +790,9 @@ static void initdirectories(void)
     if ((!stat(tarfile, &st)) && (home))
     {
 #if defined(__APPLE__) || defined(__MACOSX__)
-      snprintf(basedir, MAX_PATHNAME, "%s/Library/Application Support/C64 GrooveGoat", home);
+      snprintf(basedir, MAX_PATHNAME, "%s/Library/Application Support/C64 DigiGoat", home);
 #else
-      snprintf(basedir, MAX_PATHNAME, "%s/.groovegoat", home);
+      snprintf(basedir, MAX_PATHNAME, "%s/.digigoat", home);
 #endif
       if (libpack_unpack(tarfile, basedir, PROGRAMVERSION, lib, sizeof lib)) snprintf(instrlibpath, MAX_PATHNAME, "%s", lib);
     }
@@ -953,7 +818,7 @@ static void initdirectories(void)
   }
 }
 
-// Path of a file in the configuration folder (next to groovegoat.cfg)
+// Path of a file in the configuration folder (next to digigoat.cfg)
 void configpath(char *dest, const char *file)
 {
   char dir[MAX_PATHNAME];
@@ -1049,7 +914,7 @@ static void saveconfig(void)
   FILE *configfile = fopen(configfilename, "wt");
   if (!configfile) return;
   fprintf(configfile, ";------------------------------------------------------------------------------\n"
-    ";C64 GrooveGoat config file. Rows starting with ; are comments. Hexadecimal     \n"
+    ";C64 DigiGoat config file. Rows starting with ; are comments. Hexadecimal     \n"
     ";parameters are to be preceded with $ and decimal parameters with nothing.     \n"
     ";------------------------------------------------------------------------------\n"
     "\n"
@@ -1175,9 +1040,9 @@ static void updatetitle(void)
   static char lasttitle[MAX_PATHNAME] = {0};
   char title[MAX_PATHNAME];
   if (strlen(loadedsongfilename))
-    snprintf(title, MAX_PATHNAME, "C64 GrooveGoat %s - %s%s", PROGRAMVERSION, loadedsongfilename, songmodified ? " *" : "");
+    snprintf(title, MAX_PATHNAME, "C64 DigiGoat %s - %s%s", PROGRAMVERSION, loadedsongfilename, songmodified ? " *" : "");
   else
-    snprintf(title, MAX_PATHNAME, "C64 GrooveGoat %s%s", PROGRAMVERSION, songmodified ? " *" : "");
+    snprintf(title, MAX_PATHNAME, "C64 DigiGoat %s%s", PROGRAMVERSION, songmodified ? " *" : "");
   if (strcmp(title, lasttitle))
   {
     strcpy(lasttitle, title);
@@ -1248,7 +1113,7 @@ static void runautotest(void)
   int frames = 10;
   char name[MAX_PATHNAME];
 
-  if (sids) changenumsids(atoi(sids));
+  (void)sids;
   if (th) settheme(atoi(th));
   if (getenv("GG_PLAY")) initsong(0, PLAY_BEGINNING);
   if (getenv("GG_SCREEN"))
@@ -1411,7 +1276,7 @@ void changenumsids(int n)
   undoInitAllAreas();
   validatechnview();
   snprintf(statusmessage, sizeof statusmessage, "Now using %d SID%s (%d channels)%s", numsids, numsids > 1 ? "s" : "", numchannels,
-    numsids > 2 ? " - songs are saved in the C64 GrooveGoat .ggt format" : "");
+    numsids > 2 ? " - songs are saved in the C64 DigiGoat .ggt format" : "");
 }
 
 void togglethemekey(void)
@@ -1424,28 +1289,17 @@ void togglethemekey(void)
 
 void newsong(void)
 {
-  static const int sidchoices[4] = {1, 2, 4, 8};
-  const char *lines[3] = {"How many SID chips should the new song use?", "", ""};
-  const char *opts[5] = {"1 SID", "2 SIDs", "4 SIDs", "8 SIDs", "Cancel"};
-  int def = 0, sel, c;
-
-  if (songmodified) lines[2] = "The changes of the current song will be lost.";
-  for (c = 0; c < 4; c++)
-    if (sidchoices[c] == numsids) def = c;
-  sel = dlg_choose("New song", lines, 3, opts, 5, def);
-  if ((sel < 0) || (sel > 3)) return;
+  if ((songmodified) && (!dlg_confirm("New song", "The changes of the current song will be lost. Start a new song?"))) return;
+  stopsong();
   memset(songfilename, 0, sizeof songfilename);
   clearsong(1, 1, 1, 1, 1);
+  digi_ensurechannels();
   clearinactivechannels();
-  if (sidchoices[sel] != numsids)
-  {
-    setnumsids(sidchoices[sel]);
-    do_sound_init();
-    validatechnview();
-  }
+  do_sound_init();
+  validatechnview();
   undoInitAllAreas();
   songmodified = 0;
-  snprintf(statusmessage, sizeof statusmessage, "New song with %d SID%s (%d channels)", numsids, numsids > 1 ? "s" : "", numchannels);
+  snprintf(statusmessage, sizeof statusmessage, "New song: 3 SID voices + digi track");
 }
 
 // Piano keyboard on / off: the pattern editor, the tables and the song info
@@ -1482,7 +1336,9 @@ void docommand(void)
   // before the editors, where CTRL otherwise works like SHIFT.
   if (((ctrlpressed) || (metapressed)) && (!altpressed) && (rawkey == KEY_B))
   {
-    togglepiano();
+    key = 0;
+    rawkey = 0;
+    sampleeditor();
     key = 0;
     rawkey = 0;
   }
@@ -1522,7 +1378,7 @@ void docommand(void)
   {
     key = 0;
     rawkey = 0;
-    midiimportdialog();
+    sample_makeinstrument();
     key = 0;
     rawkey = 0;
   }
@@ -1538,7 +1394,7 @@ void docommand(void)
   {
     key = 0;
     rawkey = 0;
-    speechdialog();
+    samplelibrary();
     key = 0;
     rawkey = 0;
   }
@@ -1784,10 +1640,9 @@ static void buttoncommand(int id, int param)
       break;
     case BTN_MUTE: mutechannel(param); break;
     case BTN_SOLO: solochannel(param); break;
-    case BTN_SIDADDR: showsidinfo(); break;
+
     case BTN_QUIT: quit(); break;
-    case BTN_PIANO: togglepiano(); break;
-    case BTN_MIDI: mididialog(); break;
+
     case BTN_TRANSUP: patternkey(KEY_Q); break;
     case BTN_TRANSDN: patternkey(KEY_A); break;
     case BTN_OCTUP: patternkey(KEY_W); break;
@@ -1800,14 +1655,34 @@ static void buttoncommand(int id, int param)
     case BTN_CUT: patternkey(KEY_X); break;
     case BTN_COPY: patternkey(KEY_C); break;
     case BTN_PASTE: patternkey(KEY_V); break;
-    case BTN_SPEECH: speechdialog(); break;
+
     case BTN_BEAT: beatdialog(); break;
-    case BTN_JOIN: joinsongsdialog(); break;
+
     case BTN_ORDEDIT: orderlisteditor(); break;
     case BTN_IMPROVE: improvedialog(); break;
     case BTN_COMPOSE: composedialog(); break;
-    case BTN_MIDIFILE: midiimportdialog(); break;
+
     case BTN_BASS: basslinedialog(); break;
+    case BTN_DIGIMODE:
+    digimode = (digimode + 1) % 3;
+    songmodified = 1;
+    break;
+    case BTN_SMPEDIT: sampleeditor(); break;
+    case BTN_SMPLOAD: sample_loadwav(); break;
+    case BTN_SMPLIB: samplelibrary(); break;
+    case BTN_SMPPLAY: case BTN_SMPWAVE: sample_play(digicursample, -1); break;
+    case BTN_SMPINS: sample_makeinstrument(); break;
+    case BTN_SMPNUM:
+    if (param > 0) digicursample = param;
+    else
+    {
+      int dir = ui_arrowat(mousex, mousey);
+      if (!dir) dir = (mouseb & MOUSEB_RIGHT) ? -1 : 1;
+      digicursample += dir;
+      if (digicursample < 1) digicursample = MAX_DIGI - 1;
+      if (digicursample >= MAX_DIGI) digicursample = 1;
+    }
+    break;
   }
 }
 
@@ -1833,14 +1708,14 @@ void mousecommands(void)
         if (editorInfo.eppos > len) editorInfo.eppos = len;
         editorInfo.epview = editorInfo.eppos - VISIBLEPATTROWS/2;
       }
-      else if ((mousex >= RP_X) && (mousey >= ORD_ROWS_Y) && (mousey < ORD_ROWS_Y + VISIBLEORDERCHNS))
+      else if ((mousex >= ORD_PANEL_X) && (mousex < ORD_PANEL_X + ORD_PANEL_W) && (mousey >= ORD_ROWS_Y) && (mousey < ORD_ROWS_Y + VISIBLEORDERCHNS))
       {
         follow_hold(0);
         editorInfo.esview += dir;
         if (editorInfo.esview < 0) editorInfo.esview = 0;
         if (editorInfo.esview > MAX_SONGLEN) editorInfo.esview = MAX_SONGLEN;
       }
-      else if ((mousex >= RP_X) && (mousey >= TBL_ROWS_Y) && (mousey < TBL_ROWS_Y + VISIBLETABLEROWS))
+      else if ((mousex >= TBL_PANEL_X) && (mousex < TBL_PANEL_X + TBL_PANEL_W) && (mousey >= TBL_ROWS_Y) && (mousey < TBL_ROWS_Y + VISIBLETABLEROWS))
       {
         int t = (mousex - TBL_X(0)) / 11;
         if (t < 0) t = 0;
@@ -1854,7 +1729,7 @@ void mousecommands(void)
           if (editorInfo.etpos >= editorInfo.etview[t] + VISIBLETABLEROWS) editorInfo.etpos = editorInfo.etview[t] + VISIBLETABLEROWS - 1;
         }
       }
-      else if ((mousex >= RP_X) && (mousey == INS_Y))
+      else if ((mousex >= INS_PANEL_X) && (mousex < INS_PANEL_X + INS_PANEL_W) && (mousey == INS_Y))
       {
         if (dir < 0) nextinstr(); else previnstr();
       }
@@ -1869,27 +1744,6 @@ void mousecommands(void)
     if (v > 100) v = 100;
     mastervolume = v;
     sid_setvolume(mastervolume);
-  }
-
-  // Piano keyboard: play the clicked key while the button is held (drag for
-  // a glissando), release the note when the button is let go
-  {
-    static int pianonote = -1, pianochn = 0;
-    int note = -1;
-    if ((showpiano) && (mouseb & MOUSEB_LEFT) && (mousey >= PIANO_Y) && (mousey < PIANO_Y + PIANO_H))
-      note = piano_keyat(mousepx - PIANO_KX, mousepy - PIANO_Y * 32 - PIANO_KY, PIANO_KW, PIANO_KH);
-    if ((pianonote >= 0) && ((!(mouseb & MOUSEB_LEFT)) || (note < 0)))
-    {
-      releasenote(pianochn);
-      pianonote = -1;
-    }
-    if ((note >= 0) && (note <= LASTNOTE - FIRSTNOTE) && (note != pianonote) && ((click) || (pianonote >= 0)))
-    {
-      pianochn = editorInfo.epchn;
-      playtestnote(FIRSTNOTE + note, editorInfo.einum, pianochn);
-      pianonote = note;
-    }
-    if ((mousey >= PIANO_Y) && (mousey < PIANO_Y + PIANO_H) && (showpiano)) return;
   }
 
   if (!mouseb) return;
@@ -1988,9 +1842,10 @@ void mousecommands(void)
       int ch = chnview + c;
       int x0 = CHN_X(c) - 1;
       if (ch >= numchannels) break;
-      if ((mousex >= x0) && (mousex < x0 + CHN_W - 1))
+      if ((mousex >= CHN_BOX(c)) && (mousex < CHN_BOX(c) + CHN_W))
       {
         int x = mousex - x0;
+        if (x < 0) x = 0;
         int newpos = mousey - PATT_ROWS_Y + editorInfo.epview;
         int len = pattlen[editorUndoInfo.editorInfo[ch].epnum];
         if (newpos < 0) newpos = 0;
@@ -2051,7 +1906,7 @@ void mousecommands(void)
   }
 
   // Orderlist editpos
-  if ((mousex >= ORD_X) && (mousey >= ORD_ROWS_Y) && (mousey < ORD_ROWS_Y + VISIBLEORDERCHNS))
+  if ((mousex >= ORD_X) && (mousex < ORD_PANEL_X + ORD_PANEL_W) && (mousey >= ORD_ROWS_Y) && (mousey < ORD_ROWS_Y + VISIBLEORDERCHNS))
   {
     int newchn = mousey - ORD_ROWS_Y + ordchnview;
     int newpos = editorInfo.esview + (mousex - ORD_X) / 3;
@@ -2123,7 +1978,7 @@ void mousecommands(void)
   }
 
   // Instrument editpos
-  if ((mousey >= INS_ROWS_Y) && (mousey < INS_ROWS_Y + 5))
+  if ((mousey >= INS_ROWS_Y) && (mousey < INS_ROWS_Y + 5) && (mousex >= INS_PANEL_X) && (mousex < INS_PANEL_X + INS_PANEL_W))
   {
     if ((mousex >= INS_COL1_X) && (mousex < INS_COL1_X + INS_VAL_OFS + 2))
     {
@@ -2142,11 +1997,11 @@ void mousecommands(void)
       return;
     }
   }
-  if ((mousey == INS_Y) && (mousex >= RP_X + 17) && (mousex < RP_X + 34))
+  if ((mousey == INS_Y) && (mousex >= INS_NAME_X) && (mousex < INS_NAME_X + 15))
   {
     editorInfo.editmode = EDIT_INSTRUMENT;
     editorInfo.eipos = 9;
-    if (editorInfo.einum) editstring_click(instr[editorInfo.einum].name, mousex - RP_X - 17);
+    if (editorInfo.einum) editstring_click(instr[editorInfo.einum].name, mousex - INS_NAME_X);
     return;
   }
 
@@ -2186,7 +2041,7 @@ void mousecommands(void)
   }
 
   // Name editpos
-  if ((mousey >= NAMES_ROWS_Y) && (mousey < NAMES_ROWS_Y + 3) && (mousex >= RP_X))
+  if ((mousey >= NAMES_ROWS_Y) && (mousey < NAMES_ROWS_Y + 3) && (mousex >= NAMES_PANEL_X) && (mousex < NAMES_PANEL_X + NAMES_PANEL_W))
   {
     editorInfo.editmode = EDIT_NAMES;
     editorInfo.enpos = mousey - NAMES_ROWS_Y;
@@ -2198,10 +2053,10 @@ void mousecommands(void)
   if (click)
   {
     if ((mousey == PATT_Y) && (mousex < PATT_W)) editorInfo.editmode = EDIT_PATTERN;
-    if ((mousey == ORD_Y) && (mousex >= RP_X)) editorInfo.editmode = EDIT_ORDERLIST;
-    if ((mousey == INS_Y) && (mousex >= RP_X)) editorInfo.editmode = EDIT_INSTRUMENT;
-    if ((mousey == TBL_Y) && (mousex >= RP_X)) editorInfo.editmode = EDIT_TABLES;
-    if ((mousey == NAMES_Y) && (mousex >= RP_X)) editorInfo.editmode = EDIT_NAMES;
+    if ((mousey == ORD_Y) && (mousex >= ORD_PANEL_X) && (mousex < ORD_PANEL_X + ORD_PANEL_W)) editorInfo.editmode = EDIT_ORDERLIST;
+    if ((mousey == INS_Y) && (mousex >= INS_PANEL_X) && (mousex < INS_PANEL_X + INS_PANEL_W)) editorInfo.editmode = EDIT_INSTRUMENT;
+    if ((mousey == TBL_Y) && (mousex >= TBL_PANEL_X) && (mousex < TBL_PANEL_X + TBL_PANEL_W)) editorInfo.editmode = EDIT_TABLES;
+    if ((mousey == NAMES_Y) && (mousex >= NAMES_PANEL_X) && (mousex < NAMES_PANEL_X + NAMES_PANEL_W)) editorInfo.editmode = EDIT_NAMES;
   }
 }
 
@@ -2441,7 +2296,7 @@ void load(void)
         rawkey = 0;
         return;
       }
-      if (fileselector(songfilename, songpath, songfilter, "LOAD SONG  (.sng = GoatTracker 1/2 SIDs, .ggt = GrooveGoat 4/8 SIDs)", 0))
+      if (fileselector(songfilename, songpath, songfilter, "LOAD SONG  (.dgg = DigiGoat, .sng / .ggt = GoatTracker / DigiGoat: SID 1 is imported)", 0))
       {
         stopsong();
         loadsong();
@@ -2449,11 +2304,7 @@ void load(void)
         undoInitAllAreas();
       }
     }
-    else
-    {
-      // SHIFT+F10: Join Songs (replaces the old "merge-load song")
-      joinsongsdialog();
-    }
+
   }
   else
   {
@@ -2503,7 +2354,7 @@ void save(void)
       char title[100];
       if (strlen(loadedsongfilename)) strcpy(songfilename, loadedsongfilename);
       if (numsids > 2)
-        sprintf(title, "SAVE SONG (%d SIDs: C64 GrooveGoat .ggt format)", numsids);
+        sprintf(title, "SAVE SONG (%d SIDs: C64 DigiGoat .ggt format)", numsids);
       else if (numsids == 2)
         strcpy(title, "SAVE SONG (2 SIDs: GoatTracker Stereo compatible .sng)");
       else
@@ -2564,7 +2415,7 @@ void quit(void)
     const char *opts[3] = {"Quit", "Cancel", "Save"};
     int n = 1;
     int r;
-    lines[0] = "Really quit C64 GrooveGoat?";
+    lines[0] = "Really quit C64 DigiGoat?";
     if (songmodified)
     {
       lines[1] = "The song has unsaved changes.";

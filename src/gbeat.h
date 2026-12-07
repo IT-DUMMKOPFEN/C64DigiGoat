@@ -1,7 +1,7 @@
 #ifndef GBEAT_H
 #define GBEAT_H
 
-// C64 GrooveGoat - beat editor: drum patterns from genre templates on the
+// C64 DigiGoat - beat editor: drum patterns from genre templates on the
 // channel of the pattern cursor (one SID voice, one drum sound at a time)
 
 // Drum roles. Letters in the template grids: K S C H O T M L R Y

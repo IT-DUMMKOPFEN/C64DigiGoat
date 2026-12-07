@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - piano keyboard visualisation
+// C64 DigiGoat - piano keyboard visualisation
 //
 // Shows the notes that are playing on all voices over 8 octaves. Used by the
 // editor (full colour canvas above the status bar) and by the MP4 video

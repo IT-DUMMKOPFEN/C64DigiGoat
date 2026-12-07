@@ -1,8 +1,8 @@
 /*
- * GrooveGoat - crash report (Windows)
+ * DigiGoat - crash report (Windows)
  *
  * When the program crashes on Windows, a short report is written to
- * crash.txt in the configuration folder (%APPDATA%\C64 GrooveGoat) and a
+ * crash.txt in the configuration folder (%APPDATA%\C64 DigiGoat) and a
  * message box says where it is. The report has the exception, the program
  * addresses of the call stack (relative to the program, so they can be
  * looked up in the build) and the last steps of the program (start, dialogs).
@@ -79,7 +79,7 @@ static void writereport(EXCEPTION_POINTERS *ep)
   FILE *f = _wfopen(reportpath, L"w");
   int c;
   if (!f) return;
-  fprintf(f, "C64 GrooveGoat %s crashed\n\n", crashversion);
+  fprintf(f, "C64 DigiGoat %s crashed\n\n", crashversion);
   {
     // the version of Windows (RtlGetVersion tells the truth)
     typedef LONG (WINAPI *RTLGETVERSION)(OSVERSIONINFOW *);
@@ -141,10 +141,10 @@ static void showmessage(void)
 {
   wchar_t msg[MAX_PATH + 300];
   _snwprintf(msg, sizeof msg / sizeof msg[0],
-    L"Sorry, C64 GrooveGoat crashed.\n\nA report was written to:\n%ls\n\n"
+    L"Sorry, C64 DigiGoat crashed.\n\nA report was written to:\n%ls\n\n"
     L"Please send this file to the developer, it helps to find the bug.", reportpath);
   msg[sizeof msg / sizeof msg[0] - 1] = 0;
-  MessageBoxW(NULL, msg, L"C64 GrooveGoat", MB_OK | MB_ICONERROR | MB_TOPMOST);
+  MessageBoxW(NULL, msg, L"C64 DigiGoat", MB_OK | MB_ICONERROR | MB_TOPMOST);
 }
 
 static volatile LONG crashed = 0;
@@ -173,7 +173,7 @@ void crash_install(const char *version)
   crashversion = version;
   if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, path)))
   {
-    _snwprintf(reportpath, sizeof reportpath / sizeof reportpath[0], L"%ls\\C64 GrooveGoat", path);
+    _snwprintf(reportpath, sizeof reportpath / sizeof reportpath[0], L"%ls\\C64 DigiGoat", path);
     CreateDirectoryW(reportpath, NULL);
     wcscat(reportpath, L"\\crash.txt");
   }

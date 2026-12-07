@@ -1,4 +1,4 @@
-// C64 GrooveGoat - MIDI import
+// C64 DigiGoat - MIDI import
 #ifndef GSGMIDI_H
 #define GSGMIDI_H
 

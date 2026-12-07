@@ -1,5 +1,5 @@
 //
-// C64 GrooveGoat - scripted UI test driver
+// C64 DigiGoat - scripted UI test driver
 //
 // GG_SCRIPT contains space separated tokens that are turned into SDL input
 // events, one token every few frames, while the normal program runs:

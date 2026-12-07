@@ -1,5 +1,5 @@
 ;-------------------------------------------------------------------------------
-; C64 GrooveGoat runnable PRG frontend
+; C64 DigiGoat runnable PRG frontend
 ;
 ; BASIC line "10 SYS2061", shows the info screen (RLE packed screen + colors),
 ; plays the music from a CIA timer interrupt, counts the play time and lets

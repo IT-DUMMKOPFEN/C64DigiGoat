@@ -1,8 +1,8 @@
 #ifndef GOATTRK2_H
 #define GOATTRK2_H
 
-#define PROGRAMNAME "C64 GrooveGoat"
-#define PROGRAMVERSION "1.4"
+#define PROGRAMNAME "C64 DigiGoat"
+#define PROGRAMVERSION "1.0"
 #define PROGRAMAUTHOR "IT-Dummkopfen"
 #define PATCHNAME "based on GoatTracker v2.76 (Silver Fork)"
 
@@ -49,9 +49,9 @@
 #define KEY_DMC 1
 #define KEY_JANKO 2
 
-#define VISIBLEPATTROWS (showpiano ? 37 : 41)
+#define VISIBLEPATTROWS 21
 #define VISIBLEORDERLIST 13
-#define VISIBLETABLEROWS (showpiano ? 16 : 20)
+#define VISIBLETABLEROWS 9
 #define VISIBLEFILES 30
 
 #define PGUPDNREPEAT 8
