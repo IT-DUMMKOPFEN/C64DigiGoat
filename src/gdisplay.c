@@ -289,6 +289,8 @@ static int chnlevel(int c)
       if (fabsf(buf[i]) > peak) peak = fabsf(buf[i]);
     return digi_active() ? (int)(peak * 255) : 0;
   }
+  // 8580 boost: voice 3 only holds the digi level while a sample plays
+  if ((c == 2) && (digi_boost()) && (digi_active())) return 0;
   env = sid_getenv(0, c % 3);
   if (!(sidreg[0][4 + 7 * (c % 3)] & 0xf0)) env = env / 2;
   return env;

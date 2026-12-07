@@ -1,4 +1,4 @@
-C64 GrooveGoat 1.0
+C64 DigiGoat 1.0
 ===================
 
 A multi-SID music editor for the Commodore 64 by IT-Dummkopfen,
@@ -20,7 +20,7 @@ based on GoatTracker 2 by Lasse Oorni (Cadaver) and its "Silver Fork".
   on all voices as chords (jam mode); MIDI button in the status bar
 - Pattern tool buttons (transpose, mark, cut/copy/paste) and tooltips
 - Loads and saves GoatTracker 2 (.sng), GoatTracker Stereo (.sng) and the
-  C64 GrooveGoat format (.ggt, for 4 and 8 SIDs); instruments (.ins)
+  C64 DigiGoat format (.ggt, for 4 and 8 SIDs); instruments (.ins)
 - Project folder asked at the start; backup copies: NAME.bak on every save,
   automatic backup every 3 minutes (one file in the project folder, interval
   and on / off in the start dialog), restore after a crash
@@ -37,46 +37,46 @@ Starting
 --------
 
 Windows 11 (x64)
-  Unpack the ZIP file and start GrooveGoat.exe. Keep the "instruments" and
-  "examples" folders next to GrooveGoat.exe.
+  Unpack the ZIP file and start DigiGoat.exe. Keep the "instruments" and
+  "examples" folders next to DigiGoat.exe.
   If Windows SmartScreen warns about an unknown publisher, click
   "More info" and "Run anyway".
 
 macOS - two packages:
   ...-macOS-AppleSilicon.zip  Macs with M chips, macOS 11 or newer
   ...-macOS-Intel.zip         Macs with Intel processor, macOS 10.13 or newer
-  Unpack the ZIP file and move "C64 GrooveGoat.app" to the Applications
+  Unpack the ZIP file and move "C64 DigiGoat.app" to the Applications
   folder. The app is not notarized by Apple, so the first start is blocked:
   - macOS 15 and newer: open the app once, then go to System Settings ->
     Privacy & Security, scroll down and click "Open Anyway".
   - macOS 10.13-14: right-click (or CTRL-click) the app, choose "Open" and
     confirm with "Open".
   Alternatively run this command in the Terminal once:
-    xattr -cr "/Applications/C64 GrooveGoat.app"
+    xattr -cr "/Applications/C64 DigiGoat.app"
   The instrument library and the example songs are inside the app; the
   file selector has the buttons "Library" and "Examples" to open them.
 
 Linux (x86-64, AppImage)
   Make the AppImage executable and start it:
-    chmod +x C64_GrooveGoat-1.0-x86_64.AppImage
-    ./C64_GrooveGoat-1.0-x86_64.AppImage
+    chmod +x C64_DigiGoat-1.0-x86_64.AppImage
+    ./C64_DigiGoat-1.0-x86_64.AppImage
   (or in the file manager: Properties -> Permissions -> "Allow executing").
   Nothing else has to be installed. Needs glibc 2.35 or newer (Ubuntu 22.04,
   Debian 12, Fedora 36 or newer) and an X11 or Wayland desktop (via XWayland).
   If the AppImage does not start because FUSE is missing, run it with
-    ./C64_GrooveGoat-1.0-x86_64.AppImage --appimage-extract-and-run
+    ./C64_DigiGoat-1.0-x86_64.AppImage --appimage-extract-and-run
   The instrument library and the example songs are inside the AppImage; the
   file selector has the buttons "Library" and "Examples" to open them.
 
 Linux (x86-64, tar.gz - without AppImage)
   Unpack the archive and start the program in the unpacked folder:
-    tar xzf C64-GrooveGoat-1.0-Linux-x86_64.tar.gz
-    cd C64-GrooveGoat-1.0-Linux-x86_64
-    ./groovegoat
+    tar xzf C64-DigiGoat-1.0-Linux-x86_64.tar.gz
+    cd C64-DigiGoat-1.0-Linux-x86_64
+    ./digigoat
   Keep the "instruments" and "examples" folders next to the program.
   Optional: ./install.sh installs it for the current user (no root rights)
-  to ~/.local/share/groovegoat, adds "C64 GrooveGoat" to the application
-  menu and the command ~/.local/bin/groovegoat. ./uninstall.sh removes it
+  to ~/.local/share/digigoat, adds "C64 DigiGoat" to the application
+  menu and the command ~/.local/bin/digigoat. ./uninstall.sh removes it
   again. Same requirements as the AppImage (glibc 2.35 or newer, X11 or
   Wayland); SDL 2 is built into the program, FUSE is not needed.
 
@@ -105,7 +105,7 @@ Click "Help" for the keyboard reference and "Manual" for the full manual.
 Files in this package
 ---------------------
 
-  instruments/   instrument library (C64 GrooveGoat instruments),
+  instruments/   instrument library (C64 DigiGoat instruments),
                  6581/ for the old and 8580/ for the new SID chip
   examples/      example songs: "Solar Voyage" by IT-Dummkopfen (2 SIDs, also as
                  .sid and runnable .prg) and the GoatTracker 2 example songs
@@ -118,8 +118,8 @@ Files in this package
 License
 -------
 
-C64 GrooveGoat is free software under the GNU General Public License v2 or
+C64 DigiGoat is free software under the GNU General Public License v2 or
 later. The C64 playroutines and the PRG player do not fall under the GPL:
 the music you create and export (SID, PRG, WAV, MP3, MP4) is yours to use for
 any purpose. The source code is available at
-https://github.com/IT-DUMMKOPFEN/C64GrooveGoat
+https://github.com/IT-DUMMKOPFEN/C64DigiGoat

@@ -94,6 +94,7 @@ void digi_fadeout(int s);
 int digi_makeinstrument(int ins, int s);
 int digi_isinstrument(int ins);
 int digi_instrsample(int ins);
+int digi_sampleused(int s);
 
 // dialogs and actions (gdigidlg.c)
 void sample_play(int s, int note);

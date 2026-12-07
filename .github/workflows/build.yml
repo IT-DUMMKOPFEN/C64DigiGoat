@@ -1,0 +1,139 @@
+name: Build C64 DigiGoat
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  SDL_VERSION: 2.30.10
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SDL2
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev python3-pil python3-numpy
+      - name: Build
+        run: make TARGET=linux SDLINC=/usr/include/SDL2 -j4
+      - name: Test (export and render the demo song)
+        run: |
+          build/linux/digigoat examples/digi_funk_machine.dgg --export=/tmp/demo.sid
+          build/linux/digigoat examples/digi_funk_machine.dgg --export=/tmp/demo.prg --format=prg
+          build/linux/digigoat examples/digi_funk_machine.dgg --render=/tmp/demo.wav
+      - name: Package
+        run: |
+          P=C64DigiGoat-linux-x86_64
+          mkdir -p $P/lib
+          cp build/linux/digigoat $P/
+          cp /usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0 $P/lib/
+          cp -r README.md LICENSE docs examples samples $P/
+          tar czf $P.tar.gz $P
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C64DigiGoat-linux-x86_64
+          path: C64DigiGoat-linux-x86_64.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            make
+            zip
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-python
+            mingw-w64-x86_64-python-pillow
+            mingw-w64-x86_64-python-numpy
+      - name: Build
+        run: make TARGET=msys2 -j4
+      - name: Package
+        run: |
+          P=C64DigiGoat-windows-x64
+          mkdir -p $P
+          cp build/msys2/DigiGoat.exe $P/
+          cp -r README.md LICENSE docs examples samples $P/
+          zip -r $P.zip $P
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C64DigiGoat-windows-x64
+          path: C64DigiGoat-windows-x64.zip
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: SDL2 framework
+        run: |
+          curl -L -o SDL2.dmg https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL2-${SDL_VERSION}.dmg
+          hdiutil attach SDL2.dmg -mountpoint /Volumes/SDL2
+          mkdir -p sdlfw
+          cp -R /Volumes/SDL2/SDL2.framework sdlfw/
+          hdiutil detach /Volumes/SDL2
+          pip3 install --break-system-packages pillow numpy || pip3 install pillow numpy
+      - name: Build (Apple Silicon and Intel)
+        run: |
+          make TARGET=macnative ARCH=arm64 BUILDDIR=build/macarm SDLFW=$PWD/sdlfw -j4
+          make TARGET=macnative ARCH=x86_64 BUILDDIR=build/macintel SDLFW=$PWD/sdlfw -j4
+          lipo -create build/macarm/digigoat build/macintel/digigoat -output digigoat-universal
+      - name: App bundle
+        run: |
+          A="C64 DigiGoat.app"
+          mkdir -p "$A/Contents/MacOS" "$A/Contents/Frameworks" "$A/Contents/Resources"
+          cp digigoat-universal "$A/Contents/MacOS/digigoat"
+          cp -R sdlfw/SDL2.framework "$A/Contents/Frameworks/"
+          cp res/digigoat.icns "$A/Contents/Resources/"
+          cat > "$A/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>C64 DigiGoat</string>
+            <key>CFBundleDisplayName</key><string>C64 DigiGoat</string>
+            <key>CFBundleIdentifier</key><string>de.it-dummkopfen.digigoat</string>
+            <key>CFBundleVersion</key><string>1.0</string>
+            <key>CFBundleShortVersionString</key><string>1.0</string>
+            <key>CFBundleExecutable</key><string>digigoat</string>
+            <key>CFBundleIconFile</key><string>digigoat.icns</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>10.13</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          EOF
+          sed -i '' 's/^          //' "$A/Contents/Info.plist"
+          codesign --force --deep -s - "$A"
+          P=C64DigiGoat-macos-universal
+          mkdir -p $P
+          cp -R "$A" $P/
+          cp -r README.md LICENSE docs examples samples $P/
+          ditto -c -k --keepParent $P $P.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C64DigiGoat-macos-universal
+          path: C64DigiGoat-macos-universal.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

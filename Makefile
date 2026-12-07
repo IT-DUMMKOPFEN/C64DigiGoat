@@ -5,6 +5,8 @@
 #   make TARGET=win       Windows x64 cross build (llvm-mingw + SDL2 mingw devel)
 #   make TARGET=mac       macOS Apple Silicon cross build (clang + lld + SDK + SDL2.framework)
 #   make TARGET=macintel  macOS Intel (x86_64) cross build, macOS 10.13 or newer
+#   make TARGET=macnative ARCH=arm64|x86_64  native macOS build (SDL2.framework in SDLFW)
+#   make TARGET=msys2     native Windows build in MSYS2 MINGW64 (SDL2 static)
 #
 # Paths to the toolchains can be overridden on the command line.
 
@@ -90,6 +92,35 @@ LDFLAGS = $(MACTARGET) -fuse-ld=lld -F$(SDLFW) -Wl,-rpath,@executable_path/../Fr
        -Wl,-platform_version,macos,$(MACMIN),14.0 -Wl,-dead_strip
 LIBS = -framework SDL2 -lSystem
 EXE = $(BUILDDIR)/digigoat
+endif
+
+# Native macOS build (GitHub Actions): ARCH=arm64 or x86_64, SDL2.framework in SDLFW
+ifeq ($(TARGET),macnative)
+CC = clang
+CXX = clang++
+ARCH ?= arm64
+ifeq ($(ARCH),x86_64)
+MACMIN ?= 10.13
+else
+MACMIN ?= 11.0
+endif
+SDLFW ?= $(TOOLS)/sdlmac
+COMMONFLAGS += -arch $(ARCH) -mmacosx-version-min=$(MACMIN) -F$(SDLFW) -I$(SDLFW)/SDL2.framework/Headers -D__MACOSX__
+LDFLAGS = -arch $(ARCH) -mmacosx-version-min=$(MACMIN) -F$(SDLFW) -Wl,-rpath,@executable_path/../Frameworks -Wl,-dead_strip
+LIBS = -framework SDL2
+EXE = $(BUILDDIR)/digigoat
+endif
+
+# Native Windows build with MSYS2 / MinGW-w64 (GitHub Actions), SDL2 linked statically
+ifeq ($(TARGET),msys2)
+CC = gcc
+CXX = g++
+WINDRES = windres
+COMMONFLAGS += $(shell sdl2-config --cflags) -D__WIN32__
+LDFLAGS = -mwindows -static
+LIBS = $(shell sdl2-config --static-libs) -lm
+EXE = $(BUILDDIR)/DigiGoat.exe
+WINRES = $(BUILDDIR)/digigoat_res.o
 endif
 
 # Audio/video codecs: LAME (MP3, LGPL), faac (AAC, LGPL)

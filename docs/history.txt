@@ -42,7 +42,7 @@ Musicians and programmers soon learned to go beyond the limits of the chip:
   "C64 arpeggio" became the signature sound of the platform.
 - Wave and pulse programs: changing the waveform and the pulse width from frame to frame
   (for example noise for one frame, then pulse with falling notes) creates drums and complex
-  instrument sounds - the principle of the wavetables in GoatTracker and C64 GrooveGoat.
+  instrument sounds - the principle of the wavetables in GoatTracker and C64 DigiGoat.
 - Digitized samples: writing the 4-bit master volume register produces small steps of the output
   level, because of a DC offset in the 6581. Writing it thousands of times per second plays 4-bit
   samples - speech, drums and short digitized sounds.
@@ -93,7 +93,7 @@ sound clearly different.
   silent. Players and demos use special software techniques or a small hardware modification to
   make them audible again.
 
-C64 GrooveGoat lets you choose the emulated chip (6581 or 8580) in the settings bar; the
+C64 DigiGoat lets you choose the emulated chip (6581 or 8580) in the settings bar; the
 instrument library has its own set for each chip, and the random instrument generator adapts its
 filter settings to the chip.
 
@@ -155,7 +155,7 @@ editor. Later, music editors made SID music accessible to everybody:
   standard editors of the demoscene for many years.
 - GoatTracker by Lasse Öörni (Cadaver) - a cross-platform tracker for PC, Mac and Linux that
   exports music for the real C64. Its version 2 and the "Silver Fork" by Joel Ricci are the basis
-  of C64 GrooveGoat.
+  of C64 DigiGoat.
 - SID-Wizard (Hermit) - a modern tracker that runs on the C64 itself.
 
 The principles are the same as in the 1980s: patterns with notes, instruments made of ADSR values
@@ -167,11 +167,11 @@ with an accurate emulation such as reSID.
 The sound of the SID lives on in modern electronic music:
 
 - High Voltage SID Collection (HVSC): an archive of more than 50,000 SID music files, playable
-  with emulators and SID players on any computer. C64 GrooveGoat exports in the PSID format of
+  with emulators and SID players on any computer. C64 DigiGoat exports in the PSID format of
   the HVSC.
 - Hardware synthesizers with real SID chips, such as the Elektron SidStation and the TherapSID by
   Twisted Electrons.
 - Modern replacements and emulations for C64 computers whose SID has failed: SwinSID, ARMSID,
   FPGASID, SIDKick pico, BackSID and others.
 - The demoscene still releases new SID compositions every year and keeps discovering new sounds
-  and tricks - often with several SID chips, as C64 GrooveGoat supports with up to 8 SIDs.
+  and tricks - often with several SID chips, as C64 DigiGoat supports with up to 8 SIDs.

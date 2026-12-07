@@ -75,7 +75,7 @@ python3 tools/fixlibrary.py $DIST/common/instruments
 # Documents
 cp docs/manual.txt $DIST/common/Manual.txt
 cp docs/credits.txt $DIST/common/CREDITS.txt
-cp copying $DIST/common/COPYING.txt
+cp LICENSE $DIST/common/COPYING.txt
 cp docs/README-package.txt $DIST/common/README.txt
 mkdir -p $DIST/common/licenses
 cp src/codecs/lame/COPYING $DIST/common/licenses/LAME-COPYING.txt

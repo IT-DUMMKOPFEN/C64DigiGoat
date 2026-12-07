@@ -242,6 +242,15 @@ int digi_isinstrument(int ins)
   return digiinstr[ins] ? 1 : 0;
 }
 
+// is sample s played by a digi instrument (only those are exported)?
+int digi_sampleused(int s)
+{
+  int i;
+  for (i = 1; i < MAX_INSTR; i++)
+    if ((digiinstr[i]) && (instr[i].ad == s)) return 1;
+  return 0;
+}
+
 int digi_instrsample(int ins)
 {
   if (!digi_isinstrument(ins)) return 0;
@@ -562,7 +571,7 @@ void digi_frame(void)
   if ((ctrl & 0x08) && (!(dg.prevctrl & 0x08)))
   {
     int s = r[5];
-    if ((s > 0) && (s < MAX_DIGI) && (digisample[s].length) && (!chn[DIGI_CHN].mute))
+    if ((s > 0) && (s < MAX_DIGI) && (digisample[s].length) && (digi_sampleused(s)) && (!chn[DIGI_CHN].mute))
     {
       dg.pendsample = s;
       dg.pendperiod = digi_period(s, freq, editorInfo.ntsc);
