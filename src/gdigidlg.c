@@ -7,6 +7,9 @@
 
 extern int win_quitted;
 
+// selection in the waveform of the sample editor (-1: none) and one undo step
+static int selslot = 0, sela = -1, selb = -1, seldrag = 0;
+
 void sample_play(int s, int note)
 {
   snd_lock();
@@ -148,6 +151,8 @@ void sample_loadwav(void)
 
 static void samplewaveform(int id, int x, int y, int cw, int ch, int s, int markloop)
 {
+  int sa = ((markloop) && (s == selslot) && (sela >= 0)) ? (sela < selb ? sela : selb) : -1;
+  int sb = ((markloop) && (s == selslot) && (sela >= 0)) ? (sela < selb ? selb : sela) : -1;
   unsigned *wb = fxcanvas_begin(id, cw, ch);
   DIGISAMPLE *ds = &digisample[s];
   unsigned bg = theme_color(theme, 0);
@@ -156,6 +161,7 @@ static void samplewaveform(int id, int x, int y, int cw, int ch, int s, int mark
   unsigned grid = theme_color(theme, C_LINE);
   unsigned lp = theme_color(theme, C_RB3);
   unsigned pos = theme_color(theme, C_RB1);
+  unsigned selbg = theme_color(theme, C_SELECT);
   int w = cw * 16, h = ch * 32, px, py;
   int playpos = (digi_playingsample() == s) ? digi_position() : -1;
   unsigned char *nib = NULL;
@@ -173,6 +179,8 @@ static void samplewaveform(int id, int x, int y, int cw, int ch, int s, int mark
       int lo = 127, hi = -128, i, nlo = 15, nhi = 0;
       int inloop = ds->loop && (a >= ds->loopstart);
       if (b <= a) b = a + 1;
+      if ((sa >= 0) && (b > sa) && (a < sb))
+        for (py = 0; py < h; py++) if (py != h / 2) wb[py * w + px] = selbg;
       for (i = a; (i < b) && (i < ds->length); i++)
       {
         int v = ds->data[i] * ds->volume / 100;
@@ -336,8 +344,38 @@ enum
 {
   SE_NONE = 0, SE_NAME, SE_RATEM5, SE_RATEM1, SE_RATEP1, SE_RATEP5, SE_NOTEM, SE_NOTEP, SE_VOLM, SE_VOLP,
   SE_LOOP, SE_LSM, SE_LSMS, SE_LSP, SE_LSPS, SE_PLAY, SE_STOP, SE_LOAD, SE_SAVE, SE_LIB, SE_NORM,
-  SE_REV, SE_FADE, SE_TRIM, SE_RESAMPLE, SE_CLEAR, SE_MAKEINS, SE_CLOSE, SE_WAVE
+  SE_REV, SE_FADE, SE_TRIM, SE_RESAMPLE, SE_CLEAR, SE_MAKEINS, SE_CLOSE, SE_WAVE,
+  SE_CROP, SE_CUT, SE_SELALL, SE_LOOPSEL, SE_UNDO, SE_LENMS, SE_LEN50, SE_LEN80, SE_LEN120, SE_LEN200, SE_LEN300
 };
+
+static DIGISAMPLE undosmp;
+static int undoslot = 0;
+
+static void undo_save(int s)
+{
+  free(undosmp.data);
+  undosmp = digisample[s];
+  undosmp.data = NULL;
+  undoslot = 0;
+  if (!digisample[s].length) return;
+  undosmp.data = (signed char *)malloc(digisample[s].length);
+  if (!undosmp.data) return;
+  memcpy(undosmp.data, digisample[s].data, digisample[s].length);
+  undoslot = s;
+}
+
+static int undo_restore(void)
+{
+  int s = undoslot;
+  DIGISAMPLE cur;
+  if ((!s) || (!undosmp.data)) return 0;
+  // swap: a second undo restores the edit again
+  cur = digisample[s];
+  digisample[s] = undosmp;
+  undosmp = cur;
+  digi_dirty(s);
+  return s;
+}
 
 static void sebutton(int x, int y, const char *label, int id)
 {
@@ -413,10 +451,11 @@ void sampleeditor(void)
     printtext(x + 2, y + 23, MKCOL(7, C_PANEL), "Z S X D C ... M  play notes");
     printtext(x + 2, y + 24, MKCOL(7, C_PANEL), "SPACE play   UP/DOWN slot");
     printtext(x + 2, y + 25, MKCOL(7, C_PANEL), "ESC close");
-    printtext(x + 2, y + 27, MKCOL(7, C_PANEL), "Click the waveform to set");
-    printtext(x + 2, y + 28, MKCOL(7, C_PANEL), "the loop start (loop on).");
-    printtext(x + 2, y + 30, MKCOL(7, C_PANEL), "Light: original 8 bit,");
-    printtext(x + 2, y + 31, MKCOL(7, C_PANEL), "outline: 4 bit on the C64.");
+    printtext(x + 2, y + 27, MKCOL(7, C_PANEL), "Drag over the waveform to");
+    printtext(x + 2, y + 28, MKCOL(7, C_PANEL), "mark a part: Crop / Cut.");
+    printtext(x + 2, y + 29, MKCOL(7, C_PANEL), "CTRL+Z undo");
+    printtext(x + 2, y + 31, MKCOL(7, C_PANEL), "Light: original 8 bit,");
+    printtext(x + 2, y + 32, MKCOL(7, C_PANEL), "outline: 4 bit on the C64.");
 
     // waveform
     printtext(wavex, y + 2, MKCOL(15, C_PANEL), ds->length ? ds->name : "(empty slot)");
@@ -471,6 +510,15 @@ void sampleeditor(void)
       else sprintf(buf, "No digi instrument plays this sample yet: \"Make Digi Ins\"");
       printtext(wavex, ry, MKCOL(c ? 8 : 4, C_PANEL), buf);
     }
+    ry++;
+    if ((ds->length) && (selslot == digicursample) && (sela >= 0) && (sela != selb))
+    {
+      int a = sela < selb ? sela : selb, b = sela < selb ? selb : sela;
+      sprintf(buf, "Marked: %d - %d ms (%d samples)          ", (int)(a * 1000LL / ds->rate), (int)(b * 1000LL / ds->rate), b - a);
+      printtext(wavex, ry, MKCOL(15, C_PANEL), buf);
+    }
+    else
+      printtext(wavex, ry, MKCOL(3, C_PANEL), "Nothing marked - drag over the waveform                    ");
     ry += 2;
     {
       int bx = wavex;
@@ -488,6 +536,23 @@ void sampleeditor(void)
       sebutton(bx, ry, " Trim end ", SE_TRIM); bx += 11;
       sebutton(bx, ry, " Resample ", SE_RESAMPLE); bx += 11;
       sebutton(bx, ry, " Clear ", SE_CLEAR); bx += 8;
+      ry += 2;
+      bx = wavex;
+      sebutton(bx, ry, " Crop ", SE_CROP); bx += 7;
+      sebutton(bx, ry, " Cut ", SE_CUT); bx += 6;
+      sebutton(bx, ry, " Mark all ", SE_SELALL); bx += 11;
+      sebutton(bx, ry, " Loop marked ", SE_LOOPSEL); bx += 14;
+      sebutton(bx, ry, " Undo ", SE_UNDO); bx += 7;
+      ry += 2;
+      bx = wavex;
+      printtext(bx, ry, MKCOL(7, C_PANEL), "Shorten to"); bx += 11;
+      sebutton(bx, ry, " 50 ms ", SE_LEN50); bx += 8;
+      sebutton(bx, ry, " 80 ms ", SE_LEN80); bx += 8;
+      sebutton(bx, ry, " 120 ms ", SE_LEN120); bx += 9;
+      sebutton(bx, ry, " 200 ms ", SE_LEN200); bx += 9;
+      sebutton(bx, ry, " 300 ms ", SE_LEN300); bx += 9;
+      sebutton(bx, ry, " ... ms ", SE_LENMS); bx += 9;
+      printtext(wavex, ry + 2, MKCOL(7, C_PANEL), "Short samples (like Bad Cat) keep the timing exact and free SID voice 3 sooner (8580 boost).");
       sebutton(x + w - 11, y + h - 2, " Close ", SE_CLOSE);
     }
     fliptoscreen();
@@ -496,16 +561,41 @@ void sampleeditor(void)
 
     if (clicked) act = sehit();
     if ((clicked) && (slothit)) digicursample = slothit;
-    if ((clicked) && (mousey >= wavey) && (mousey < wavey + wavech) && (mousex >= wavex) && (mousex < wavex + wavecw) && (ds->length) && (ds->loop))
+    if ((selslot != digicursample) || (sela > ds->length) || (selb > ds->length))
+    {
+      selslot = digicursample;
+      sela = selb = -1;
+      seldrag = 0;
+    }
+    if (ds->length)
     {
       int pos = (int)((long long)(mousepx - wavex * 16) * ds->length / (wavecw * 16));
       if (pos < 0) pos = 0;
-      if (pos >= ds->length - 2) pos = ds->length - 2;
-      snd_lock();
-      ds->loopstart = pos & ~1;
-      digi_dirty(digicursample);
-      snd_unlock();
-      songmodified = 1;
+      if (pos > ds->length) pos = ds->length;
+      if ((clicked) && (mousey >= wavey) && (mousey < wavey + wavech) && (mousex >= wavex) && (mousex < wavex + wavecw))
+      {
+        seldrag = 1;
+        sela = selb = pos;
+      }
+      else if ((seldrag) && (mouseb & MOUSEB_LEFT))
+        selb = pos;
+      else if (seldrag)
+      {
+        seldrag = 0;
+        if (abs(selb - sela) < ds->length / (wavecw * 2) + 1)
+        {
+          // a plain click: no selection; with the loop on it sets the loop start
+          if ((ds->loop) && (sela < ds->length - 2))
+          {
+            snd_lock();
+            ds->loopstart = sela & ~1;
+            digi_dirty(digicursample);
+            snd_unlock();
+            songmodified = 1;
+          }
+          sela = selb = -1;
+        }
+      }
     }
     if (mousewheel)
     {
@@ -516,6 +606,7 @@ void sampleeditor(void)
     switch (rawkey)
     {
       case KEY_ESC: act = SE_CLOSE; break;
+      case KEY_Z: if ((ctrlpressed) || (metapressed)) act = SE_UNDO; break;
       case KEY_SPACE: act = SE_PLAY; break;
       case KEY_UP: if (digicursample > 1) digicursample--; break;
       case KEY_DOWN: if (digicursample < MAX_DIGI - 1) digicursample++; break;
@@ -532,6 +623,42 @@ void sampleeditor(void)
     {
       int changed = 1;
       snd_lock();
+      // destructive edits can be undone
+      if ((ds->length) && ((act == SE_NORM) || (act == SE_REV) || (act == SE_FADE) || (act == SE_TRIM) ||
+          (act == SE_CROP) || (act == SE_CUT) || ((act >= SE_LEN50) && (act <= SE_LEN300))))
+        undo_save(digicursample);
+      {
+        int a = sela < selb ? sela : selb, b = sela < selb ? selb : sela;
+        int marked = (selslot == digicursample) && (sela >= 0) && (b - a >= 2);
+        switch (act)
+        {
+          case SE_CROP:
+          if (marked) { digi_crop(digicursample, a, b); sela = selb = -1; }
+          else setstatusmessage("Mark a part of the waveform first (drag with the mouse)");
+          break;
+          case SE_CUT:
+          if (marked) { digi_cutrange(digicursample, a, b); sela = selb = -1; }
+          else setstatusmessage("Mark a part of the waveform first (drag with the mouse)");
+          break;
+          case SE_SELALL: selslot = digicursample; sela = 0; selb = ds->length; break;
+          case SE_LOOPSEL:
+          if (marked)
+          {
+            undo_save(digicursample);
+            if (b < ds->length) digi_setlength(digicursample, b);
+            ds->loop = 1;
+            ds->loopstart = a & ~1;
+            sela = selb = -1;
+          }
+          else setstatusmessage("Mark the part that should loop first");
+          break;
+          case SE_LEN50: digi_setlength(digicursample, ds->rate * 50 / 1000); break;
+          case SE_LEN80: digi_setlength(digicursample, ds->rate * 80 / 1000); break;
+          case SE_LEN120: digi_setlength(digicursample, ds->rate * 120 / 1000); break;
+          case SE_LEN200: digi_setlength(digicursample, ds->rate * 200 / 1000); break;
+          case SE_LEN300: digi_setlength(digicursample, ds->rate * 300 / 1000); break;
+        }
+      }
       switch (act)
       {
         case SE_RATEM5: ds->rate -= 500; break;
@@ -551,6 +678,15 @@ void sampleeditor(void)
         case SE_REV: digi_reverse(digicursample); break;
         case SE_FADE: digi_fadeout(digicursample); break;
         case SE_TRIM: digi_trim(digicursample); break;
+        case SE_CROP: case SE_CUT: case SE_LOOPSEL:
+        case SE_LEN50: case SE_LEN80: case SE_LEN120: case SE_LEN200: case SE_LEN300: break;
+        case SE_UNDO:
+        {
+          int u = undo_restore();
+          if (u) { digicursample = u; ds = &digisample[u]; sela = selb = -1; setstatusmessage("Sample edit undone"); }
+          else { changed = 0; setstatusmessage("Nothing to undo"); }
+        }
+        break;
         default: changed = 0; break;
       }
       if (ds->rate < 1000) ds->rate = 1000;
@@ -572,6 +708,25 @@ void sampleeditor(void)
         case SE_LOAD: sample_loadwav(); break;
         case SE_LIB: samplelibrary(); break;
         case SE_MAKEINS: sample_makeinstrument(); break;
+        case SE_LENMS:
+        if (ds->length)
+        {
+          char val[16];
+          snprintf(val, sizeof val, "%d", (int)(ds->length * 1000LL / ds->rate));
+          if (dlg_edittext("SHORTEN SAMPLE", "Length in ms (at the base note)", val, 6, 1))
+          {
+            int ms = atoi(val);
+            if (ms > 0)
+            {
+              undo_save(digicursample);
+              snd_lock();
+              digi_setlength(digicursample, (int)((long long)ds->rate * ms / 1000));
+              snd_unlock();
+              songmodified = 1;
+            }
+          }
+        }
+        break;
         case SE_NAME:
         if (ds->length)
         {

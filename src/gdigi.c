@@ -13,6 +13,7 @@
 DIGISAMPLE digisample[MAX_DIGI];
 unsigned char digiinstr[MAX_INSTR];
 int digimode = DIGIMODE_AUTO;
+int digidepth = DIGIDEPTH_CLEAN;
 short *digiscope = NULL;
 
 // 4 bit cache of every sample
@@ -48,7 +49,15 @@ void digi_clearall(void)
   for (s = 1; s < MAX_DIGI; s++) digi_clearsample(s);
   memset(digiinstr, 0, sizeof digiinstr);
   digimode = DIGIMODE_AUTO;
+  digidepth = DIGIDEPTH_CLEAN;
   digi_reset();
+}
+
+void digi_setdepth(int depth)
+{
+  int s;
+  digidepth = depth ? DIGIDEPTH_FULL : DIGIDEPTH_CLEAN;
+  for (s = 1; s < MAX_DIGI; s++) digi_dirty(s);
 }
 
 int digi_setsample(int s, const char *name, const signed char *data, int len, int rate)
@@ -105,8 +114,16 @@ int digi_nibbles(int s, unsigned char *out)
   for (c = 0; c < n; c++)
   {
     int v = (c < d->length) ? d->data[c] : 0;
-    int q = (int)floor(v * d->volume / 100.0 / 16.0 + 8.5);
-    if (q < 0) q = 0;
+    int q, lo = 0;
+    if (digidepth == DIGIDEPTH_FULL)
+      q = (int)floor(v * d->volume / 100.0 / 16.0 + 8.5);
+    else
+    {
+      // clean: 8-15 around 12, half the swing of the volume register
+      q = (int)floor(v * d->volume / 100.0 / 32.0 + 12.0);
+      lo = 8;
+    }
+    if (q < lo) q = lo;
     if (q > 15) q = 15;
     out[c] = q;
   }
@@ -450,7 +467,7 @@ void digi_write(FILE *f)
   int s;
   fwrite("DIGI", 4, 1, f);
   fputc(1, f);
-  fputc(digimode, f);
+  fputc(digimode | (digidepth == DIGIDEPTH_FULL ? 0x10 : 0), f);
   fputc(digi_count(), f);
   for (s = 1; s < MAX_DIGI; s++)
   {
@@ -476,7 +493,8 @@ int digi_read(const unsigned char *buf, int len)
   if ((len < 7) || (memcmp(buf, "DIGI", 4))) return 0;
   pos = 4;
   if (buf[pos++] != 1) return 0;
-  digimode = buf[pos++];
+  digimode = buf[pos] & 0x0f;
+  digidepth = (buf[pos++] & 0x10) ? DIGIDEPTH_FULL : DIGIDEPTH_CLEAN;
   if (digimode > DIGIMODE_BOOST) digimode = DIGIMODE_AUTO;
   n = buf[pos++];
   for (i = 0; i < n; i++)
@@ -923,6 +941,60 @@ void digi_trim(int s)
   }
 }
 
+// keep only the samples a..b-1 (crop to a selection)
+void digi_crop(int s, int a, int b)
+{
+  DIGISAMPLE *d;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return;
+  d = &digisample[s];
+  if (a < 0) a = 0;
+  if (b > d->length) b = d->length;
+  if (b - a < 2) return;
+  memmove(d->data, d->data + a, b - a);
+  d->length = b - a;
+  d->loopstart -= a;
+  if ((d->loopstart < 0) || (d->loopstart >= d->length - 1)) { d->loopstart = 0; d->loop = 0; }
+  d->loopstart &= ~1;
+  digi_dirty(s);
+}
+
+// remove the samples a..b-1
+void digi_cutrange(int s, int a, int b)
+{
+  DIGISAMPLE *d;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return;
+  d = &digisample[s];
+  if (a < 0) a = 0;
+  if (b > d->length) b = d->length;
+  if ((b <= a) || (d->length - (b - a) < 2)) return;
+  memmove(d->data + a, d->data + b, d->length - b);
+  d->length -= b - a;
+  if (d->loopstart >= b) d->loopstart -= b - a;
+  else if (d->loopstart >= a) d->loopstart = a;
+  if (d->loopstart >= d->length - 1) { d->loopstart = 0; d->loop = 0; }
+  d->loopstart &= ~1;
+  digi_dirty(s);
+}
+
+// shorten to n samples; the last part fades out so that it ends without a click
+void digi_setlength(int s, int n)
+{
+  DIGISAMPLE *d;
+  int c, f;
+  if ((s <= 0) || (s >= MAX_DIGI) || (!digisample[s].length)) return;
+  d = &digisample[s];
+  if (n < 2) n = 2;
+  if (n >= d->length) return;
+  d->length = n;
+  f = n / 5;
+  if (f > d->rate / 50) f = d->rate / 50;      // at most 20 ms
+  if (f < 1) f = 1;
+  for (c = 0; c < f; c++)
+    d->data[n - f + c] = d->data[n - f + c] * (f - c) / f;
+  if (d->loopstart >= d->length - 1) { d->loopstart = 0; d->loop = 0; }
+  digi_dirty(s);
+}
+
 void digi_fadeout(int s)
 {
   DIGISAMPLE *d;
@@ -962,7 +1034,7 @@ void *digi_save(void)
     }
   }
   memcpy(d->ins, digiinstr, sizeof digiinstr);
-  d->mode = digimode;
+  d->mode = digimode | (digidepth << 4);
   return d;
 }
 
@@ -987,7 +1059,8 @@ void digi_restore(const void *p)
     digi_dirty(s);
   }
   memcpy(digiinstr, d->ins, sizeof digiinstr);
-  digimode = d->mode;
+  digimode = d->mode & 0x0f;
+  digidepth = (d->mode >> 4) & 1;
 }
 
 void digi_freesnap(void *p)

@@ -37,6 +37,11 @@ extern "C" {
 #define DIGIMODE_AUTO 0           // 6581: classic, 8580: boost
 #define DIGIMODE_CLASSIC 1
 #define DIGIMODE_BOOST 2
+// digi range: the volume nibbles a sample uses. Clean (default): 8-15, the
+// SID voices keep at least half their volume and are chopped much less;
+// Full: 0-15, the loudest samples, the voices are modulated completely.
+#define DIGIDEPTH_CLEAN 0
+#define DIGIDEPTH_FULL 1
 
 typedef struct
 {
@@ -53,6 +58,7 @@ typedef struct
 #ifndef GDIGI_C
 extern DIGISAMPLE digisample[MAX_DIGI];
 extern unsigned char digiinstr[MAX_INSTR];
+extern int digidepth;
 extern int digimode;
 extern short *digiscope;          // nibble (0-15, -1 = off) per output sample of the last fill
 #endif
@@ -96,6 +102,10 @@ int digi_makeinstrument(int ins, int s);
 int digi_isinstrument(int ins);
 int digi_instrsample(int ins);
 int digi_instrmute(int ins);
+void digi_setdepth(int depth);
+void digi_crop(int s, int a, int b);
+void digi_cutrange(int s, int a, int b);
+void digi_setlength(int s, int n);
 void digi_setinstrmute(int ins, int mask);
 int digi_sampleused(int s);
 

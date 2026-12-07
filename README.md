@@ -70,6 +70,10 @@ button of the instrument panel, Beat and Compose use it.
 ## Changes
 
 **1.0.1**
+- Digi range Clean (default): the samples use the volume values 8-15, so the three SID voices
+  stay loud and clear while samples play (Full: 0-15, the loudest samples)
+- Sample editor: mark with the mouse, Crop, Cut, Loop marked, Shorten to 50-300 ms (with a
+  short fade), Undo
 - Samples on the DIGI track play again: loading a sample makes its digi instrument, notes on the
   DIGI track always use a digi instrument, ordinary instruments there are shown red, and songs of
   1.0 with such notes are repaired when they are loaded

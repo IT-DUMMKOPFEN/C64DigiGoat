@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.0 - Manual
+# C64 DigiGoat 1.0.1 - Manual
 
 C64 DigiGoat is a music editor for the Commodore 64 that combines the three voices of the SID
 sound chip with a fourth track for digital samples - the technique that Chris Huelsbeck, Martin
@@ -129,7 +129,27 @@ during the sample, and it continues when the sample ends. Good practice for the 
 3 for sounds that pause when the drums play, or leave it free. Compose does this automatically:
 when the SID drums are on voice 3, they are replaced by the digi drums.
 
+The most important rule: keep the samples short. A kick of 420 ms that plays on every beat
+borrows voice 3 almost all the time - the SID 3 track is then practically never heard. Shortened
+to 80-120 ms (sample editor: "Shorten to"), voice 3 plays again between the hits, and the
+timing stays exact. Bad Cat and the Hülsbeck tunes use only such short samples.
+
 The mode is saved with the song and used by the exported player.
+
+## Digi range: Clean or Full
+
+The button next to the digi mode chooses the volume range the samples use:
+
+|  Clean     Default. The samples use the volume values 8-15 (centre 12). The three SID
+|            voices keep at least half of their volume while a sample plays and are
+|            modulated only half as much: they stay clear instead of sounding chopped or
+|            distorted. The samples are 6 dB quieter - with the boost of the 8580 they are
+|            still clearly audible.
+|  Full      The samples use 0-15: the loudest samples, but the SID voices are modulated
+|            completely (silent at the lowest sample values) and sound rough.
+
+The range is saved with the song (songs of 1.0 load as Clean) and used by the editor, the
+SID/PRG export and the audio/video export alike.
 
 ## Digi instruments
 
@@ -221,7 +241,7 @@ waveform (light: the original 8 bit sample, outline: the 4 bit version of the C6
 |  Volume        Gain for the 4 bit conversion (10-200 %). Above 100 % the sample gets louder
 |                and may clip.
 |  Loop          On: after its end the sample continues at the loop start. Click into the
-|                waveform to set the loop start, or use the arrow buttons.
+|                waveform (without dragging) to set the loop start, or use the arrow buttons.
 |  Play / Stop   Listen
 |  Load WAV / Save WAV   Load a WAV file, or save the sample as a 16 bit WAV file
 |  Library       Take a sample from the library
@@ -232,9 +252,19 @@ waveform (light: the original 8 bit sample, outline: the 4 bit version of the C6
 |  Trim end      Cuts the quiet end (quieter than one 4 bit step)
 |  Resample      Converts the data to a new rate (less memory, or better quality)
 |  Clear         Removes the sample
+|  Crop          Keeps only the marked part (drag over the waveform to mark it)
+|  Cut           Removes the marked part
+|  Mark all      Marks the whole sample
+|  Loop marked   The marked part becomes the loop (the sample ends at its end)
+|  Undo          Undoes the last edit (CTRL+Z; a second Undo restores it again)
+|  Shorten to    50 / 80 / 120 / 200 / 300 ms or any length (... ms): the end is cut and
+|                fades out over the last 20 ms, so there is no click
+
+Marking: press the left mouse button in the waveform and drag; the marked part is shown with a
+coloured background and its position in ms. A click without dragging removes the mark.
 
 Keys: Z S X D C V G B H N J M play the sample as notes (one octave from the base note),
-SPACE plays it, UP / DOWN select the slot, ESC closes.
+SPACE plays it, UP / DOWN select the slot, CTRL+Z undo, ESC closes.
 
 Tips for good C64 samples: normalize them, cut silence, use 6000-7500 Hz for drums, keep the
 important part loud (4 bits = only 16 levels), and avoid long reverb tails.

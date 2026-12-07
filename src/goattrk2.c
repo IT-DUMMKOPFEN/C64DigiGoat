@@ -1692,6 +1692,14 @@ static void buttoncommand(int id, int param)
     digimode = (digimode + 1) % 3;
     songmodified = 1;
     break;
+    case BTN_DIGIDEPTH:
+    snd_lock();
+    digi_setdepth(digidepth == DIGIDEPTH_FULL ? DIGIDEPTH_CLEAN : DIGIDEPTH_FULL);
+    snd_unlock();
+    songmodified = 1;
+    setstatusmessage(digidepth == DIGIDEPTH_FULL ? "Digi range Full: loudest samples, the SID voices are modulated completely"
+      : "Digi range Clean: samples use volume 8-15, the SID voices stay loud and clear");
+    break;
     case BTN_SMPEDIT: sampleeditor(); break;
     case BTN_DIGIMUTE:
     if (digi_isinstrument(editorInfo.einum))

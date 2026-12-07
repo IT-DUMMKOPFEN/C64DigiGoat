@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.0 - Handbuch
+# C64 DigiGoat 1.0.1 - Handbuch
 
 C64 DigiGoat ist ein Musikeditor für den Commodore 64, der die drei Stimmen des SID-Soundchips
 mit einer vierten Spur für digitale Samples verbindet - die Technik, mit der Chris Huelsbeck,
@@ -146,7 +146,28 @@ spielt, ist während des Samples nicht zu hören und geht weiter, wenn das Sampl
 lassen. Compose macht das automatisch: liegen die SID-Drums auf Stimme 3, werden sie durch die
 Digi-Drums ersetzt.
 
+Die wichtigste Regel: Halte die Samples kurz. Eine Kick von 420 ms, die auf jedem Schlag
+spielt, leiht sich Stimme 3 fast die ganze Zeit aus - die Spur SID 3 ist dann praktisch nie zu
+hören. Auf 80-120 ms gekürzt (Sample-Editor: "Shorten to"), spielt Stimme 3 zwischen den
+Schlägen wieder, und das Timing bleibt genau. Bad Cat und die Hülsbeck-Stücke nutzen nur solche
+kurzen Samples.
+
 Der Modus wird mit dem Song gespeichert und vom exportierten Player verwendet.
+
+## Digi-Bereich: Clean oder Full
+
+Der Knopf neben dem Digi-Modus wählt den Lautstärkebereich der Samples:
+
+|  Clean     Voreinstellung. Die Samples nutzen die Lautstärkewerte 8-15 (Mitte 12). Die
+|            drei SID-Stimmen behalten während eines Samples mindestens die halbe
+|            Lautstärke und werden nur halb so stark moduliert: sie bleiben klar, statt
+|            zerhackt oder verzerrt zu klingen. Die Samples sind 6 dB leiser - mit dem
+|            Boost des 8580 sind sie trotzdem deutlich zu hören.
+|  Full      Die Samples nutzen 0-15: die lautesten Samples, aber die SID-Stimmen werden
+|            vollständig moduliert (bei den tiefsten Sample-Werten stumm) und klingen rau.
+
+Der Bereich wird mit dem Song gespeichert (Songs von 1.0 laden als Clean) und gilt im Editor,
+beim SID/PRG-Export und beim Audio/Video-Export gleich.
 
 ## Digi-Instrumente
 
@@ -242,8 +263,8 @@ Wellenform (hell: das 8-Bit-Original, Umriss: die 4-Bit-Fassung des C64).
 |  Base note     Die Note, die mit dieser Rate spielt (voreingestellt C-4)
 |  Volume        Verstärkung für die 4-Bit-Umwandlung (10-200 %). Über 100 % wird das Sample
 |                lauter und kann übersteuern.
-|  Loop          An: nach dem Ende geht das Sample am Loop-Start weiter. Klick in die
-|                Wellenform setzt den Loop-Start, oder die Pfeilknöpfe.
+|  Loop          An: nach dem Ende geht das Sample am Loop-Start weiter. Ein Klick (ohne
+|                Ziehen) in die Wellenform setzt den Loop-Start, oder die Pfeilknöpfe.
 |  Play / Stop   Anhören
 |  Load WAV / Save WAV   WAV-Datei laden, oder das Sample als 16-Bit-WAV speichern
 |  Library       Ein Sample aus der Bibliothek übernehmen
@@ -255,9 +276,22 @@ Wellenform (hell: das 8-Bit-Original, Umriss: die 4-Bit-Fassung des C64).
 |  Resample      Rechnet die Daten auf eine neue Rate um (weniger Speicher oder bessere
 |                Qualität)
 |  Clear         Entfernt das Sample
+|  Crop          Behält nur den markierten Teil (mit der Maus über die Wellenform ziehen)
+|  Cut           Entfernt den markierten Teil
+|  Mark all      Markiert das ganze Sample
+|  Loop marked   Der markierte Teil wird zur Schleife (das Sample endet an seinem Ende)
+|  Undo          Macht die letzte Änderung rückgängig (STRG+Z; ein zweites Undo stellt sie
+|                wieder her)
+|  Shorten to    50 / 80 / 120 / 200 / 300 ms oder eine beliebige Länge (... ms): das Ende
+|                wird abgeschnitten und über die letzten 20 ms ausgeblendet, ohne Knacken
+
+Markieren: In der Wellenform die linke Maustaste drücken und ziehen; der markierte Teil wird
+farbig hinterlegt und seine Position in ms angezeigt. Ein Klick ohne Ziehen hebt die
+Markierung auf.
 
 Tasten: Z S X D C V G B H N J M (deutsch: Y statt Z) spielen das Sample als Noten (eine Oktave
-ab dem Grundton), SPACE spielt es, HOCH / RUNTER wählen den Platz, ESC schließt.
+ab dem Grundton), SPACE spielt es, HOCH / RUNTER wählen den Platz, STRG+Z rückgängig, ESC
+schließt.
 
 Tipps für gute C64-Samples: normalisieren, Stille abschneiden, 6000-7500 Hz für Drums, den
 wichtigen Teil laut halten (4 Bit = nur 16 Stufen) und lange Hallfahnen vermeiden.
