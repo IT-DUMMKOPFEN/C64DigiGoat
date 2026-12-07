@@ -163,7 +163,7 @@ static char *usage[] = {
   "-W   Write sound output to a file SIDAUDIO.RAW",
   "-?   Show this info again",
   "--export=FILE      Export the song given on the command line and exit",
-  "--format=FMT       Export format: sid (default), prg (runnable), prgmusic, bin",
+  "--format=FMT       Export format: sid, prg (runnable), prgmusic, bin (default: extension)",
   "--address=XXXX     Player address for the export (hex)",
   "--piano=0|1        Runnable PRG: without / with the piano keyboard",
   "--render=FILE      Render the song to FILE.wav, FILE.mp3 or FILE.mp4 (video) and exit",
@@ -196,7 +196,7 @@ static void absolutepath(char *name)
   snprintf(tmp, MAX_PATHNAME, "%s/%s", startcwd, name);
   strcpy(name, tmp);
 }
-static int exportformat = EXP_SID;
+static int exportformat = -1;         // -1: from the file extension
 static unsigned exportbase = 0;
 static int exportsids = 0;
 static char rendername[MAX_PATHNAME];
@@ -647,6 +647,14 @@ int main(int argc, char **argv)
     }
     if (rendername[0])
       return commandlinerender(rendername, rendersubtune, renderseconds, renderstems, renderfade, rendermono, renderbitrate) ? EXIT_SUCCESS : EXIT_FAILURE;
+    if (exportformat < 0)
+    {
+      // no --format: .prg is the runnable player, .bin raw data, else SID
+      const char *ext = strrchr(exportname, '.');
+      exportformat = EXP_SID;
+      if ((ext) && (!strcasecmp(ext, ".prg"))) exportformat = EXP_PRGPLAYER;
+      if ((ext) && (!strcasecmp(ext, ".bin"))) exportformat = EXP_BIN;
+    }
     ok = commandlineexport(exportname, exportformat, exportbase ? (int)(exportbase & 0xff00) : playeradr);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
   }
