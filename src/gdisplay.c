@@ -725,7 +725,19 @@ static void drawinstrument(void)
       printtext(INS_PANEL_X + 1, ADSR_Y, MKCOL(15, C_PANEL), buf);
       sprintf(buf, "%5d Hz at %s, %d samples, %s", ds->rate, notename[ds->basenote], ds->length, ds->loop ? "loop" : "one shot");
       printtext(INS_PANEL_X + 1, ADSR_Y + 1, MKCOL(7, C_PANEL), buf);
-      printtext(INS_PANEL_X + 1, ADSR_Y + 2, MKCOL(7, C_PANEL), "Use it on the DIGI track; keyoff stops it.");
+      {
+        // the SID voices this instrument silences while its sample plays
+        int m = digi_instrmute(editorInfo.einum), v;
+        printtext(INS_PANEL_X + 1, ADSR_Y + 2, MKCOL(7, C_PANEL), "Mute SID:");
+        for (v = 0; v < 3; v++)
+        {
+          int boosted = (v == 2) && digi_boost();
+          sprintf(buf, "[%c%d]", (m >> v) & 1 ? 'x' : ' ', v + 1);
+          printtext(INS_PANEL_X + 11 + v * 5, ADSR_Y + 2, MKCOL(boosted ? 11 : ((m >> v) & 1 ? CEDIT : 15), C_PANEL), buf);
+          ui_addbutton(INS_PANEL_X + 11 + v * 5, ADSR_Y + 2, 4, BTN_DIGIMUTE, v);
+        }
+        printtext(INS_PANEL_X + 27, ADSR_Y + 2, MKCOL(11, C_PANEL), "keyoff stops");
+      }
     }
     else
     {
@@ -733,6 +745,7 @@ static void drawinstrument(void)
       printtext(INS_PANEL_X + 1, ADSR_Y, MKCOL(4, C_PANEL), buf);
     }
     ui_addbutton(INS_PANEL_X, ADSR_Y, INS_PANEL_W, BTN_SMPEDIT, 0);
+    ui_addbutton(INS_PANEL_X, ADSR_Y + 1, INS_PANEL_W, BTN_SMPEDIT, 0);
   }
   else
   {

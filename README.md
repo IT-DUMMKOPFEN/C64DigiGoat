@@ -20,6 +20,9 @@ programs.
 - **Digi track**: 4 bit samples via the CIA 2 timer NMI on $D418, 4000-9000 Hz, 2 samples per
   byte; the note sets the rate (play samples as melodies), key off stops, portamento and
   vibrato bend the rate; samples can loop
+- **Clean samples**: a digi instrument can mute SID voices 1-3 exactly while its sample plays
+  (like Bad Cat and Hülsbeck did), so the $D418 writes do not chop bass and lead; lean NMI
+  (about 65 cycles per sample incl. interrupt overhead)
 - **6581 and 8580**: the "boost" mode holds voice 3 at a constant level while a sample plays,
   so samples are loud on the 8580 too (Auto: 6581 classic, 8580 boost)
 - **Samples**: WAV import (8-32 bit, any rate), a sample editor (rate, base note, volume, loop,

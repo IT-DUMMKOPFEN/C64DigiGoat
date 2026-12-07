@@ -13,6 +13,10 @@
 ;                                NMI rate (K / frequency)
 ;   dg_nmi    CIA 2 timer A NMI, 2 samples per byte (low nibble first)
 ;
+; AD bits 5-7 of a digi instrument mute SID voices 1-3 while its sample plays
+; (control register: test bit on, waveform off, gate unchanged), so that the
+; $D418 writes do not modulate the music.
+;
 ; The NMI vector is set at $0318 (KERNAL on) and $FFFA (KERNAL off). On the
 ; 8580 (DG_BOOST = 1) voice 3 is held at a constant level while a sample plays
 ; (pulse + test bit, sustain F), so that the volume changes are audible.
@@ -79,7 +83,6 @@ dg_copyactive:
                 lda ghostregs+$17
                 and #$fb
                 sta $d417
-                rts
               .ELSE
                 and #$f0
                 sta dg_or1+1
@@ -92,8 +95,33 @@ dg_copyactive:
                 sta $d412
                 lda ghostregs+$17
                 sta $d417
-                rts
               .ENDIF
+                lda dg_mute
+                beq dg_mutex
+                and #$20
+                beq dg_mute2
+                lda ghostregs+$04
+                and #$01
+                ora #$08
+                sta $d404
+dg_mute2:       lda dg_mute
+                and #$40
+                beq dg_mute3
+                lda ghostregs+$0b
+                and #$01
+                ora #$08
+                sta $d40b
+dg_mute3:
+              .IF (DG_BOOST == 0)
+                lda dg_mute
+                and #$80
+                beq dg_mutex
+                lda ghostregs+$12
+                and #$01
+                ora #$08
+                sta $d412
+              .ENDIF
+dg_mutex:       rts
 
 dg_dopend:      ldy dg_pend
                 lda #$00
@@ -133,6 +161,14 @@ dg_start:       lda #$00
                 sta dg_looplo+1
                 lda dg_lhi,x
                 sta dg_loophi+1
+                lda dg_newmute
+                sta dg_mute
+                ldy #(dg_nmiok-dg_br-2)         ;End in the start page: check the low byte
+                lda dg_shi,x
+                cmp dg_ehi,x
+                bne dg_start2
+                ldy #(dg_lochk-dg_br-2)
+dg_start2:      sty dg_br+1
                 lda #$00
                 sta dg_ph+1
                 lda dg_newper
@@ -171,13 +207,18 @@ dg_frame:       lda ghostregs+$24
                 lda dg_prevctrl
                 and #$08
                 bne dg_gateon
-                ldy ghostregs+$25               ;New note: AD = sample number
+                lda ghostregs+$25               ;New note: AD = sample + mute bits
+                and #$1f
                 beq dg_trigstop
-                cpy #DG_NUMSMP
+                cmp #DG_NUMSMP
                 bcs dg_trigstop
+                tay
                 lda dg_shi,y
                 beq dg_trigstop
                 sty dg_newsmp
+                lda ghostregs+$25
+                and #$e0
+                sta dg_newmute
                 jsr dg_calcper
                 lda #$01
                 sta dg_pend
@@ -312,19 +353,29 @@ dg_src2:        lda $ffff
                 sta $d418
                 inc dg_src1+1
                 inc dg_src2+1
-                bne dg_nmicheck
+dg_br:          bne dg_nmiok                    ;-> dg_lochk in the last page
                 inc dg_src1+2
                 inc dg_src2+2
-dg_nmicheck:    lda dg_src2+1
-dg_endlo:       cmp #$00
-                bne dg_nmiok
                 lda dg_src2+2
 dg_endhi:       cmp #$00
                 bne dg_nmiok
+                lda dg_endlo+1                  ;Entered the last page
+                beq dg_nmiatend
+                lda #(dg_lochk-dg_br-2)
+                sta dg_br+1
+                bne dg_nmiok
+dg_lochk:       lda dg_src2+1
+dg_endlo:       cmp #$00
+                bne dg_nmiok
+dg_nmiatend:
 dg_loophi:      lda #$00
                 beq dg_nmiend
                 sta dg_src1+2
                 sta dg_src2+2
+                cmp dg_endhi+1
+                beq dg_looplo
+                lda #(dg_nmiok-dg_br-2)
+                sta dg_br+1
 dg_looplo:      lda #$00
                 sta dg_src1+1
                 sta dg_src2+1
@@ -343,6 +394,8 @@ dg_prevctrl:    .BYTE (0)
 dg_curctrl:     .BYTE (0)
 dg_running:     .BYTE (0)
 dg_newsmp:      .BYTE (0)
+dg_newmute:     .BYTE (0)
+dg_mute:        .BYTE (0)
 dg_newper:      .BYTE (0,0)
 dg_lastf:       .BYTE (0,0)
 dg_q:           .BYTE (0,0,0)

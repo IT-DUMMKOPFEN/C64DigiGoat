@@ -89,8 +89,9 @@ class Song:
     def sample(self, slot, smp):
         self.samples[slot] = smp
 
-    def digi_instrument(self, slot, name=None):
-        """Instrument that plays sample <slot> on the digi track."""
+    def digi_instrument(self, slot, name=None, mute=0):
+        """Instrument that plays sample <slot> on the digi track.
+        mute: SID voices to silence while the sample plays (bit 0-2 = voice 1-3)."""
         w = None
         left, right = self.tables[WTBL]
         for i in range(len(left) - 1):
@@ -98,7 +99,7 @@ class Song:
                 w = i + 1
         if w is None:
             w = self.table(WTBL, [(0x11, 0), (0xFF, 0)])
-        ins = Instrument(name or self.samples[slot].name[:15], ad=slot, sr=0, wave=w, gatetimer=0xC2, firstwave=0x09)
+        ins = Instrument(name or self.samples[slot].name[:15], ad=slot | ((mute & 7) << 5), sr=0, wave=w, gatetimer=0xC2, firstwave=0x09)
         n = self.instrument(ins)
         self.digiinstr[n] = 1
         return n

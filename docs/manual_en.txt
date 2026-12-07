@@ -81,8 +81,9 @@ Even faster: Compose (CTRL+G) writes a whole song with SID voices and digi drums
   back into the editor.
 - Samples need C64 memory: about 3 KB per second at 6000 Hz. Watch the memory bar in DIGI
   SAMPLES (about 40 KB are free for samples with a normal song).
-- The NMI of the samples costs CPU time (about 25-40 % at 7000 Hz). Programs that use the C64
-  music must leave the NMI (CIA 2) to the player.
+- The NMI of the samples costs CPU time: about 65 cycles per sample, i.e. about 45 % while a
+  sample plays at 7000 Hz (nothing while no sample plays). Programs that use the C64 music must
+  leave the NMI (CIA 2) to the player.
 - On a real 8580 the classic $D418 samples are almost silent - use the boost mode (Auto).
 - reSID is very close to a real SID, but every real 6581 sounds a little different, especially
   with filters and samples.
@@ -129,6 +130,7 @@ A digi instrument connects a sample with the patterns. It is a normal instrument
 values:
 
 |  Attack/Decay     The sample number (01-1F) - shown as "Digi Sample"
+|                   + $20 / $40 / $80: mute SID voice 1 / 2 / 3 while the sample plays
 |  Sustain/Release  00
 |  Wavetable Pos    A short wave program "11 00 / FF 00"
 |  HR/Gate Timer    C2 (no hard restart, no gate off)
@@ -137,6 +139,25 @@ values:
 You do not need to set these values yourself: "Make Digi Ins" in the SAMPLE panel (or CTRL+F)
 creates the instrument for the current sample in the first free instrument slot. The instrument
 editor shows "DIGI INS" in its header and the sample below the parameters.
+
+## Muting SID voices during a sample
+
+The samples change the master volume $D418 thousands of times per second. That also changes
+the volume of the three SID voices: while a sample plays, bass and lead are "chopped" by the
+sample and can sound rough or pumping. The classic games and demos (Bad Cat, many Hülsbeck
+tunes) avoid this in two ways - and C64 DigiGoat can do both:
+
+- Composing: put the samples where the other voices have a gap - a short drum hit on a beat
+  where bass and lead are silent or just end a note sounds much cleaner.
+- Muting: click [1] [2] [3] behind "Mute SID:" in the instrument panel of a digi instrument
+  (or add $20/$40/$80 to its Attack/Decay value). Exactly as long as the sample plays, the
+  chosen SID voices are silenced (control register: test bit on, waveform off, the gate and
+  so the envelope stay as they are). After the sample the voices continue with their current
+  note. This is ideal for short drums and shouts ("Hey!") over a busy arrangement.
+
+In the 8580 boost mode voice 3 is the level of the samples anyway; [3] is shown blue and has no
+effect there. The editor, the SID/PRG export and the audio/video export play the muting the
+same way.
 
 ## Notes on the digi track
 
@@ -516,7 +537,8 @@ subtunes (+/- or 1-9) and a piano keyboard. The KERNAL stays on.
 For your own programs: call the player address (init with the subtune in A) and player + 3
 once per frame. The digi player sets the NMI vectors $0318/$0319 (KERNAL on) and $FFFA/$FFFB
 (KERNAL off) and uses CIA 2 timer A. Your program must not use the NMI or CIA 2 timer A, and the
-NMI needs about 50 cycles per sample.
+NMI needs about 65 cycles per sample (including the interrupt and the KERNAL entry; Bad Cat's
+NMI needs about 84).
 
 ## Audio export (WAV, MP3)
 

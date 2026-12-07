@@ -135,15 +135,22 @@ def main():
     irq_pending = False
     total = frames * PAL_FRAME
     nmis = 0
+    nmistart = None
+    nmicycles = 0
     while state["cycles"] < total:
         before = cpu.processorCycles
+        op = cpu.memory[cpu.pc]
         cpu.step()
         dc = cpu.processorCycles - before
         state["cycles"] += dc
         tick(dc)
+        if op == 0x40 and nmistart is not None:
+            nmicycles += state["cycles"] - nmistart
+            nmistart = None
         if state["nmi"]:
             state["nmi"] = False
             nmis += 1
+            nmistart = state["cycles"]
             interrupt(0xFE43)
         elif state["irq"] and not (cpu.p & 0x04):
             state["irq"] = False
@@ -151,10 +158,16 @@ def main():
 
     d418 = [(c, v) for c, r, v in writes if r == 0x18]
     print("cycles %d, NMIs %d, SID writes %d, $D418 writes %d" % (state["cycles"], nmis, len(writes), len(d418)))
+    if nmis:
+        print("NMI: %.1f cycles on average (interrupt + KERNAL entry + handler), %.1f %% CPU" % (nmicycles / nmis, 100.0 * nmicycles / state["cycles"]))
     if logname:
         with open(logname, "w") as f:
             for c, v in d418:
                 f.write("%d %02x\n" % (c, v))
+    if "--all" in args:
+        with open(args[args.index("--all") + 1], "w") as f:
+            for c, r, v in writes:
+                f.write("%d %02x %02x\n" % (c, r, v))
     if "--wav" in args:
         import numpy as np
         out = args[args.index("--wav") + 1]

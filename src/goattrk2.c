@@ -1685,6 +1685,13 @@ static void buttoncommand(int id, int param)
     songmodified = 1;
     break;
     case BTN_SMPEDIT: sampleeditor(); break;
+    case BTN_DIGIMUTE:
+    if (digi_isinstrument(editorInfo.einum))
+    {
+      undoAreaSetCheckForChange(UNDO_AREA_INSTRUMENTS, editorInfo.einum, UNDO_AREA_DIRTY_CHECK);
+      digi_setinstrmute(editorInfo.einum, digi_instrmute(editorInfo.einum) ^ (1 << (param & 3)));
+    }
+    break;
     case BTN_SMPLOAD: sample_loadwav(); break;
     case BTN_SMPLIB: samplelibrary(); break;
     case BTN_SMPPLAY: case BTN_SMPWAVE: sample_play(digicursample, -1); break;

@@ -247,14 +247,27 @@ int digi_sampleused(int s)
 {
   int i;
   for (i = 1; i < MAX_INSTR; i++)
-    if ((digiinstr[i]) && (instr[i].ad == s)) return 1;
+    if ((digiinstr[i]) && ((instr[i].ad & DIGI_SMPMASK) == s)) return 1;
   return 0;
 }
 
 int digi_instrsample(int ins)
 {
   if (!digi_isinstrument(ins)) return 0;
-  return instr[ins].ad < MAX_DIGI ? instr[ins].ad : 0;
+  return instr[ins].ad & DIGI_SMPMASK;
+}
+
+// SID voices (bits 0-2) muted while the sample of a digi instrument plays
+int digi_instrmute(int ins)
+{
+  if (!digi_isinstrument(ins)) return 0;
+  return instr[ins].ad >> 5;
+}
+
+void digi_setinstrmute(int ins, int mask)
+{
+  if (!digi_isinstrument(ins)) return;
+  instr[ins].ad = (instr[ins].ad & DIGI_SMPMASK) | ((mask & 7) << 5);
 }
 
 // ---------------------------------------------------------------------------
@@ -515,6 +528,8 @@ static struct
   unsigned lastfreq;
   int pend;
   int pendsample;
+  int pendmute;
+  int mute;
   int pendperiod;
   int preview;
   int running;          // started (as far as the frame side knows)
@@ -546,6 +561,7 @@ void digi_preview(int s, int note)
   f = freqtbllo[note] | (freqtblhi[note] << 8);
   dg.pendsample = s;
   dg.pendperiod = digi_period(s, f, editorInfo.ntsc);
+  dg.pendmute = 0;
   dg.pend = PEND_START;
   dg.preview = 1;
   dg.running = 1;
@@ -570,10 +586,11 @@ void digi_frame(void)
   if (numchannels <= DIGI_CHN) return;
   if ((ctrl & 0x08) && (!(dg.prevctrl & 0x08)))
   {
-    int s = r[5];
+    int s = r[5] & DIGI_SMPMASK;
     if ((s > 0) && (s < MAX_DIGI) && (digisample[s].length) && (digi_sampleused(s)) && (!chn[DIGI_CHN].mute))
     {
       dg.pendsample = s;
+      dg.pendmute = r[5] >> 5;
       dg.pendperiod = digi_period(s, freq, editorInfo.ntsc);
       dg.pend = PEND_START;
       dg.lastfreq = freq;
@@ -621,6 +638,7 @@ void digi_applypending(void)
     dg.nib = getnibbles(dg.pendsample, &n);
     if (!dg.nib) { dg.active = 0; return; }
     dg.smp = dg.pendsample;
+    dg.mute = dg.pendmute;
     dg.pos = 0;
     dg.end = n;
     dg.loop = digisample[dg.smp].loop;
@@ -677,6 +695,10 @@ unsigned char digi_override(int reg, unsigned char value)
   switch (reg)
   {
     case 0x18: return dg.value;
+    // muted SID voices: test bit on, waveform off, gate unchanged
+    case 0x04: if (dg.mute & 1) return (value & 0x01) | 0x08; break;
+    case 0x0b: if (dg.mute & 2) return (value & 0x01) | 0x08; break;
+    case 0x12: if ((dg.mute & 4) && (!digi_boost())) return (value & 0x01) | 0x08; break;
   }
   if (digi_boost())
   {

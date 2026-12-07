@@ -92,8 +92,9 @@ und Z wie beschriftet (die unterste Notenreihe beginnt mit Y).
   können nicht wieder in den Editor geladen werden.
 - Samples brauchen C64-Speicher: etwa 3 KB pro Sekunde bei 6000 Hz. Achte auf den
   Speicherbalken in DIGI SAMPLES (bei einem normalen Song sind etwa 40 KB für Samples frei).
-- Der NMI der Samples kostet Rechenzeit (etwa 25-40 % bei 7000 Hz). Programme, die die
-  C64-Musik verwenden, müssen den NMI (CIA 2) dem Player überlassen.
+- Der NMI der Samples kostet Rechenzeit: etwa 65 Taktzyklen pro Sample, also etwa 45 %,
+  während ein Sample mit 7000 Hz spielt (nichts, solange kein Sample spielt). Programme, die
+  die C64-Musik verwenden, müssen den NMI (CIA 2) dem Player überlassen.
 - Auf einem echten 8580 sind die klassischen $D418-Samples fast unhörbar - nimm den
   Boost-Modus (Auto).
 - reSID ist einem echten SID sehr nah, aber jeder echte 6581 klingt etwas anders, besonders
@@ -144,6 +145,7 @@ Ein Digi-Instrument verbindet ein Sample mit den Patterns. Es ist ein normales I
 besonderen Werten:
 
 |  Attack/Decay     Die Sample-Nummer (01-1F) - angezeigt als "Digi Sample"
+|                   + $20 / $40 / $80: SID-Stimme 1 / 2 / 3 stumm, solange das Sample spielt
 |  Sustain/Release  00
 |  Wavetable Pos    Ein kurzes Wave-Programm "11 00 / FF 00"
 |  HR/Gate Timer    C2 (kein Hard Restart, kein Gate-Off)
@@ -152,6 +154,27 @@ besonderen Werten:
 Diese Werte musst du nicht selbst setzen: "Make Digi Ins" im SAMPLE-Bereich (oder STRG+F)
 legt das Instrument für das aktuelle Sample im ersten freien Instrumentplatz an. Der
 Instrument-Editor zeigt dann "DIGI INS" in der Kopfzeile und das Sample unter den Parametern.
+
+## SID-Stimmen während eines Samples stummschalten
+
+Die Samples verändern die Gesamtlautstärke $D418 tausende Male pro Sekunde. Damit ändert sich
+auch die Lautstärke der drei SID-Stimmen: Während ein Sample spielt, werden Bass und Lead vom
+Sample "zerhackt" und können rau oder pumpend klingen. Die klassischen Spiele und Demos (Bad
+Cat, viele Hülsbeck-Stücke) vermeiden das auf zwei Arten - und C64 DigiGoat kann beides:
+
+- Komponieren: Lege die Samples dorthin, wo die anderen Stimmen eine Lücke haben - ein kurzer
+  Drum-Schlag auf einer Zählzeit, auf der Bass und Lead schweigen oder gerade eine Note
+  beenden, klingt viel sauberer.
+- Stummschalten: Klicke im Instrument-Bereich eines Digi-Instruments hinter "Mute SID:" auf
+  [1] [2] [3] (oder addiere $20/$40/$80 zum Attack/Decay-Wert). Genau so lange, wie das Sample
+  spielt, sind die gewählten SID-Stimmen stumm (Steuerregister: Testbit an, Wellenform aus,
+  Gate und damit die Hüllkurve bleiben, wie sie sind). Nach dem Sample spielen die Stimmen
+  ihre aktuelle Note weiter. Ideal für kurze Drums und Rufe ("Hey!") über einem dichten
+  Arrangement.
+
+Im 8580-Boost-Modus ist Stimme 3 ohnehin der Pegel der Samples; [3] wird dort blau angezeigt
+und hat keine Wirkung. Editor, SID/PRG-Export und Audio/Video-Export spielen das Stummschalten
+gleich ab.
 
 ## Noten auf der Digi-Spur
 
@@ -539,7 +562,8 @@ Subtunes (+/- oder 1-9) und eine Klaviatur. Das KERNAL bleibt eingeschaltet.
 Für eigene Programme: die Player-Adresse aufrufen (Init mit der Subtune in A) und Player + 3
 einmal pro Frame. Der Digi-Player setzt die NMI-Vektoren $0318/$0319 (KERNAL an) und
 $FFFA/$FFFB (KERNAL aus) und benutzt Timer A der CIA 2. Dein Programm darf weder den NMI noch
-Timer A der CIA 2 benutzen, und der NMI braucht etwa 50 Taktzyklen pro Sample.
+Timer A der CIA 2 benutzen, und der NMI braucht etwa 65 Taktzyklen pro Sample (mit Interrupt
+und KERNAL-Einsprung; der NMI von Bad Cat braucht etwa 84).
 
 ## Audio-Export (WAV, MP3)
 

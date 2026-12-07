@@ -27,6 +27,7 @@ extern "C" {
 
 #define DIGI_CHN 3                // song channel of the digi track
 #define MAX_DIGI 32               // sample slots 1-31 (0 = none)
+#define DIGI_SMPMASK 0x1f         // instrument AD: bits 0-4 sample, 5-7 muted SID voices
 #define DIGI_NAMELEN 24
 #define DIGI_MAXLEN 65000         // samples (4 bit nibbles) per slot
 #define DIGI_MINPERIOD 110        // NMI period limit in cycles (~9 kHz PAL)
@@ -94,6 +95,8 @@ void digi_fadeout(int s);
 int digi_makeinstrument(int ins, int s);
 int digi_isinstrument(int ins);
 int digi_instrsample(int ins);
+int digi_instrmute(int ins);
+void digi_setinstrmute(int ins, int mask);
 int digi_sampleused(int s);
 
 // dialogs and actions (gdigidlg.c)

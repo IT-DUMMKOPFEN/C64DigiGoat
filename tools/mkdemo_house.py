@@ -83,7 +83,8 @@ def main():
     di = {}
     for i, (n, sm) in enumerate(smp, 1):
         s.sample(i, sm)
-        di[n] = s.digi_instrument(i)
+        # the "Hey" shout silences stab + arpeggio (voices 2 + 3) while it plays
+        di[n] = s.digi_instrument(i, mute=6 if n == "Voice Hey" else 0)
     K, KC, OH, CH, CL = di["Kick Electro"], di["Kick+Clap"], di["HiHat open"], di["HiHat closed"], di["Clap"]
     CHOIR, HEY, CR, BRASS = di["Choir Ahh C"], di["Voice Hey"], di["Crash"], di["Brass Stab C"]
 
