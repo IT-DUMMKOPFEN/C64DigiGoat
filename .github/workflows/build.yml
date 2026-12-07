@@ -18,29 +18,57 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install SDL2
-        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev python3-pil python3-numpy
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil python3-numpy libx11-dev libxext-dev libxrandr-dev \
+            libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libasound2-dev libpulse-dev libdbus-1-dev libudev-dev
+      - name: Cache static SDL2
+        id: sdlcache
+        uses: actions/cache@v4
+        with:
+          path: sdlstatic
+          key: sdlstatic-${{ env.SDL_VERSION }}-ubuntu22
+      - name: Static SDL2 (X11 / Wayland / ALSA / PulseAudio loaded at runtime)
+        if: steps.sdlcache.outputs.cache-hit != 'true'
+        run: |
+          curl -sfL https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL2-${SDL_VERSION}.tar.gz | tar xz
+          cd SDL2-${SDL_VERSION}
+          ./configure --prefix=$GITHUB_WORKSPACE/sdlstatic --enable-static --disable-shared \
+            --enable-x11-shared --enable-wayland-shared --enable-alsa-shared --enable-pulseaudio-shared
+          make -j4
+          make install
       - name: Build
         run: |
           touch src/gres.c
-          make TARGET=linux SDLINC=/usr/include/SDL2 -j4
+          make TARGET=appimage SDLSTATIC=$PWD/sdlstatic -j4
       - name: Test (export and render the demo song)
         run: |
-          build/linux/digigoat examples/digi_funk_machine.dgg --export=/tmp/demo.sid
-          build/linux/digigoat examples/digi_funk_machine.dgg --export=/tmp/demo.prg --format=prg
-          build/linux/digigoat examples/digi_funk_machine.dgg --render=/tmp/demo.wav
-      - name: Package
+          B=build/appimage/digigoat
+          $B examples/digi_funk_machine.dgg --export=/tmp/demo.sid
+          $B examples/digi_funk_machine.dgg --export=/tmp/demo.prg
+          python3 -c "import sys; d=open('/tmp/demo.prg','rb').read(); sys.exit(0 if d[:2]==bytes((1,8)) else 'not a PRG')"
+          $B examples/digi_funk_machine.dgg --render=/tmp/demo.wav --seconds=10
+      - name: AppImage
+        run: |
+          curl -sfL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          APPIMAGETOOL=$PWD/appimagetool tools/mkappimage.sh C64DigiGoat-linux-x86_64.AppImage
+          ./C64DigiGoat-linux-x86_64.AppImage --appimage-extract-and-run examples/digi_house_nation.dgg --export=/tmp/ai.sid
+      - name: tar.gz
         run: |
           P=C64DigiGoat-linux-x86_64
-          mkdir -p $P/lib
-          cp build/linux/digigoat $P/
-          cp /usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0 $P/lib/
+          mkdir -p $P
+          strip -o $P/digigoat build/appimage/digigoat
           cp -r README.md LICENSE docs examples samples $P/
           tar czf $P.tar.gz $P
       - uses: actions/upload-artifact@v4
         with:
           name: C64DigiGoat-linux-x86_64
-          path: C64DigiGoat-linux-x86_64.tar.gz
+          path: |
+            C64DigiGoat-linux-x86_64.AppImage
+            C64DigiGoat-linux-x86_64.tar.gz
 
   windows:
     runs-on: windows-latest
@@ -94,41 +122,51 @@ jobs:
           touch src/gres.c
           make TARGET=macnative ARCH=arm64 BUILDDIR=build/macarm SDLFW=$PWD/sdlfw -j4
           make TARGET=macnative ARCH=x86_64 BUILDDIR=build/macintel SDLFW=$PWD/sdlfw -j4
-          lipo -create build/macarm/digigoat build/macintel/digigoat -output digigoat-universal
-      - name: App bundle
+          lipo -info build/macarm/digigoat build/macintel/digigoat
+          build/macarm/digigoat examples/digi_funk_machine.dgg --export=/tmp/demo.sid
+      - name: App bundles
         run: |
-          A="C64 DigiGoat.app"
-          mkdir -p "$A/Contents/MacOS" "$A/Contents/Frameworks" "$A/Contents/Resources"
-          cp digigoat-universal "$A/Contents/MacOS/digigoat"
-          cp -R sdlfw/SDL2.framework "$A/Contents/Frameworks/"
-          cp res/digigoat.icns "$A/Contents/Resources/"
-          cat > "$A/Contents/Info.plist" <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>CFBundleName</key><string>C64 DigiGoat</string>
-            <key>CFBundleDisplayName</key><string>C64 DigiGoat</string>
-            <key>CFBundleIdentifier</key><string>de.it-dummkopfen.digigoat</string>
-            <key>CFBundleVersion</key><string>1.0</string>
-            <key>CFBundleShortVersionString</key><string>1.0</string>
-            <key>CFBundleExecutable</key><string>digigoat</string>
-            <key>CFBundleIconFile</key><string>digigoat.icns</string>
-            <key>CFBundlePackageType</key><string>APPL</string>
-            <key>LSMinimumSystemVersion</key><string>10.13</string>
-            <key>NSHighResolutionCapable</key><true/>
-          </dict></plist>
-          EOF
-          sed -i '' 's/^          //' "$A/Contents/Info.plist"
-          codesign --force --deep -s - "$A"
-          P=C64DigiGoat-macos-universal
-          mkdir -p $P
-          cp -R "$A" $P/
-          cp -r README.md LICENSE docs examples samples $P/
-          ditto -c -k --keepParent $P $P.zip
+          pack() {   # $1 = arch (arm64 / x86_64), $2 = build dir, $3 = package name, $4 = minimum macOS
+            A="C64 DigiGoat.app"
+            rm -rf "$A"
+            mkdir -p "$A/Contents/MacOS" "$A/Contents/Frameworks" "$A/Contents/Resources"
+            cp $2/digigoat "$A/Contents/MacOS/digigoat"
+            cp -R sdlfw/SDL2.framework "$A/Contents/Frameworks/"
+            # only the architecture of this package in the framework
+            lipo -thin $1 "$A/Contents/Frameworks/SDL2.framework/Versions/A/SDL2" -output sdl2thin
+            mv sdl2thin "$A/Contents/Frameworks/SDL2.framework/Versions/A/SDL2"
+            cp res/digigoat.icns "$A/Contents/Resources/"
+            printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+              '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+              '<plist version="1.0"><dict>' \
+              '  <key>CFBundleName</key><string>C64 DigiGoat</string>' \
+              '  <key>CFBundleDisplayName</key><string>C64 DigiGoat</string>' \
+              '  <key>CFBundleIdentifier</key><string>de.it-dummkopfen.digigoat</string>' \
+              '  <key>CFBundleVersion</key><string>1.0</string>' \
+              '  <key>CFBundleShortVersionString</key><string>1.0</string>' \
+              '  <key>CFBundleExecutable</key><string>digigoat</string>' \
+              '  <key>CFBundleIconFile</key><string>digigoat.icns</string>' \
+              '  <key>CFBundlePackageType</key><string>APPL</string>' \
+              "  <key>LSMinimumSystemVersion</key><string>$4</string>" \
+              '  <key>NSHighResolutionCapable</key><true/>' \
+              '</dict></plist>' > "$A/Contents/Info.plist"
+            codesign --force --deep -s - "$A"
+            rm -rf $3
+            mkdir -p $3
+            cp -R "$A" $3/
+            cp -r README.md LICENSE docs examples samples $3/
+            ditto -c -k --keepParent $3 $3.zip
+          }
+          pack arm64 build/macarm C64DigiGoat-macos-apple-silicon 11.0
+          pack x86_64 build/macintel C64DigiGoat-macos-intel 10.13
       - uses: actions/upload-artifact@v4
         with:
-          name: C64DigiGoat-macos-universal
-          path: C64DigiGoat-macos-universal.zip
+          name: C64DigiGoat-macos-apple-silicon
+          path: C64DigiGoat-macos-apple-silicon.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C64DigiGoat-macos-intel
+          path: C64DigiGoat-macos-intel.zip
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

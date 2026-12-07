@@ -39,8 +39,16 @@ programs.
 
 ## Download
 
-The GitHub Actions of this repository build Windows, macOS (universal) and Linux packages on
-every push (Actions tab, artifacts) and attach them to a release for every `v*` tag.
+The GitHub Actions of this repository build these packages on every push (Actions tab,
+artifacts) and attach them to a release for every `v*` tag:
+
+- `C64DigiGoat-windows-x64.zip` - Windows 10/11
+- `C64DigiGoat-macos-apple-silicon.zip` - Macs with M1 or newer (macOS 11+)
+- `C64DigiGoat-macos-intel.zip` - Intel Macs (macOS 10.13+)
+- `C64DigiGoat-linux-x86_64.AppImage` - Linux, runs on most distributions (make it executable)
+- `C64DigiGoat-linux-x86_64.tar.gz` - Linux, the same program as a plain folder
+
+The macOS apps are not notarized: open them the first time with right click > Open.
 
 ## Demo songs
 
