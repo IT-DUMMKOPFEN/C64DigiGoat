@@ -17,8 +17,8 @@ import bisect, sys
 t = sys.argv[1]
 a = [(int(c), int(v, 16)) for c, v in (l.split() for l in open(t + "/c64.txt"))]
 b = [(int(c), int(v, 16)) for c, v in (l.split() for l in open(t + "/editor.txt"))]
-av = [v for c, v in a]; bv = [v for c, v in b[:30]]
-a0 = next(a[i][0] for i in range(len(av) - 30) if av[i:i + 30] == bv)
+av = [v for c, v in a]; bv = [v for c, v in b[:300]]
+a0 = next(a[i][0] for i in range(len(av) - 300) if av[i:i + 300] == bv)
 at = [c - a0 for c, v in a]
 ok = tot = 0
 for c, v in b:

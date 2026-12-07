@@ -254,8 +254,12 @@ static void drawsettingsbar(void)
 
   ui_drawbutton(x, SETTINGS_Y, editorInfo.sidmodel ? " SID 8580 " : " SID 6581 ", BTN_MODEL, 0, 0); x += 11;
   ui_drawbutton(x, SETTINGS_Y, digimodename(), BTN_DIGIMODE, 0, digi_boost()); x += strlen(digimodename()) + 1;
-  ui_drawbutton(x, SETTINGS_Y, digidepth == DIGIDEPTH_FULL ? " Full " : " Clean ", BTN_DIGIDEPTH, 0, digidepth == DIGIDEPTH_CLEAN);
-  x += digidepth == DIGIDEPTH_FULL ? 7 : 8;
+  {
+    static char rb[24];
+    sprintf(rb, " %s%s ", digidepth == DIGIDEPTH_AUTO ? "Auto/" : "", digi_fullrange() ? "Full" : "Clean");
+    ui_drawbutton(x, SETTINGS_Y, rb, BTN_DIGIDEPTH, 0, !digi_fullrange());
+    x += strlen(rb) + 1;
+  }
   ui_drawbutton(x, SETTINGS_Y, editorInfo.ntsc ? " NTSC " : " PAL ", BTN_NTSC, 0, 0); x += editorInfo.ntsc ? 7 : 6;
   if (editorInfo.multiplier)
     sprintf(buf, " " GS_PREV "%2dx" GS_NEXT " ", editorInfo.multiplier);
@@ -1228,7 +1232,7 @@ static int tooltip(int id, const char **name, const char **keys)
     case BTN_FOLLOW: *name = "Follow the play position"; *keys = "SHIFT+F1 / F2 / F3"; break;
     case BTN_SIDS1: case BTN_SIDS2: case BTN_SIDS4: case BTN_SIDS8: *name = "Number of SID chips"; break;
     case BTN_MODEL: *name = "SID model 6581 / 8580"; *keys = "SHIFT+F8"; break;
-    case BTN_DIGIDEPTH: *name = "Digi range: Clean = the SID voices stay loud and clear, Full = loudest samples"; break;
+    case BTN_DIGIDEPTH: *name = "Digi range: Auto (8580 boost: Full, else Clean), Clean = clear SID voices, Full = loudest samples"; break;
     case BTN_NTSC: *name = "PAL / NTSC timing"; break;
     case BTN_SPEED: *name = "Speed multiplier"; *keys = "SHIFT+F5 / SHIFT+F6"; break;
     case BTN_HR: *name = "Hard restart ADSR"; *keys = "SHIFT+F7"; break;

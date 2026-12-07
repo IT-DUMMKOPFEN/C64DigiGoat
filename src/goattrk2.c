@@ -1694,11 +1694,12 @@ static void buttoncommand(int id, int param)
     break;
     case BTN_DIGIDEPTH:
     snd_lock();
-    digi_setdepth(digidepth == DIGIDEPTH_FULL ? DIGIDEPTH_CLEAN : DIGIDEPTH_FULL);
+    digi_setdepth((digidepth + 1) % 3);
     snd_unlock();
     songmodified = 1;
-    setstatusmessage(digidepth == DIGIDEPTH_FULL ? "Digi range Full: loudest samples, the SID voices are modulated completely"
-      : "Digi range Clean: samples use volume 8-15, the SID voices stay loud and clear");
+    setstatusmessage(digidepth == DIGIDEPTH_FULL ? "Digi range Full: loudest samples (volume 0-15), the SID voices are modulated completely"
+      : digidepth == DIGIDEPTH_CLEAN ? "Digi range Clean: samples use volume 8-15, the SID voices stay loud and clear"
+      : "Digi range Auto: Full with the 8580 boost (the 8580 needs it to be loud), Clean otherwise");
     break;
     case BTN_SMPEDIT: sampleeditor(); break;
     case BTN_DIGIMUTE:

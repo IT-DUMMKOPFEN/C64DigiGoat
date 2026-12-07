@@ -429,7 +429,7 @@ static int fillone(int s, short *ptr, int samples, unsigned int adparam)
     digiscopepos = 0;
   }
 
-  tdelta = clockrate * samples / samplerate;
+  tdelta = (int)((long long)clockrate * samples / samplerate);
   if (tdelta <= 0)
   {
     memset(ptr, 0, samples * sizeof(short));
@@ -472,7 +472,7 @@ static int fillone(int s, short *ptr, int samples, unsigned int adparam)
   // Loop extra cycles until all samples produced
   while (samples > 0)
   {
-    tdelta = clockrate * samples / samplerate;
+    tdelta = (int)((long long)clockrate * samples / samplerate);
     if (tdelta <= 0) tdelta = 1;
     result = clockdigi(s, tdelta, ptr, samples);
     total += result;
@@ -502,7 +502,7 @@ static void fillscope(int s, int samples, unsigned int adparam)
       return;
     }
   }
-  tdelta = clockrate * samples / samplerate;
+  tdelta = (int)((long long)clockrate * samples / samplerate);
   for (c = 0; c < NUMSIDREGS; c++)
   {
     unsigned char o = sid_getorder(c, adparam);
@@ -515,10 +515,13 @@ static void fillscope(int s, int samples, unsigned int adparam)
   }
   while (done < samples)
   {
+    int got;
     sc->scopebuf = out + done * 3;
-    delta = tdelta > 0 ? tdelta : clockrate * (samples - done) / samplerate + 1;
-    done += sc->clock(delta, scopetmp + done, samples - done);
+    delta = tdelta > 0 ? tdelta : (int)((long long)clockrate * (samples - done) / samplerate) + 1;
+    got = sc->clock(delta, scopetmp + done, samples - done);
+    done += got;
     tdelta = 0;
+    if (got <= 0) break;            // never hang on a confused scope SID
   }
   sc->scopebuf = NULL;
 }

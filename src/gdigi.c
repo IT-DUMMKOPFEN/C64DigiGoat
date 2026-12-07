@@ -13,13 +13,14 @@
 DIGISAMPLE digisample[MAX_DIGI];
 unsigned char digiinstr[MAX_INSTR];
 int digimode = DIGIMODE_AUTO;
-int digidepth = DIGIDEPTH_CLEAN;
+int digidepth = DIGIDEPTH_AUTO;
 short *digiscope = NULL;
 
 // 4 bit cache of every sample
 static unsigned char *nibcache[MAX_DIGI];
 static int nibcount[MAX_DIGI];
 static int nibdirty[MAX_DIGI];
+static int nibfull[MAX_DIGI];      // range the cache was made with
 
 static int clock_hz = 985248;
 
@@ -49,15 +50,22 @@ void digi_clearall(void)
   for (s = 1; s < MAX_DIGI; s++) digi_clearsample(s);
   memset(digiinstr, 0, sizeof digiinstr);
   digimode = DIGIMODE_AUTO;
-  digidepth = DIGIDEPTH_CLEAN;
+  digidepth = DIGIDEPTH_AUTO;
   digi_reset();
 }
 
 void digi_setdepth(int depth)
 {
   int s;
-  digidepth = depth ? DIGIDEPTH_FULL : DIGIDEPTH_CLEAN;
+  digidepth = (depth >= DIGIDEPTH_AUTO) && (depth <= DIGIDEPTH_FULL) ? depth : DIGIDEPTH_AUTO;
   for (s = 1; s < MAX_DIGI; s++) digi_dirty(s);
+}
+
+int digi_fullrange(void)
+{
+  if (digidepth == DIGIDEPTH_FULL) return 1;
+  if (digidepth == DIGIDEPTH_CLEAN) return 0;
+  return (editorInfo.sidmodel == 1) && (digi_boost());
 }
 
 int digi_setsample(int s, const char *name, const signed char *data, int len, int rate)
@@ -115,7 +123,7 @@ int digi_nibbles(int s, unsigned char *out)
   {
     int v = (c < d->length) ? d->data[c] : 0;
     int q, lo = 0;
-    if (digidepth == DIGIDEPTH_FULL)
+    if (digi_fullrange())
       q = (int)floor(v * d->volume / 100.0 / 16.0 + 8.5);
     else
     {
@@ -137,8 +145,9 @@ static const unsigned char *getnibbles(int s, int *count)
     *count = 0;
     return NULL;
   }
-  if ((nibdirty[s]) || (!nibcache[s]))
+  if ((nibdirty[s]) || (!nibcache[s]) || (nibfull[s] != digi_fullrange()))
   {
+    nibfull[s] = digi_fullrange();
     free(nibcache[s]);
     nibcache[s] = (unsigned char *)malloc(digisample[s].length + 2);
     nibcount[s] = nibcache[s] ? digi_nibbles(s, nibcache[s]) : 0;
@@ -467,7 +476,7 @@ void digi_write(FILE *f)
   int s;
   fwrite("DIGI", 4, 1, f);
   fputc(1, f);
-  fputc(digimode | (digidepth == DIGIDEPTH_FULL ? 0x10 : 0), f);
+  fputc(digimode | (digidepth == DIGIDEPTH_FULL ? 0x10 : 0) | (digidepth == DIGIDEPTH_CLEAN ? 0x20 : 0), f);
   fputc(digi_count(), f);
   for (s = 1; s < MAX_DIGI; s++)
   {
@@ -494,7 +503,8 @@ int digi_read(const unsigned char *buf, int len)
   pos = 4;
   if (buf[pos++] != 1) return 0;
   digimode = buf[pos] & 0x0f;
-  digidepth = (buf[pos++] & 0x10) ? DIGIDEPTH_FULL : DIGIDEPTH_CLEAN;
+  digidepth = (buf[pos] & 0x10) ? DIGIDEPTH_FULL : ((buf[pos] & 0x20) ? DIGIDEPTH_CLEAN : DIGIDEPTH_AUTO);
+  pos++;
   if (digimode > DIGIMODE_BOOST) digimode = DIGIMODE_AUTO;
   n = buf[pos++];
   for (i = 0; i < n; i++)
@@ -1060,7 +1070,7 @@ void digi_restore(const void *p)
   }
   memcpy(digiinstr, d->ins, sizeof digiinstr);
   digimode = d->mode & 0x0f;
-  digidepth = (d->mode >> 4) & 1;
+  digidepth = (d->mode >> 4) & 3;
 }
 
 void digi_freesnap(void *p)

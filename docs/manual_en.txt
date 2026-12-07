@@ -136,20 +136,25 @@ timing stays exact. Bad Cat and the Hülsbeck tunes use only such short samples.
 
 The mode is saved with the song and used by the exported player.
 
-## Digi range: Clean or Full
+## Digi range: Auto, Clean or Full
 
 The button next to the digi mode chooses the volume range the samples use:
 
-|  Clean     Default. The samples use the volume values 8-15 (centre 12). The three SID
+|  Auto      Default. Full when the 8580 boost is on, Clean otherwise. The 8580 has no
+|            level of its own: its samples get their level from one SID voice (voice 3),
+|            while the 6581 has a large level built in. With Clean the 8580 samples would
+|            be only about a third as loud as on the 6581; with Full they get about three
+|            quarters of it.
+|  Clean     The samples use the volume values 8-15 (centre 12). The three SID
 |            voices keep at least half of their volume while a sample plays and are
 |            modulated only half as much: they stay clear instead of sounding chopped or
-|            distorted. The samples are 6 dB quieter - with the boost of the 8580 they are
-|            still clearly audible.
+|            distorted. The samples are 6 dB quieter.
 |  Full      The samples use 0-15: the loudest samples, but the SID voices are modulated
 |            completely (silent at the lowest sample values) and sound rough.
 
-The range is saved with the song (songs of 1.0 load as Clean) and used by the editor, the
-SID/PRG export and the audio/video export alike.
+The range is saved with the song (songs of 1.0 load as Auto) and used by the editor, the
+SID/PRG export and the audio/video export alike. With Auto the exported files use the range of
+the SID model set in the editor: export for the chip you are aiming at.
 
 ## Digi instruments
 

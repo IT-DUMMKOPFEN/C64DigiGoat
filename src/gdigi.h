@@ -37,11 +37,14 @@ extern "C" {
 #define DIGIMODE_AUTO 0           // 6581: classic, 8580: boost
 #define DIGIMODE_CLASSIC 1
 #define DIGIMODE_BOOST 2
-// digi range: the volume nibbles a sample uses. Clean (default): 8-15, the
-// SID voices keep at least half their volume and are chopped much less;
-// Full: 0-15, the loudest samples, the voices are modulated completely.
-#define DIGIDEPTH_CLEAN 0
-#define DIGIDEPTH_FULL 1
+// digi range: the volume nibbles a sample uses. Clean: 8-15, the SID voices
+// keep at least half their volume and are chopped much less; Full: 0-15, the
+// loudest samples, the voices are modulated completely. Auto (default): Full
+// when the 8580 boost is on (one SID voice is all the level the 8580 has),
+// else Clean.
+#define DIGIDEPTH_AUTO 0
+#define DIGIDEPTH_CLEAN 1
+#define DIGIDEPTH_FULL 2
 
 typedef struct
 {
@@ -103,6 +106,7 @@ int digi_isinstrument(int ins);
 int digi_instrsample(int ins);
 int digi_instrmute(int ins);
 void digi_setdepth(int depth);
+int digi_fullrange(void);
 void digi_crop(int s, int a, int b);
 void digi_cutrange(int s, int a, int b);
 void digi_setlength(int s, int n);

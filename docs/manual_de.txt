@@ -154,20 +154,26 @@ kurzen Samples.
 
 Der Modus wird mit dem Song gespeichert und vom exportierten Player verwendet.
 
-## Digi-Bereich: Clean oder Full
+## Digi-Bereich: Auto, Clean oder Full
 
 Der Knopf neben dem Digi-Modus wählt den Lautstärkebereich der Samples:
 
-|  Clean     Voreinstellung. Die Samples nutzen die Lautstärkewerte 8-15 (Mitte 12). Die
+|  Auto      Voreinstellung. Full, wenn der 8580-Boost an ist, sonst Clean. Der 8580 hat
+|            keinen eigenen Pegel: seine Samples bekommen ihren Pegel von einer SID-Stimme
+|            (Stimme 3), während der 6581 einen großen Pegel eingebaut hat. Mit Clean wären
+|            die 8580-Samples nur etwa ein Drittel so laut wie auf dem 6581, mit Full
+|            erreichen sie etwa drei Viertel davon.
+|  Clean     Die Samples nutzen die Lautstärkewerte 8-15 (Mitte 12). Die
 |            drei SID-Stimmen behalten während eines Samples mindestens die halbe
 |            Lautstärke und werden nur halb so stark moduliert: sie bleiben klar, statt
-|            zerhackt oder verzerrt zu klingen. Die Samples sind 6 dB leiser - mit dem
-|            Boost des 8580 sind sie trotzdem deutlich zu hören.
+|            zerhackt oder verzerrt zu klingen. Die Samples sind 6 dB leiser.
 |  Full      Die Samples nutzen 0-15: die lautesten Samples, aber die SID-Stimmen werden
 |            vollständig moduliert (bei den tiefsten Sample-Werten stumm) und klingen rau.
 
-Der Bereich wird mit dem Song gespeichert (Songs von 1.0 laden als Clean) und gilt im Editor,
-beim SID/PRG-Export und beim Audio/Video-Export gleich.
+Der Bereich wird mit dem Song gespeichert (Songs von 1.0 laden als Auto) und gilt im Editor,
+beim SID/PRG-Export und beim Audio/Video-Export gleich. Mit Auto nutzen die exportierten
+Dateien den Bereich des im Editor eingestellten SID-Modells: exportiere für den Chip, auf den
+du zielst.
 
 ## Digi-Instrumente
 

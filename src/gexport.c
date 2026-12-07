@@ -154,6 +154,9 @@ static void render_start(RENDER *r, int rate, int stereo, int frames, int fadefr
   if (solo >= 0) sid_setvoicemask(solo, mutemask);
   sid_setvolumeimmediate(100);
 
+  // no sample of the editor (preview, a song stopped mid-sample) may run on
+  digi_reset();
+
   // Pre-roll: switch the master volume on and let the output settle, so
   // that the DC step of the 6581 (the "volume click") is not exported
   {
@@ -699,9 +702,9 @@ static int avdialog(void)
       sprintf(buf, "Fades out during the last %s", t2);
       printtext(x0 + 21, y + 1, MKCOL(8, C_PANEL), buf);
     }
-    sprintf(buf, "%d x %s, %s, %s, %s", numsids, editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL",
+    sprintf(buf, "%s + digi, %s, %s, %s", editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL",
       interpolate >= 2 ? "reSID-fp" : "reSID", interpolate & 1 ? "interpolation" : "fast sampling");
-    printtext(x0 + 3, y + 2, MKCOL(14, C_PANEL), "SIDs:");
+    printtext(x0 + 3, y + 2, MKCOL(14, C_PANEL), "SID:");
     printtext(x0 + 21, y + 2, MKCOL(8, C_PANEL), buf);
     if (avs.format == AV_MP4)
     {

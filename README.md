@@ -70,8 +70,10 @@ button of the instrument panel, Beat and Compose use it.
 ## Changes
 
 **1.0.1**
-- Digi range Clean (default): the samples use the volume values 8-15, so the three SID voices
-  stay loud and clear while samples play (Full: 0-15, the loudest samples)
+- Digi range Auto (default): Full (volume 0-15) with the 8580 boost, so the 8580 samples are
+  about twice as loud as before; Clean (8-15) on the 6581, so the SID voices stay loud and
+  clear. Clean and Full can be chosen by hand
+- Audio/video export no longer hangs (32 bit overflow with the live oscilloscope)
 - Sample editor: mark with the mouse, Crop, Cut, Loop marked, Shorten to 50-300 ms (with a
   short fade), Undo
 - Samples on the DIGI track play again: loading a sample makes its digi instrument, notes on the
