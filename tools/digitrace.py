@@ -91,6 +91,14 @@ def main():
             else:
                 state["irqen"] &= ~(value & 0x1F)
 
+    # SID model for the digi player's detection (OSC3 read): from the header
+    # (8580 when the flags say so), or --6581 / --8580
+    is8580 = (data[0x77] & 0x30) == 0x20 if off >= 0x7C else False
+    if "--6581" in args: is8580 = False
+    if "--8580" in args: is8580 = True
+    mem.subscribe_to_read([0xD41B], lambda a: 2 if is8580 else 3)
+    # raster line (PAL: 63 cycles per line, 312 lines)
+    mem.subscribe_to_read([0xD012], lambda a: (state["cycles"] // 63) % 312 & 0xFF)
     mem.subscribe_to_write(range(0xD400, 0xD420), sidw)
     mem.subscribe_to_write(range(0xDD00, 0xDD10), cia2)
     mem.subscribe_to_write(range(0xDC00, 0xDC10), cia1)

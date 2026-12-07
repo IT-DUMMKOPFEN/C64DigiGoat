@@ -113,9 +113,16 @@ C64 DigiGoat therefore has three modes (button "Digi:" in the settings bar):
 
 |  Auto      6581: Classic, 8580: Boost (the default)
 |  Classic   Only $D418, like the games of the eighties. Loud on the 6581.
-|  Boost     While a sample plays, voice 3 is held at a constant level (pulse waveform with
-|            test bit, sustain $F, not filtered). The volume register then scales this level,
-|            so the sample is loud on the 8580 and on the 6581.
+|  Boost     While a sample plays, voice 3 is held at a constant level (test bit, sustain
+|            $F, not filtered). The volume register then scales this level, so the sample is
+|            loud on the 8580 and on the 6581. On the 8580 voice 3 is held at level 0
+|            (triangle + test bit), which adds to the 8580's own small offset - about 3 to 4
+|            times louder than the full level (pulse + test bit), which works best on the 6581.
+
+The exported SID and PRG files detect the SID model on the real C64 (or in the emulator) when
+they start: with Auto they play classic on a 6581 and boost on an 8580, whatever model was set
+in the editor. The PRG shows the detected model and the digi mode on its screen. Classic and
+Boost are fixed; only the level of voice 3 follows the detected model.
 
 In boost mode voice 3 is borrowed while a sample plays: what the SID 3 track plays is not heard
 during the sample, and it continues when the sample ends. Good practice for the 8580: use voice

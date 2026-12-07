@@ -92,6 +92,41 @@ clearsid:
                 inx
                 bne clearsid
 
+        ;SID model (the digi player detects it the same way): show it and
+        ;the digi mode that the player will use on this C64
+
+                lda #$ff
+sidwait:        cmp $d012
+                bne sidwait
+                sta $d412
+                sta $d40e
+                sta $d40f
+                lda #$20
+                sta $d412
+                lda $d41b                       ;6581: 3, 8580: 2
+                and #$01
+                tay                             ;Y = 1: 6581, 0: 8580
+                lda #$00
+                sta $d412
+                ldx #$03
+sidtext:        lda txt8580,x
+                cpy #$00
+                beq sidtext2
+                lda txt6581,x
+sidtext2:       sta SCREEN+POS_SIDMODEL,x
+                dex
+                bpl sidtext
+              .IF (DGMODE == 2)
+                ldx #$04
+digitext:       lda txtboost,x
+                cpy #$00
+                beq digitext2
+                lda txtd418,x
+digitext2:      sta SCREEN+POS_DIGIMODE,x
+                dex
+                bpl digitext
+              .ENDIF
+
         ;Logo sprites
 
                 ldx #$00
@@ -529,6 +564,10 @@ spritecolors:
 
         ;Variables
 
+txt6581:        .BYTE ($36,$35,$38,$31)
+txt8580:        .BYTE ($38,$35,$38,$30)
+txtboost:       .BYTE ($02,$0f,$0f,$13,$14)
+txtd418:        .BYTE ($24,$04,$34,$31,$38)
 cursong:        .BYTE (0)
 playing:        .BYTE (0)
 frames:         .BYTE (0,0)

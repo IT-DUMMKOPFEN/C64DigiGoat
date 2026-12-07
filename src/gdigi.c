@@ -704,7 +704,7 @@ unsigned char digi_override(int reg, unsigned char value)
   {
     switch (reg)
     {
-      case 0x12: return 0x49;
+      case 0x12: return editorInfo.sidmodel ? 0x19 : 0x49;   // 8580: level 0 adds to its offset
       case 0x13: return 0x00;
       case 0x14: return 0xf0;
       case 0x17: return value & 0xfb;

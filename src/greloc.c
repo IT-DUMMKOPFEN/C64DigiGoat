@@ -1245,7 +1245,7 @@ static int packmusic(EXPORTSETTINGS *es, PACKRESULT *res)
           seterror("COULD NOT OPEN MULTI-SID PLAYROUTINE!");
           goto PRCLEANUP;
         }
-        insertdefine("DG_BOOST", digi_boost());
+        insertdefine("DG_BOOST", digimode == DIGIMODE_CLASSIC ? 0 : (digimode == DIGIMODE_BOOST ? 1 : 2));
         insertdefine("DG_NUMSMP", MAX_DIGI);
         insertdefine("DG_MINPERIOD", DIGI_MINPERIOD);
         if (!insertresource("dplayer.s"))
@@ -1886,6 +1886,8 @@ static int pianolayout = 0;
 #define POS_LENGTH ((pianolayout ? 12 : 13) * 40 + 31)
 #define POS_TIME ((pianolayout ? 13 : 14) * 40 + 13)
 #define POS_RAINBOW (7 * 40 + 1)
+#define POS_SIDMODEL ((pianolayout ? 14 : 16) * 40 + 13)
+static int posdigimode = 0;
 // Logo sprites (x/y expanded, 48x42 pixels) at column 2, row 1
 #define LOGOX (24 + 2 * 8)
 #define LOGOY (50 + 1 * 8 - 2)
@@ -1946,6 +1948,8 @@ static void buildprgscreen(C64SCREEN *s, PACKRESULT *res)
     sprintf(buf, "%s  %s  %dX SPEED", editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL", editorInfo.multiplier);
   c64text(s, 13, 16 - 2 * p, PRG_VALUE, buf);
   c64text(s, 2, 17 - 2 * p, PRG_TEXT, "DIGI:");
+  sprintf(buf, "%d SAMPLES  ", digi_count());
+  posdigimode = (17 - 2 * p) * 40 + 13 + (int)strlen(buf);
   sprintf(buf, "%d SAMPLES  %s", digi_count(), digi_boost() ? "BOOST" : "$D418");
   c64text(s, 13, 17 - 2 * p, PRG_VALUE, buf);
   sprintf(buf, "3+DIGI");
@@ -2065,6 +2069,9 @@ static int buildprgfrontend(EXPORTSETTINGS *es, PACKRESULT *res, unsigned char *
   insertdefine("POS_LENGTH", POS_LENGTH);
   insertdefine("POS_TIME", POS_TIME);
   insertdefine("POS_RAINBOW", POS_RAINBOW);
+  insertdefine("POS_SIDMODEL", POS_SIDMODEL);
+  insertdefine("POS_DIGIMODE", posdigimode);
+  insertdefine("DGMODE", digimode == DIGIMODE_CLASSIC ? 0 : (digimode == DIGIMODE_BOOST ? 1 : 2));
   insertdefine("BORDERCOL", PRG_BORDER);
   insertdefine("BGCOL", PRG_BG);
   insertdefine("LOGOX", LOGOX);

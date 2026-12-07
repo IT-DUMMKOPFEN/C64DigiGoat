@@ -127,9 +127,18 @@ der Einstellungsleiste):
 
 |  Auto      6581: Classic, 8580: Boost (voreingestellt)
 |  Classic   Nur $D418, wie die Spiele der Achtziger. Laut auf dem 6581.
-|  Boost     Während ein Sample spielt, hält Stimme 3 einen festen Pegel (Pulswelle mit
-|            Testbit, Sustain $F, ungefiltert). Das Lautstärkeregister skaliert diesen
-|            Pegel, so ist das Sample auf dem 8580 und dem 6581 laut.
+|  Boost     Während ein Sample spielt, hält Stimme 3 einen festen Pegel (Testbit, Sustain
+|            $F, ungefiltert). Das Lautstärkeregister skaliert diesen Pegel, so ist das
+|            Sample auf dem 8580 und dem 6581 laut. Auf dem 8580 hält Stimme 3 den Pegel 0
+|            (Dreieck + Testbit), der sich zum kleinen Eigen-Offset des 8580 addiert - etwa
+|            3- bis 4-mal lauter als der volle Pegel (Puls + Testbit), der auf dem 6581 am
+|            besten wirkt.
+
+Die exportierten SID- und PRG-Dateien erkennen beim Start das SID-Modell des echten C64 (oder
+des Emulators): Mit Auto spielen sie auf einem 6581 klassisch und auf einem 8580 mit Boost,
+egal welches Modell im Editor eingestellt war. Das PRG zeigt das erkannte Modell und den
+Digi-Modus auf seinem Bildschirm an. Classic und Boost bleiben fest; nur der Pegel von Stimme 3
+richtet sich nach dem erkannten Modell.
 
 Im Boost-Modus wird Stimme 3 ausgeliehen, solange ein Sample spielt: was die Spur SID 3
 spielt, ist während des Samples nicht zu hören und geht weiter, wenn das Sample endet. Für den

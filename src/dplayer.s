@@ -17,16 +17,56 @@
 ; (control register: test bit on, waveform off, gate unchanged), so that the
 ; $D418 writes do not modulate the music.
 ;
-; The NMI vector is set at $0318 (KERNAL on) and $FFFA (KERNAL off). On the
-; 8580 (DG_BOOST = 1) voice 3 is held at a constant level while a sample plays
-; (pulse + test bit, sustain F), so that the volume changes are audible.
+; The NMI vector is set at $0318 (KERNAL on) and $FFFA (KERNAL off).
+; DG_BOOST: 0 = classic, 1 = boost, 2 = auto (boost on an 8580, classic on a
+; 6581). dg_init detects the SID model. In boost mode voice 3 is held at a
+; constant level while a sample plays (test bit, sustain F), so that the volume
+; changes are audible on the 8580 too: the 8580 gets level 0 (triangle + test),
+; which adds to its own offset, the 6581 the full level (pulse + test).
 ;
 ; NOTE: Like the GoatTracker playroutine this code does not fall under the GPL.
 ; Use it, or song binaries created from it, freely for any purpose.
 ;-------------------------------------------------------------------------------
 
 dg_init:        pha
-                lda #$7f
+                lda dg_detected                 ;SID model detection (once)
+                bne dg_initdone
+                php
+                sei
+                lda #$ff                        ;not on a badline: the timing
+dg_initwait:    cmp $d012                       ;between the writes and the
+                bne dg_initwait                 ;read decides
+                sta $d412
+                sta $d40e
+                sta $d40f
+                lda #$20
+                sta $d412
+                lda $d41b                       ;6581: 3, 8580: 2
+                plp
+                and #$01
+                eor #$01
+                sta dg_is8580
+                ldx #$49
+                tay
+                beq dg_init6581
+                ldx #$19
+dg_init6581:    stx dg_wave
+              .IF (DG_BOOST == 2)
+                sta dg_boostf
+              .ELSE
+                lda #DG_BOOST
+                sta dg_boostf
+              .ENDIF
+                ldx #$f0
+                lda dg_boostf
+                beq dg_initcl
+                ldx #$70
+dg_initcl:      stx dg_ormv
+                lda #$00
+                sta $d412
+                lda #$01
+                sta dg_detected
+dg_initdone:    lda #$7f
                 sta $dd0d
                 lda #$00
                 sta $dd0e
@@ -76,18 +116,16 @@ dg_copyv3:      lda ghostregs+$14
 dg_copyactive:
                 lda ghostregs+$18
                 sta dg_rest+1
-              .IF (DG_BOOST != 0)
-                and #$70
+                and dg_ormv
                 sta dg_or1+1
                 sta dg_src2+8
+                lda dg_boostf
+                beq dg_copycl
                 lda ghostregs+$17
                 and #$fb
                 sta $d417
-              .ELSE
-                and #$f0
-                sta dg_or1+1
-                sta dg_src2+8
-                lda ghostregs+$14
+                jmp dg_mutes
+dg_copycl:      lda ghostregs+$14
                 sta $d414
                 lda ghostregs+$13
                 sta $d413
@@ -95,8 +133,7 @@ dg_copyactive:
                 sta $d412
                 lda ghostregs+$17
                 sta $d417
-              .ENDIF
-                lda dg_mute
+dg_mutes:       lda dg_mute
                 beq dg_mutex
                 and #$20
                 beq dg_mute2
@@ -111,8 +148,8 @@ dg_mute2:       lda dg_mute
                 and #$01
                 ora #$08
                 sta $d40b
-dg_mute3:
-              .IF (DG_BOOST == 0)
+dg_mute3:       lda dg_boostf
+                bne dg_mutex
                 lda dg_mute
                 and #$80
                 beq dg_mutex
@@ -120,7 +157,6 @@ dg_mute3:
                 and #$01
                 ora #$08
                 sta $d412
-              .ENDIF
 dg_mutex:       rts
 
 dg_dopend:      ldy dg_pend
@@ -177,21 +213,18 @@ dg_start2:      sty dg_br+1
                 sta $dd05
                 lda ghostregs+$18
                 sta dg_rest+1
-              .IF (DG_BOOST != 0)
-                and #$70
-              .ELSE
-                and #$f0
-              .ENDIF
+                and dg_ormv
                 sta dg_or1+1
                 sta dg_src2+8
-              .IF (DG_BOOST != 0)
+                lda dg_boostf
+                beq dg_start3
                 lda #$00
                 sta $d413
                 lda #$f0
                 sta $d414
-                lda #$49
+                lda dg_wave
                 sta $d412
-              .ENDIF
+dg_start3:
                 lda #$01
                 sta dg_active
                 lda #$11
@@ -395,6 +428,11 @@ dg_curctrl:     .BYTE (0)
 dg_running:     .BYTE (0)
 dg_newsmp:      .BYTE (0)
 dg_newmute:     .BYTE (0)
+dg_detected:    .BYTE (0)
+dg_is8580:      .BYTE (0)
+dg_boostf:      .BYTE (0)
+dg_wave:        .BYTE ($49)
+dg_ormv:        .BYTE ($f0)
 dg_mute:        .BYTE (0)
 dg_newper:      .BYTE (0,0)
 dg_lastf:       .BYTE (0,0)
