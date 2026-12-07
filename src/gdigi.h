@@ -104,6 +104,10 @@ void sample_loadwav(void);
 void samplelibrary(void);
 void sampleeditor(void);
 
+void *digi_save(void);
+void digi_restore(const void *p);
+void digi_freesnap(void *p);
+
 // song file block
 void digi_write(FILE *f);
 int digi_read(const unsigned char *buf, int len);

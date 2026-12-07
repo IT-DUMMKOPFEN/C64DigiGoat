@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "goattrk2.h"
 #include "gsgcomp.h"
 #include "gsgbuild.h"
@@ -1149,6 +1150,61 @@ int sg_buildsongs(COMP **subs, int nsubs, int writeto, char *err, int errsize)
     }
     editorInfo.sidmodel = model == 8580 ? 1 : 0;
     countpatternlengths();
+    // C64 DigiGoat: the digi track with digi drums for the whole song
+    digi_ensurechannels();
+    {
+      char derr[200];
+      int s2;
+      int sidx = (c->styleidx >= 0) && (c->styleidx < sg_numstyles) ? c->styleidx : 0;
+      for (s2 = 0; s2 < MAX_SONGS; s2++)
+        if ((songlen[s2][0]) && (s2 > 0)) break;
+      editorInfo.esnum = 0;
+      derr[0] = 0;
+      // 8580 boost: voice 3 holds the digi level while samples play. If it
+      // only plays SID drums (layout "KB+L+D"), the digi drums replace them.
+      if ((digi_boost()) && (!c->sids || c->sids == 1))
+      {
+        static const char *dw[] = {"kick", "snare", "hat", "clap", "crash", "tom", "ride", "perc", "cowbell", "rim", "cabasa", "claves", "drum", "kuhglocke", NULL};
+        int onlydrums = 1, any = 0, d2, r2, sub2;
+        for (sub2 = 0; (sub2 < MAX_SONGS) && (onlydrums); sub2++)
+          for (d2 = 0; (d2 < songlen[sub2][2]) && (onlydrums); d2++)
+          {
+            int p2 = songorder[sub2][2][d2];
+            if (p2 >= MAX_PATT) continue;
+            for (r2 = 0; r2 < pattlen[p2]; r2++)
+            {
+              int in2 = pattern[p2][r2 * 4 + 1], w2, hit = 0;
+              char lname[MAX_INSTRNAMELEN + 1];
+              if ((!in2) || (pattern[p2][r2 * 4] == REST)) continue;
+              for (w2 = 0; (w2 < MAX_INSTRNAMELEN) && (instr[in2].name[w2]); w2++) lname[w2] = tolower((unsigned char)instr[in2].name[w2]);
+              lname[w2] = 0;
+              for (w2 = 0; dw[w2]; w2++) if (strstr(lname, dw[w2])) hit = 1;
+              if (!hit) { onlydrums = 0; break; }
+              any = 1;
+            }
+          }
+        if ((onlydrums) && (any))
+        {
+          for (sub2 = 0; sub2 < MAX_SONGS; sub2++)
+            for (d2 = 0; d2 < songlen[sub2][2]; d2++)
+            {
+              int p2 = songorder[sub2][2][d2];
+              if (p2 >= MAX_PATT) continue;
+              for (r2 = 0; r2 < pattlen[p2]; r2++)
+              {
+                unsigned char *q2 = &pattern[p2][r2 * 4];
+                if ((q2[2] == CMD_SETTEMPO) || (q2[2] == CMD_FUNKTEMPO)) { q2[0] = REST; q2[1] = 0; continue; }
+                q2[0] = REST; q2[1] = q2[2] = q2[3] = 0;
+              }
+            }
+          if (getenv("GG_DIGIDEBUG")) fprintf(stderr, "SID drums of voice 3 replaced by digi drums\n");
+        }
+      }
+      if (!beat_digisong(sg_styles[sidx].key, sg_styles[sidx].name, c->seed, derr, sizeof derr))
+        fprintf(stderr, "digi drums: %s\n", derr);
+      else if (getenv("GG_DIGIDEBUG")) fprintf(stderr, "digi drums ok: %d samples, ch3 len %d\n", digi_count(), songlen[0][DIGI_CHN]);
+      countpatternlengths();
+    }
   }
   freepatterns();
   return 1;

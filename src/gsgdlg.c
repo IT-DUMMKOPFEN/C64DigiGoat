@@ -452,6 +452,7 @@ typedef struct
   EDITOR_INFO ei;
   CHN_EDITOR_INFO chei[MAX_CHN];
   unsigned char mute[MAX_CHN];
+  void *digi;
 } FULLSNAP;
 
 static void fullsave(FULLSNAP *s)
@@ -473,6 +474,8 @@ static void fullsave(FULLSNAP *s)
   s->numsids = numsids;
   s->modified = songmodified;
   s->ei = editorInfo;
+  if (s->digi) digi_freesnap(s->digi);
+  s->digi = digi_save();
   for (c = 0; c < MAX_CHN; c++)
   {
     s->chei[c] = editorUndoInfo.editorInfo[c];
@@ -484,6 +487,9 @@ static void fullrestore(const FULLSNAP *s)
 {
   int c;
   setnumsids(s->numsids);
+  snd_lock();
+  digi_restore(s->digi);
+  snd_unlock();
   memcpy(instr, s->instr, sizeof instr);
   memcpy(ltable, s->l, sizeof ltable);
   memcpy(rtable, s->r, sizeof rtable);
@@ -695,7 +701,7 @@ void compose_keep(COMP *c, int variant, unsigned seed, const char *what)
   undoInitAllAreas();
   songmodified = 1;
   loadedsongfilename[0] = 0;
-  snprintf(nm, sizeof nm, "%s_%s_%u%s", sg_styles[variant].key, c->title, seed, numsids > 2 ? ".ggt" : ".sng");
+  snprintf(nm, sizeof nm, "%s_%s_%u%s", sg_styles[variant].key, c->title, seed, ".dgg");
   for (p = nm; *p; p++)
     if ((*p == ' ') || (*p == '/') || (*p == '\\') || (*p == ':')) *p = '_';
     else if ((*p >= 'A') && (*p <= 'Z')) *p += 32;
@@ -1273,8 +1279,7 @@ void composedialog(void)
         else snprintf(buf, sizeof buf, "Subgenre    " GS_PREV " %s " GS_NEXT "  %d/%d", sg_styles[gfirst + g_sub].sub, g_sub + 1, gcount);
         break;
         case O_LEN: snprintf(buf, sizeof buf, "Length      " GS_PREV " %d:%02d " GS_NEXT "  (1 to 10 minutes)", g_seconds / 60, g_seconds % 60); break;
-        case O_SIDS: snprintf(buf, sizeof buf, "SIDs        " GS_PREV " %d " GS_NEXT "  (%d voices%s)", g_sids, g_sids * 3,
-                              g_sids == 6 ? ", saved as an 8-SID song" : ""); break;
+        case O_SIDS: snprintf(buf, sizeof buf, "Tracks      1 SID (3 voices) + digi track with digi drums"); g_sids = 1; break;
         case O_VOICES: snprintf(buf, sizeof buf, "Voices      " GS_PREV " %s " GS_NEXT, g_voices == 3 ? "All voices" : "Voice 3 free for sound effects"); break;
         case O_CHIP: snprintf(buf, sizeof buf, "SID chip    " GS_PREV " %s " GS_NEXT, g_chip ? "8580" : "6581"); break;
         case O_SUBT: snprintf(buf, sizeof buf, "Subtunes    " GS_PREV " %s " GS_NEXT, g_subtunes ? "3: title, in-game, game over jingle" : "Off"); break;
@@ -1509,12 +1514,7 @@ void composedialog(void)
             break;
             case O_SIDS:
             {
-              static const int sv[5] = {1, 2, 4, 6, 8};
-              int i;
-              for (i = 0; i < 5; i++)
-                if (sv[i] == g_sids) break;
-              i = (i + d + 5) % 5;
-              g_sids = sv[i];
+              g_sids = 1;   // C64 DigiGoat: always 1 SID + the digi track
             }
             break;
             case O_VOICES: g_voices = g_voices == 3 ? 2 : 3; break;

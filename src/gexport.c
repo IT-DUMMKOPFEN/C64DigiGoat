@@ -462,7 +462,7 @@ static int rendermp4(const char *name, int frames, int fadeframes, char *error, 
   int videoframes;
 
   videoframes = (int)(frames / playfps() * fps + 0.5);
-  sprintf(info, "%d SID%s  \xb7  %s  \xb7  %s  \xb7  Subtune %d", numsids, numsids > 1 ? "s" : "",
+  sprintf(info, "%s + digi track  \xb7  %s  \xb7  Subtune %d",
     editorInfo.sidmodel ? "MOS 8580" : "MOS 6581", editorInfo.ntsc ? "NTSC" : "PAL", avs.subtune + 1);
   memset(&vp, 0, sizeof vp);
   vp.filename = name;
@@ -485,6 +485,13 @@ static int rendermp4(const char *name, int frames, int fadeframes, char *error, 
   {
     int n = render_frame(&r, buf);
     video_addaudio(v, buf, n);
+    // the digi track: its 4 bit output as the scope of the ghost voice
+    if (digiscope)
+    {
+      int k2;
+      for (k2 = 0; (k2 < n) && (k2 < 4096); k2++)
+        scope[(4096 + k2) * 3] = digiscope[k2] < 0 ? 0 : (digiscope[k2] * 2 - 15) * 128;
+    }
     video_addscope(v, scope, 4096, n);
     if (!video_update(v, 0)) break;
     if ((r.frame & 3) == 0)
@@ -827,8 +834,8 @@ static void stemname(char *dest, const char *name, int s, int v)
   base[MAX_PATHNAME - 1] = 0;
   dot = strrchr(base, '.');
   if (dot) *dot = 0;
-  if (numsids > 1) snprintf(dest, MAX_PATHNAME, "%s_sid%d_voice%d.wav", base, s + 1, v + 1);
-  else snprintf(dest, MAX_PATHNAME, "%s_voice%d.wav", base, v + 1);
+  (void)s;
+  snprintf(dest, MAX_PATHNAME, "%s_voice%d.wav", base, v + 1);
 }
 
 // Render with the current settings. Returns 1 ok, 0 cancelled, -1 error.
@@ -850,25 +857,37 @@ static int doavexport(const char *name, char *error, int errorsize)
   {
     case AV_WAV:
     {
-      double scale = avs.stems ? 1.0 / (1 + numsids) : 1.0;
-      int s, v;
+      double scale = avs.stems ? 1.0 / 5 : 1.0;
+      int v;
       result = renderwavpass(name, "Rendering WAV...", len.frames, len.fadeframes, avs.stereo, -1, 0, 0, scale);
       if (result < 0) snprintf(error, errorsize, "Cannot write %s", name);
       if ((result > 0) && (avs.stems))
       {
-        for (s = 0; (s < numsids) && (result > 0); s++)
+        // C64 DigiGoat: the 3 SID voices and the digi track
+        for (v = 0; (v < 3) && (result > 0); v++)
         {
-          for (v = 0; (v < 3) && (result > 0); v++)
-          {
-            char sn[MAX_PATHNAME];
-            char what[80];
-            stemname(sn, name, s, v);
-            if (numsids > 1) sprintf(what, "Rendering SID %d voice %d...", s + 1, v + 1);
-            else sprintf(what, "Rendering voice %d...", v + 1);
-            result = renderwavpass(sn, what, len.frames, len.fadeframes, 0, s, 7 & ~(1 << v),
-              scale * (1 + s + v / 3.0), scale / 3);
-            if (result < 0) snprintf(error, errorsize, "Cannot write %s", sn);
-          }
+          char sn[MAX_PATHNAME];
+          char what[80];
+          stemname(sn, name, 0, v);
+          sprintf(what, "Rendering voice %d...", v + 1);
+          result = renderwavpass(sn, what, len.frames, len.fadeframes, 0, 0, 7 & ~(1 << v),
+            scale * (1 + v), scale);
+          if (result < 0) snprintf(error, errorsize, "Cannot write %s", sn);
+        }
+        if (result > 0)
+        {
+          char sn[MAX_PATHNAME], *dot;
+          unsigned char oldmute[3];
+          int k;
+          strncpy(sn, name, MAX_PATHNAME - 12);
+          sn[MAX_PATHNAME - 12] = 0;
+          dot = strrchr(sn, '.');
+          if (dot) *dot = 0;
+          strcat(sn, "_digi.wav");
+          for (k = 0; k < 3; k++) { oldmute[k] = chn[k].mute; chn[k].mute = 1; }
+          result = renderwavpass(sn, "Rendering the digi track...", len.frames, len.fadeframes, 0, -1, 0, scale * 4, scale);
+          for (k = 0; k < 3; k++) chn[k].mute = oldmute[k];
+          if (result < 0) snprintf(error, errorsize, "Cannot write %s", sn);
         }
       }
     }

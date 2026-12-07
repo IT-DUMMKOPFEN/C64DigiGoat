@@ -24,6 +24,8 @@ int songvalid(int s);
 int countsongs(void);
 void setnumsids(int n);
 void digi_ensurechannels(void);
+void digi_hidetrack(void);
+void digi_showtrack(void);
 int channelhasdata(int c);
 void clearinactivechannels(void);
 

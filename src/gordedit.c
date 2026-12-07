@@ -769,7 +769,7 @@ static void draw(const LAYOUT *l)
       buf[l->cw * 3] = 0;
       printtext(x, 3, MKCOL(7, C_PANEL), buf);
     }
-    sprintf(buf, "%d.%d", c / 3 + 1, c % 3 + 1);
+    if (c == DIGI_CHN) strcpy(buf, "DG"); else sprintf(buf, "S%d", c + 1);
     printblankc(x, 4, hdr, l->cw - 1);
     printtext(x + 1, 4, MKCOL(c == curv ? 7 : C_HEADERTEXT, C_HEADER), buf);
     if ((c % 3 == 0) && (c > l->v0)) printglyph(x - 1, 4, MKCOL(14, C_PANEL), GS_VLINE[0]);

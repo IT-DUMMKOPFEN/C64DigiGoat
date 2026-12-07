@@ -210,6 +210,7 @@ void instrumentcommands(void)
 void clearinstr(int num)
 {
   memset(&instr[num], 0, sizeof(INSTR));
+  if ((num >= 0) && (num < MAX_INSTR)) digiinstr[num] = 0;
   if (num)
   {
     if (editorInfo.multiplier)

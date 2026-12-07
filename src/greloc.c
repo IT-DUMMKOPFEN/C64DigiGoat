@@ -1939,19 +1939,16 @@ static void buildprgscreen(C64SCREEN *s, PACKRESULT *res)
   c64text(s, 2, 14 - p, PRG_TEXT, "TIME:");
   c64text(s, 13, 14 - p, PRG_HILITE, "00:00");
 
-  c64text(s, 2, 16 - 2 * p, PRG_TEXT, "SIDS:");
-  sprintf(buf, "%d X %s  %s  %s", numsids, editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL",
+  c64text(s, 2, 16 - 2 * p, PRG_TEXT, "SID:");
+  sprintf(buf, "%s  %s  %s", editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL",
     editorInfo.multiplier ? (editorInfo.multiplier == 1 ? "1X SPEED" : "MULTISPEED") : "25HZ");
   if (editorInfo.multiplier > 1)
-    sprintf(buf, "%d X %s  %s  %dX SPEED", numsids, editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL", editorInfo.multiplier);
+    sprintf(buf, "%s  %s  %dX SPEED", editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL", editorInfo.multiplier);
   c64text(s, 13, 16 - 2 * p, PRG_VALUE, buf);
-  c64text(s, 2, 17 - 2 * p, PRG_TEXT, numsids > 1 ? "ADDRESSES:" : "ADDRESS:");
-  for (c = 0; c < numsids; c++)
-  {
-    sprintf(buf, "$%04X", numsids > 1 ? sidaddr_export(c) : sidaddr_export(0));
-    c64text(s, 13 + (c % 4) * 6, 17 - 2 * p + c / 4, PRG_VALUE, buf);
-  }
-  sprintf(buf, "%d", numchannels);
+  c64text(s, 2, 17 - 2 * p, PRG_TEXT, "DIGI:");
+  sprintf(buf, "%d SAMPLES  %s", digi_count(), digi_boost() ? "BOOST" : "$D418");
+  c64text(s, 13, 17 - 2 * p, PRG_VALUE, buf);
+  sprintf(buf, "3+DIGI");
   if (p)
   {
     int h, k;
@@ -2232,23 +2229,7 @@ static int exportdialog(EXPORTSETTINGS *es)
     rows[numrows++] = 0;
     rows[numrows++] = 1;
     rows[numrows++] = 2;
-    if (numsids == 1)
-    {
-      if (es->format != EXP_SID) rows[numrows++] = 3;
-    }
-    else if (es->format == EXP_SID)
-    {
-      if (numsids == 2) rows[numrows++] = 4;
-      else
-      {
-        rows[numrows++] = 5;
-        rows[numrows++] = 6;
-      }
-    }
-    else
-    {
-      for (c = 0; c < numsids; c++) rows[numrows++] = 20 + c;
-    }
+    // C64 DigiGoat: SID 1 at $D400, the digi track needs no SID
     if (es->format == EXP_PRGPLAYER) rows[numrows++] = 7;
     for (c = 0; c < MAX_OPTIONS; c++)
     {
@@ -2286,6 +2267,8 @@ static int exportdialog(EXPORTSETTINGS *es)
     {
       for (c = 0; c < numsids; c++) addrs[c] = numsids == 1 ? sidaddress : sidaddr[c];
     }
+    addrs[0] = 0xd400;
+    addrok = 1;
 
     printstatus();
     dlg_drawframe(x0, y0, w, h, "Export music");
@@ -2370,25 +2353,22 @@ static int exportdialog(EXPORTSETTINGS *es)
     }
 
     // Information
-    printtext(x0 + 3, y0 + 9, MKCOL(14, C_PANEL), "SIDs:");
-    sprintf(buf, "%d x %s, %s, %s", numsids, editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL",
+    printtext(x0 + 3, y0 + 6, MKCOL(14, C_PANEL), "SID:");
+    sprintf(buf, "$D400, %s, %s, %s", editorInfo.sidmodel ? "8580" : "6581", editorInfo.ntsc ? "NTSC" : "PAL",
       editorInfo.multiplier ? (editorInfo.multiplier == 1 ? "1x speed" : "multispeed") : "25Hz");
-    printtext(x0 + 21, y0 + 9, MKCOL(8, C_PANEL), buf);
-    if (numsids > 1)
-    {
-      int ghost = !directlayout(addrs, numsids);
-      sprintf(buf, "%s", ghost ? "Register buffer (any address layout, +1 frame latency)" : "Direct register writes (SIDs are $20 apart)");
-      printtext(x0 + 3, y0 + 10, MKCOL(14, C_PANEL), "Playroutine:");
-      printtext(x0 + 21, y0 + 10, MKCOL(8, C_PANEL), buf);
-    }
+    printtext(x0 + 21, y0 + 6, MKCOL(8, C_PANEL), buf);
+    printtext(x0 + 3, y0 + 7, MKCOL(14, C_PANEL), "Digi track:");
+    sprintf(buf, "%d samples, %d bytes, NMI (CIA 2 timer A) on $D418, %s", digi_count(), digi_totalbytes(),
+      digi_boost() ? "boost (voice 3 = level)" : "classic");
+    printtext(x0 + 21, y0 + 7, MKCOL(8, C_PANEL), buf);
+    printtext(x0 + 3, y0 + 8, MKCOL(14, C_PANEL), "Vectors:");
+    printtext(x0 + 21, y0 + 8, MKCOL(8, C_PANEL), "NMI at $0318 (KERNAL on) and $FFFA (KERNAL off)");
+    printtext(x0 + 3, y0 + 9, MKCOL(14, C_PANEL), "Playroutine:");
+    printtext(x0 + 21, y0 + 9, MKCOL(8, C_PANEL), "Register buffer (+1 frame), the digi player keeps it in sync");
     if (es->format == EXP_SID)
     {
-      sprintf(buf, "PSID v%d%s", numsids == 1 ? 2 : (numsids == 2 ? 3 : 5),
-        numsids > 2 ? "  (multi-SID format of the HVSC SID file specification)" : "");
       printtext(x0 + 3, y0 + 11, MKCOL(14, C_PANEL), "File format:");
-      printtext(x0 + 21, y0 + 11, MKCOL(8, C_PANEL), buf);
-      if (!addrok)
-        printtext(x0 + 3, y0 + 12, MKCOL(12, C_PANEL), "This layout cannot hold this many SIDs - choose another one.");
+      printtext(x0 + 21, y0 + 11, MKCOL(8, C_PANEL), "RSID v2 (real C64 environment: the samples need the NMI)");
     }
     if (es->format == EXP_PRGPLAYER)
     {

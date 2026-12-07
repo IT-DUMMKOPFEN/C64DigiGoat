@@ -25,7 +25,7 @@ static int instrempty(int i)
 {
   INSTR *p = &instr[i];
   return (!p->ad) && (!p->sr) && (!p->ptr[0]) && (!p->ptr[1]) && (!p->ptr[2]) && (!p->ptr[3]) &&
-         (!p->vibdelay) && (!p->gatetimer) && (!p->firstwave) && (!p->name[0]);
+         (!p->vibdelay) && (!p->name[0]) && (!digiinstr[i]);
 }
 
 // A digi instrument for sample s: an existing one, else the first free slot.

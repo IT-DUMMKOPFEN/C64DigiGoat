@@ -127,6 +127,39 @@ void digi_ensurechannels(void)
   songmodified = 0;
 }
 
+// Tools that only know SID voices (Improve, Bass) see 3 channels; the
+// digi track (channel 3) stays untouched in memory meanwhile
+static int hiddenepchn = -1, hiddeneschn = -1;
+static int trackhidden = 0;
+
+void digi_hidetrack(void)
+{
+  if (numchannels != 4) return;
+  numsids = 1;
+  numchannels = 3;
+  trackhidden = 1;
+  hiddenepchn = editorInfo.epchn;
+  hiddeneschn = editorInfo.eschn;
+  if (editorInfo.epchn >= 3) editorInfo.epchn = 0;
+  if (editorInfo.eschn >= 3) editorInfo.eschn = 0;
+  if (editorInfo.epmarkchn >= 3) editorInfo.epmarkchn = -1;
+  if (editorInfo.esmarkchn >= 3) editorInfo.esmarkchn = -1;
+}
+
+void digi_showtrack(void)
+{
+  if ((numsids == 1) && (numchannels == 3))
+  {
+    numsids = 2;
+    numchannels = 4;
+    if (hiddenepchn == DIGI_CHN) editorInfo.epchn = DIGI_CHN;
+    if (hiddeneschn == DIGI_CHN) editorInfo.eschn = DIGI_CHN;
+  }
+  else digi_ensurechannels();
+  hiddenepchn = hiddeneschn = -1;
+  trackhidden = 0;
+}
+
 // Change the amount of SIDs (1, 2, 4 or 8). New channels get their own
 // empty patterns in all existing subtunes, removed channels are cleared.
 void setnumsids(int n)
@@ -1412,6 +1445,7 @@ typedef struct
   unsigned char l[MAX_TABLES][MAX_TABLELEN];
   unsigned char r[MAX_TABLES][MAX_TABLELEN];
   unsigned char patt[MAX_PATT][MAX_PATTROWS*4+4];
+  void *digi;
 } SONGDATA;
 
 void *songdata_save(void)
@@ -1422,6 +1456,7 @@ void *songdata_save(void)
   memcpy(d->l, ltable, sizeof ltable);
   memcpy(d->r, rtable, sizeof rtable);
   memcpy(d->patt, pattern, sizeof pattern);
+  d->digi = digi_save();
   return d;
 }
 
@@ -1433,10 +1468,14 @@ void songdata_restore(const void *data)
   memcpy(ltable, d->l, sizeof ltable);
   memcpy(rtable, d->r, sizeof rtable);
   memcpy(pattern, d->patt, sizeof pattern);
+  snd_lock();
+  digi_restore(d->digi);
+  snd_unlock();
 }
 
 void songdata_free(void *data)
 {
+  if (data) digi_freesnap(((SONGDATA *)data)->digi);
   free(data);
 }
 
@@ -2165,8 +2204,11 @@ void findduplicatepatterns(void)
 void optimizeeverything(int oi, int ot)
 {
   int c, d, e;
+  int hid = trackhidden && (numchannels == 3);
 
   stopsong();
+  // the digi track counts even while a tool hides it
+  if (hid) { numsids = 2; numchannels = 4; }
 
   findduplicatepatterns();
 
@@ -2199,6 +2241,8 @@ void optimizeeverything(int oi, int ot)
         if (c < MAX_INSTR-2)
         {
           memmove(&instr[c], &instr[c+1], (MAX_INSTR-2-c) * sizeof(INSTR));
+          memmove(&digiinstr[c], &digiinstr[c+1], (MAX_INSTR-2-c));
+          digiinstr[MAX_INSTR-2] = 0;
           clearinstr(MAX_INSTR-2);
           for (d = 0; d < MAX_PATT; d++)
           {
@@ -2217,6 +2261,7 @@ void optimizeeverything(int oi, int ot)
   {
     for (c = 0; c < MAX_TABLES; c++) optimizetable(c);
   }
+  if (hid) { numsids = 1; numchannels = 3; }
 }
 
 void mergesong(void)

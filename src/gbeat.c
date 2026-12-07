@@ -995,6 +995,46 @@ static int render(ROWEV *ev, int rows, int r16)
   return 1;
 }
 
+// C64 DigiGoat: on the DIGI track the beat uses digi samples from the
+// built-in library (loaded into free sample slots, one digi instrument each)
+static int beatdigi = 0;
+
+static int digidrumins(int role, int kit, char *err, int errsize)
+{
+  static const char *names[BR_NUM] = {"Kick Electro", "Snare", "Clap", "HiHat closed", "HiHat open",
+                                      "Tom", "Tom", "Tom", "Rimshot", "Crash"};
+  const char *nm = names[role];
+  int s, lib, ins;
+  if ((role == BR_KICK) && ((kit == KIT_808) || (kit == KIT_ROCK))) nm = "Kick 808";
+  for (s = 1; s < MAX_DIGI; s++)
+    if ((digisample[s].length) && (!strcmp(digisample[s].name, nm))) break;
+  if (s >= MAX_DIGI)
+  {
+    lib = digi_libfind(nm);
+    s = digi_firstfree();
+    if ((lib < 0) || (!s) || (!digi_libload(lib, s)))
+    {
+      snprintf(err, errsize, "No free sample slot for \"%s\"", nm);
+      return 0;
+    }
+  }
+  ins = sample_digiinstrument(s, 1);
+  if (!ins) snprintf(err, errsize, "No free instrument for the digi sample \"%s\"", nm);
+  return ins;
+}
+
+static int beatnote(int role)
+{
+  if (!beatdigi) return rolenote[role];
+  switch (role)
+  {
+    case BR_TOMH: return 52;
+    case BR_TOMM: return 48;
+    case BR_TOML: return 43;
+  }
+  return DIGI_DEFNOTE;
+}
+
 // the instruments for the events (missing ones are generated); 0 = error
 static int makeslots(const ROWEV *ev, int rows, char *err, int errsize, int tempo)
 {
@@ -1002,6 +1042,25 @@ static int makeslots(const ROWEV *ev, int rows, char *err, int errsize, int temp
   memset(need, 0, sizeof need);
   for (r = 0; r < rows; r++)
     if (ev[r].role >= 0) need[ev[r].role][ev[r].level] = 1;
+
+  if (beatdigi)
+  {
+    snd_lock();
+    for (r = 0; r < BR_NUM; r++)
+    {
+      int ins = 0;
+      for (l = 0; l < BL_NUM; l++)
+      {
+        genslot[r][l] = 0;
+        if (!need[r][l]) continue;
+        if (!ins) ins = digidrumins(r, kit, err, errsize);
+        if (!ins) { snd_unlock(); return 0; }
+        genslot[r][l] = ins;
+      }
+    }
+    snd_unlock();
+    return 1;
+  }
 
   // instruments per role and level
   for (r = 0; r < BR_NUM; r++)
@@ -1042,6 +1101,7 @@ static int makeslots(const ROWEV *ev, int rows, char *err, int errsize, int temp
 // instruments are generated. Returns the number of rows, 0 on error.
 static int writebeat(int chn, char *err, int errsize)
 {
+  beatdigi = (chn == DIGI_CHN);
   static ROWEV ev[MAX_PATTROWS];
   int patt = chnpattern(chn), rows = pattlen[patt], r16 = currows16(chn);
   int r, tempo = songtempo(chn);
@@ -1066,7 +1126,7 @@ static int writebeat(int chn, char *err, int errsize)
     }
     if (ev[r].role >= 0)
     {
-      q[0] = FIRSTNOTE + rolenote[ev[r].role];
+      q[0] = FIRSTNOTE + beatnote(ev[r].role);
       q[1] = genslot[ev[r].role][ev[r].level];
     }
   }
@@ -1420,6 +1480,7 @@ static int ws_patternfree(int p, const unsigned char *reserved)
 // commands are kept). Returns the rows, 0 on error
 static int writesongbeat(int chn, char *err, int errsize)
 {
+  beatdigi = (chn == DIGI_CHN);
   static unsigned char reserved[MAX_PATT];
   static unsigned char tcmd[WS_MAXROWS + 1], tdat[WS_MAXROWS + 1];
   int sub = editorInfo.esnum, plen, start, n = 0, k, d, row, rep, old[MAX_SONGLEN], nold = 0;
@@ -1481,7 +1542,7 @@ static int writesongbeat(int chn, char *err, int errsize)
       w[1] = w[2] = w[3] = 0;
       if (wev[rr].role >= 0)
       {
-        w[0] = FIRSTNOTE + rolenote[wev[rr].role];
+        w[0] = FIRSTNOTE + beatnote(wev[rr].role);
         w[1] = genslot[wev[rr].role][wev[rr].level];
       }
       if (tcmd[rr]) { w[2] = tcmd[rr]; w[3] = tdat[rr]; }
@@ -2134,4 +2195,50 @@ done:
   key = 0;
   rawkey = 0;
   printmainscreen();
+}
+
+// ---------------------------------------------------------------------------
+// C64 DigiGoat: digi drums for the whole song on the DIGI track (after
+// "Compose"): the beat genre that fits the style of the composer
+// ---------------------------------------------------------------------------
+
+static int digibeatgenre(const char *key, const char *name)
+{
+  static const struct { const char *k; const char *g; } map[] = {
+    {"techno", "Techno"}, {"house", "House"}, {"trance", "Techno"}, {"dnb", "Drum & Bass"},
+    {"dubstep", "Hip-Hop"}, {"synthpop", "Electro"}, {"synthwave", "Chiptune"}, {"eurodance", "House"},
+    {"rock", "Rock"}, {"metal", "Metal"}, {"hiphop", "Hip-Hop"}, {"funk", "Funk"}, {"disco", "Funk"},
+    {"reggae", "Reggae"}, {"latin", "Latin"}, {"ebm", "EBM"}, {"electro", "Electro"}, {"chip", "Chiptune"},
+    {"game", "Chiptune"}, {NULL, NULL}};
+  int k, g;
+  for (k = 0; map[k].k; k++)
+  {
+    if ((key) && (strstr(key, map[k].k)))
+    {
+      for (g = 0; g < numgenres(); g++)
+        if (strstr(beatcatalog[g].name, map[k].g)) return g;
+    }
+  }
+  for (g = 0; g < numgenres(); g++)
+    if ((name) && (strstr(beatcatalog[g].name, name))) return g;
+  for (g = 0; g < numgenres(); g++)
+    if (strstr(beatcatalog[g].name, "Electro")) return g;
+  return 0;
+}
+
+int beat_digisong(const char *stylekey, const char *stylename, unsigned seed, char *err, int errsize)
+{
+  int g = digibeatgenre(stylekey, stylename);
+  int r;
+  bs.genre = g;
+  bs.sub = numsubs(g) > 0 ? (int)(seed % (unsigned)numsubs(g)) : 0;
+  bs.var = 0;
+  if (numvars(g, bs.sub) > 1) bs.var = (int)((seed / 7) % (unsigned)numvars(g, bs.sub));
+  bs.fill = 1;
+  bs.kit = -1;
+  bs.swing = -1;
+  bs_whole = 1;
+  r = writesongbeat(DIGI_CHN, err, errsize);
+  bs_whole = 0;
+  return r;
 }

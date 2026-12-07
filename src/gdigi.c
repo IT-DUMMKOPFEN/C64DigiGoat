@@ -902,3 +902,68 @@ void digi_fadeout(int s)
     d->data[c] = d->data[c] * (d->length - c) / d->length;
   digi_dirty(s);
 }
+
+// ---------------------------------------------------------------------------
+// Snapshots of the samples (previews and cancel of the generators)
+// ---------------------------------------------------------------------------
+
+typedef struct
+{
+  DIGISAMPLE s[MAX_DIGI];
+  unsigned char ins[MAX_INSTR];
+  int mode;
+} DIGISNAP;
+
+void *digi_save(void)
+{
+  DIGISNAP *d = (DIGISNAP *)calloc(1, sizeof(DIGISNAP));
+  int s;
+  if (!d) return NULL;
+  for (s = 1; s < MAX_DIGI; s++)
+  {
+    d->s[s] = digisample[s];
+    d->s[s].data = NULL;
+    if (digisample[s].length)
+    {
+      d->s[s].data = (signed char *)malloc(digisample[s].length);
+      if (d->s[s].data) memcpy(d->s[s].data, digisample[s].data, digisample[s].length);
+      else d->s[s].length = 0;
+    }
+  }
+  memcpy(d->ins, digiinstr, sizeof digiinstr);
+  d->mode = digimode;
+  return d;
+}
+
+void digi_restore(const void *p)
+{
+  const DIGISNAP *d = (const DIGISNAP *)p;
+  int s;
+  if (!d) return;
+  digi_stoppreview();
+  digi_reset();
+  for (s = 1; s < MAX_DIGI; s++)
+  {
+    free(digisample[s].data);
+    digisample[s] = d->s[s];
+    digisample[s].data = NULL;
+    if (d->s[s].length)
+    {
+      digisample[s].data = (signed char *)malloc(d->s[s].length);
+      if (digisample[s].data) memcpy(digisample[s].data, d->s[s].data, d->s[s].length);
+      else digisample[s].length = 0;
+    }
+    digi_dirty(s);
+  }
+  memcpy(digiinstr, d->ins, sizeof digiinstr);
+  digimode = d->mode;
+}
+
+void digi_freesnap(void *p)
+{
+  DIGISNAP *d = (DIGISNAP *)p;
+  int s;
+  if (!d) return;
+  for (s = 1; s < MAX_DIGI; s++) free(d->s[s].data);
+  free(d);
+}

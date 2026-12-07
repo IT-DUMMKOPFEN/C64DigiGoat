@@ -81,5 +81,7 @@ int beat_selftest(void);
 // generated drum (role BR_*, level BL_*, kit KIT_*) in a free instrument slot, 0 = no room
 int beat_newdrum(int role, int level, int kit, int tempo);
 int beat_generate_cli(int chn, int genre, int sub, int var, int fill, char *err, int errsize);
+// C64 DigiGoat: digi drums for the whole song on the DIGI track
+int beat_digisong(const char *stylekey, const char *stylename, unsigned seed, char *err, int errsize);
 
 #endif

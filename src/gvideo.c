@@ -289,12 +289,30 @@ static void fittext(char *dest, const char *src, int maxchars)
 // Layout
 // ---------------------------------------------------------------------------
 
+// C64 DigiGoat: 3 SID voices + the digi track (the ghost SID's first voice)
+#define NPANELS(v) ((v)->p.nsids == 2 ? 4 : (v)->p.nsids * 3)
+
 static void layout(GGVIDEO *v)
 {
   int n = v->p.nsids;
   int rows, cols, s, c;
   int gap = 10;
 
+  if (n == 2)
+  {
+    // 2 x 2: SID voices 1-3 and DIGI
+    int i;
+    for (i = 0; i < 4; i++)
+    {
+      int w = (AREA_W - gap) / 2, h = (AREA_H - gap) / 2;
+      int pi = i < 3 ? i : 3;
+      v->panel[pi].x = AREA_X + (i & 1) * (w + gap);
+      v->panel[pi].y = AREA_Y + (i / 2) * (h + gap);
+      v->panel[pi].w = w;
+      v->panel[pi].h = h;
+    }
+    return;
+  }
   if (n <= 1) { rows = 3; cols = 1; }
   else if (n == 2) { rows = 3; cols = 2; }
   else if (n <= 4) { rows = n; cols = 3; }
@@ -363,17 +381,19 @@ static void buildbackground(GGVIDEO *v)
     fillrect(b, VIDEO_W - 20 - textwidth(16, buf) - 70 + i * 12, 84, 10, 16, rainbow[i], 255);
 
   // scope panels
-  for (i = 0; i < v->p.nsids * 3; i++)
+  for (i = 0; i < NPANELS(v); i++)
   {
     RECT *r = &v->panel[i];
     int s = i / 3, c = i % 3;
-    unsigned vc = vt->voice[c];
+    unsigned vc = i == 3 ? rainbow[0] : vt->voice[c];
     roundrect(b, r->x, r->y, r->w, r->h, 8, vt->panel, vt->glow ? 170 : 255);
     roundframe(b, r->x, r->y, r->w, r->h, 8, vt->border, 255);
     // centre line
     fillrect(b, r->x + 8, r->y + 24 + (r->h - 30) / 2, r->w - 26, 1, vt->grid, 255);
-    if (r->w >= 300)
-      sprintf(buf, "SID %d \xb7 Voice %d", s + 1, c + 1);
+    if (i == 3)
+      sprintf(buf, "DIGI \xb7 4 bit samples");
+    else if (r->w >= 300)
+      sprintf(buf, "SID \xb7 Voice %d", c + 1);
     else
       sprintf(buf, "S%d \xb7 V%d", s + 1, c + 1);
     drawtext(b, r->x + 10, r->y + 5, 16, vc, 255, buf);
@@ -393,7 +413,7 @@ static inline int histval(GGVIDEO *v, int ch, int64_t pos)
 static void drawscope(GGVIDEO *v, int ch, int64_t centre)
 {
   RECT *r = &v->panel[ch];
-  unsigned col = vt->voice[ch % 3];
+  unsigned col = ch == 3 ? rainbow[0] : vt->voice[ch % 3];
   int px = r->x + 8, pw = r->w - 26;
   int py = r->y + 24, ph = r->h - 30;
   int mid = py + ph / 2;
@@ -563,10 +583,10 @@ static void renderframe(GGVIDEO *v, int f)
     blendpx(v->frame, i, HEADER_H + 3, c, i < prog ? 160 : 30);
   }
 
-  for (i = 0; i < v->p.nsids * 3; i++)
+  for (i = 0; i < NPANELS(v); i++)
   {
     drawscope(v, i, centre);
-    drawvoiceinfo(v, i);
+    if (i < 3) drawvoiceinfo(v, i);
   }
   if ((v->p.piano) && (v->pianobuf)) drawpiano(v);
 }

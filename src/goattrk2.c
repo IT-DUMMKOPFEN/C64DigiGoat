@@ -581,8 +581,12 @@ int main(int argc, char **argv)
     if (bassspec[0])
     {
       char err[200];
+      int r;
       editorInfo.epchn = getenv("GG_BASSCHN") ? atoi(getenv("GG_BASSCHN")) : 0;
-      if (!bassline_cli(bassspec, err, sizeof err))
+      digi_hidetrack();
+      r = bassline_cli(bassspec, err, sizeof err);
+      digi_showtrack();
+      if (!r)
       {
         fprintf(stderr, "error: %s\n", err);
         return EXIT_FAILURE;
@@ -591,10 +595,14 @@ int main(int argc, char **argv)
     if (improveopt)
     {
       char msg[200];
-      if (!improve_cli(getenv("GG_IMPROVEMODS") ? strtol(getenv("GG_IMPROVEMODS"), NULL, 0) : 0x7ff,
+      int r;
+      digi_hidetrack();
+      r = improve_cli(getenv("GG_IMPROVEMODS") ? strtol(getenv("GG_IMPROVEMODS"), NULL, 0) : 0x7ff,
                        getenv("GG_IMPROVESTRENGTH") ? atoi(getenv("GG_IMPROVESTRENGTH")) : 2,
                        getenv("GG_IMPROVEKIT") ? atoi(getenv("GG_IMPROVEKIT")) : 2,
-                       getenv("GG_IMPROVECHIP") ? atoi(getenv("GG_IMPROVECHIP")) : 0, msg, sizeof msg))
+                       getenv("GG_IMPROVECHIP") ? atoi(getenv("GG_IMPROVECHIP")) : 0, msg, sizeof msg);
+      digi_showtrack();
+      if (!r)
       {
         fprintf(stderr, "error: %s\n", msg);
         return EXIT_FAILURE;
@@ -1346,7 +1354,9 @@ void docommand(void)
   {
     key = 0;
     rawkey = 0;
+    digi_hidetrack();
     improvedialog();
+    digi_showtrack();
     key = 0;
     rawkey = 0;
   }
@@ -1362,7 +1372,9 @@ void docommand(void)
   {
     key = 0;
     rawkey = 0;
+    digi_hidetrack();
     basslinedialog();
+    digi_showtrack();
     key = 0;
     rawkey = 0;
   }
@@ -1659,10 +1671,10 @@ static void buttoncommand(int id, int param)
     case BTN_BEAT: beatdialog(); break;
 
     case BTN_ORDEDIT: orderlisteditor(); break;
-    case BTN_IMPROVE: improvedialog(); break;
+    case BTN_IMPROVE: digi_hidetrack(); improvedialog(); digi_showtrack(); break;
     case BTN_COMPOSE: composedialog(); break;
 
-    case BTN_BASS: basslinedialog(); break;
+    case BTN_BASS: digi_hidetrack(); basslinedialog(); digi_showtrack(); break;
     case BTN_DIGIMODE:
     digimode = (digimode + 1) % 3;
     songmodified = 1;
