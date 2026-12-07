@@ -39,10 +39,15 @@ programs.
 The GitHub Actions of this repository build Windows, macOS (universal) and Linux packages on
 every push (Actions tab, artifacts) and attach them to a release for every `v*` tag.
 
-## Demo song
+## Demo songs
 
 `examples/digi_funk_machine.dgg` - electro / funk with SID bass and lead and digi drums,
 funk guitar chops, orchestra hits and "Hey!" (written by `tools/mkdemo.py`).
+
+`examples/digi_house_nation.dgg` - house at 125 BPM: four-on-the-floor digi kick, kick + clap
+on 2 and 4, offbeat open hats, SID offbeat bass, deep house chord stabs, a breakdown with a
+choir pad and a clap roll (written by `tools/mkdemo_house.py`). Both songs are also in
+`examples/` as SID and PRG.
 
 ## Building
 
