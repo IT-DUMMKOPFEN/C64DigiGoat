@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.0.1 - Manual
+# C64 DigiGoat 1.1 - Manual
 
 C64 DigiGoat is a music editor for the Commodore 64 that combines the three voices of the SID
 sound chip with a fourth track for digital samples - the technique that Chris Huelsbeck, Martin
@@ -111,7 +111,7 @@ The volume trick works because the 6581 has a large DC offset in its output: cha
 volume moves this level. The 8580 has almost no DC offset, so classic samples are nearly silent.
 C64 DigiGoat therefore has three modes (button "Digi:" in the settings bar):
 
-|  Auto      6581: Classic, 8580: Boost (the default)
+|  Auto      6581: Classic, 8580: Boost while voice 3 is free (the default)
 |  Classic   Only $D418, like the games of the eighties. Loud on the 6581.
 |  Boost     While a sample plays, voice 3 is held at a constant level (test bit, sustain
 |            $F, not filtered). The volume register then scales this level, so the sample is
@@ -124,10 +124,20 @@ they start: with Auto they play classic on a 6581 and boost on an 8580, whatever
 in the editor. The PRG shows the detected model and the digi mode on its screen. Classic and
 Boost are fixed; only the level of voice 3 follows the detected model.
 
-In boost mode voice 3 is borrowed while a sample plays: what the SID 3 track plays is not heard
-during the sample, and it continues when the sample ends. Good practice for the 8580: use voice
-3 for sounds that pause when the drums play, or leave it free. Compose does this automatically:
-when the SID drums are on voice 3, they are replaced by the digi drums.
+In boost mode voice 3 is borrowed while a sample plays. Auto (since 1.1) never takes voice 3
+away from the music:
+
+- a sample boosts only when it starts while voice 3 is free (gate off); when the SID 3 track
+  plays a note at that moment, the sample plays classic and voice 3 is heard as usual
+- when the SID 3 track starts a note during a boosted sample, voice 3 is given back at once
+  (one frame gate off, so the note starts with its attack) and the rest of the sample plays
+  classic
+
+On the 8580 a sample is therefore loud while voice 3 rests and quieter while voice 3 plays, and
+the music always stays complete. Boost (fixed) keeps the old behaviour: voice 3 is borrowed by
+every sample and what the SID 3 track plays is not heard during the sample. Good practice for
+the 8580: use voice 3 for sounds that pause when the drums play, or leave it free. Compose does
+this automatically: when the SID drums are on voice 3, they are replaced by the digi drums.
 
 The most important rule: keep the samples short. A kick of 420 ms that plays on every beat
 borrows voice 3 almost all the time - the SID 3 track is then practically never heard. Shortened
@@ -140,7 +150,7 @@ The mode is saved with the song and used by the exported player.
 
 The button next to the digi mode chooses the volume range the samples use:
 
-|  Auto      Default. Full when the 8580 boost is on, Clean otherwise. The 8580 has no
+|  Auto      Default. Full while a sample is boosted, Clean otherwise. The 8580 has no
 |            level of its own: its samples get their level from one SID voice (voice 3),
 |            while the 6581 has a large level built in. With Clean the 8580 samples would
 |            be only about a third as loud as on the 6581; with Full they get about three
@@ -153,8 +163,9 @@ The button next to the digi mode chooses the volume range the samples use:
 |            completely (silent at the lowest sample values) and sound rough.
 
 The range is saved with the song (songs of 1.0 load as Auto) and used by the editor, the
-SID/PRG export and the audio/video export alike. With Auto the exported files use the range of
-the SID model set in the editor: export for the chip you are aiming at.
+SID/PRG export and the audio/video export alike. The exported files store the samples with the
+full range; the player makes the clean range at run time ((n >> 1) + 8) for every sample that
+needs it, so one SID or PRG file plays right on the 6581 and on the 8580.
 
 ## Digi instruments
 
@@ -196,8 +207,8 @@ tunes) avoid this in two ways - and C64 DigiGoat can do both:
   so the envelope stay as they are). After the sample the voices continue with their current
   note. This is ideal for short drums and shouts ("Hey!") over a busy arrangement.
 
-In the 8580 boost mode voice 3 is the level of the samples anyway; [3] is shown blue and has no
-effect there. The editor, the SID/PRG export and the audio/video export play the muting the
+While a sample is boosted (8580) voice 3 is the level of the samples anyway; muting voice 3 has
+no effect then. With the fixed Boost mode [3] is shown blue. The editor, the SID/PRG export and the audio/video export play the muting the
 same way.
 
 ## Notes on the digi track
@@ -620,7 +631,7 @@ every 3 minutes into the project folder.
 
 ## Credits
 
-C64 DigiGoat 1.0 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
+C64 DigiGoat 1.1 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 by Lasse Oorni (Cadaver) and the GoatTracker 2 "Silver Fork" by
 Joel Ricci. SID emulation: reSID by Dag Lem and reSID-fp by Antti S. Lankila. Codecs: LAME and
 faac (LGPL), minih264 and minimp4 (public domain). Font: Fira Code (SIL Open Font License).

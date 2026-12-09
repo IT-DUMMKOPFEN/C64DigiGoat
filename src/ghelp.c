@@ -1032,7 +1032,7 @@ int showversioninfo(int frominfo)
     "3 SID voices + a digi track for 4 bit samples, like Bad Cat (1987)",
     "An Amiga tracker look: 4 tracks with VU bars, quadrascope, sample panel",
     "Samples from WAV files or the built-in library, a sample editor (CTRL+B)",
-    "8580 boost mode: loud samples on the 8580 too (Digi: button)",
+    "8580 boost: loud samples on the 8580 too - Auto keeps voice 3 for the music",
     "Compose and Beat with digi drums, Improve, Bass, the instrument library",
     "Export: .dgg, RSID, PRG with player screen, WAV, MP3, MP4 - manual in EN and DE",
     NULL

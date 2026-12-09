@@ -1248,6 +1248,7 @@ static int packmusic(EXPORTSETTINGS *es, PACKRESULT *res)
           goto PRCLEANUP;
         }
         insertdefine("DG_BOOST", digimode == DIGIMODE_CLASSIC ? 0 : (digimode == DIGIMODE_BOOST ? 1 : 2));
+        insertdefine("DG_DEPTH", digidepth == DIGIDEPTH_CLEAN ? 1 : (digidepth == DIGIDEPTH_FULL ? 2 : 0));
         insertdefine("DG_NUMSMP", MAX_DIGI);
         insertdefine("DG_MINPERIOD", DIGI_MINPERIOD);
         if (!insertresource("dplayer.s"))

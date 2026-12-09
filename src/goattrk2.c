@@ -1691,6 +1691,9 @@ static void buttoncommand(int id, int param)
     case BTN_DIGIMODE:
     digimode = (digimode + 1) % 3;
     songmodified = 1;
+    setstatusmessage(digimode == DIGIMODE_CLASSIC ? "Digi mode Classic: samples only via $D418 (quiet on the 8580)"
+      : digimode == DIGIMODE_BOOST ? "Digi mode Boost: every sample borrows voice 3 as its level (loud on the 8580, voice 3 pauses)"
+      : "Digi mode Auto: 6581 classic, 8580 boost only while voice 3 is free - the music keeps voice 3");
     break;
     case BTN_DIGIDEPTH:
     snd_lock();
@@ -1699,7 +1702,7 @@ static void buttoncommand(int id, int param)
     songmodified = 1;
     setstatusmessage(digidepth == DIGIDEPTH_FULL ? "Digi range Full: loudest samples (volume 0-15), the SID voices are modulated completely"
       : digidepth == DIGIDEPTH_CLEAN ? "Digi range Clean: samples use volume 8-15, the SID voices stay loud and clear"
-      : "Digi range Auto: Full with the 8580 boost (the 8580 needs it to be loud), Clean otherwise");
+      : "Digi range Auto: Full while a sample is boosted (the 8580 needs it to be loud), Clean otherwise");
     break;
     case BTN_SMPEDIT: sampleeditor(); break;
     case BTN_DIGIMUTE:

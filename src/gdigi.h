@@ -73,7 +73,8 @@ void digi_clearsample(int s);
 int digi_setsample(int s, const char *name, const signed char *data, int len, int rate);
 int digi_firstfree(void);
 int digi_count(void);
-int digi_nibbles(int s, unsigned char *out);   // 4 bit values, returns the count (even)
+int digi_nibbles(int s, unsigned char *out);   // 4 bit values (full range), returns the count (even)
+unsigned char digi_clean(unsigned char nibble); // full -> clean range: (n >> 1) + 8
 int digi_bytes(int s);                         // C64 memory of a sample (2 nibbles per byte)
 int digi_totalbytes(void);
 unsigned digi_kvalue(int s, int ntsc);         // NMI period = K / frequency
@@ -138,6 +139,7 @@ void digi_stoppreview(void);
 // mixer side (gsid.cpp, SID 0 only)
 void digi_applypending(void);
 int digi_active(void);
+int digi_boosted(void);                        // a sample plays and holds voice 3 (boost)
 int digi_cyclestonmi(void);
 int digi_advance(int cycles);                  // 1 if an NMI wrote $D418
 unsigned char digi_override(int reg, unsigned char value);

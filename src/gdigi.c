@@ -20,7 +20,6 @@ short *digiscope = NULL;
 static unsigned char *nibcache[MAX_DIGI];
 static int nibcount[MAX_DIGI];
 static int nibdirty[MAX_DIGI];
-static int nibfull[MAX_DIGI];      // range the cache was made with
 
 static int clock_hz = 985248;
 
@@ -112,6 +111,10 @@ int digi_count(void)
 
 // 4 bit conversion: signed 8 bit -> 0-15 around 8, with the volume gain.
 // The length is rounded up to an even count (2 nibbles per C64 byte).
+// Samples are always stored with the full range; the clean range (8-15, half
+// the swing of the volume register) is made when a sample plays: (n >> 1) + 8,
+// on the C64 by the digi player at run time, so that one export works on the
+// 6581 and the 8580 (see digi_clean()).
 int digi_nibbles(int s, unsigned char *out)
 {
   DIGISAMPLE *d;
@@ -122,20 +125,17 @@ int digi_nibbles(int s, unsigned char *out)
   for (c = 0; c < n; c++)
   {
     int v = (c < d->length) ? d->data[c] : 0;
-    int q, lo = 0;
-    if (digi_fullrange())
-      q = (int)floor(v * d->volume / 100.0 / 16.0 + 8.5);
-    else
-    {
-      // clean: 8-15 around 12, half the swing of the volume register
-      q = (int)floor(v * d->volume / 100.0 / 32.0 + 12.0);
-      lo = 8;
-    }
-    if (q < lo) q = lo;
+    int q = (int)floor(v * d->volume / 100.0 / 16.0 + 8.5);
+    if (q < 0) q = 0;
     if (q > 15) q = 15;
     out[c] = q;
   }
   return n;
+}
+
+unsigned char digi_clean(unsigned char nibble)
+{
+  return (nibble >> 1) | 8;
 }
 
 static const unsigned char *getnibbles(int s, int *count)
@@ -145,9 +145,8 @@ static const unsigned char *getnibbles(int s, int *count)
     *count = 0;
     return NULL;
   }
-  if ((nibdirty[s]) || (!nibcache[s]) || (nibfull[s] != digi_fullrange()))
+  if ((nibdirty[s]) || (!nibcache[s]))
   {
-    nibfull[s] = digi_fullrange();
     free(nibcache[s]);
     nibcache[s] = (unsigned char *)malloc(digisample[s].length + 2);
     nibcount[s] = nibcache[s] ? digi_nibbles(s, nibcache[s]) : 0;
@@ -561,6 +560,9 @@ static struct
   int pendperiod;
   int preview;
   int running;          // started (as far as the frame side knows)
+  int boosted;          // the current sample uses voice 3 as the level (boost)
+  int clean;            // the current sample plays in the clean range
+  int v3drop;           // voice 3 back from boost: gate off for this frame
   // NMI side
   volatile int active;
   int smp;
@@ -650,7 +652,43 @@ void digi_frame(void)
   }
 }
 
+// boost for a sample that starts now (dg_start in dplayer.s)
+static int boostnow(void)
+{
+  if (digimode == DIGIMODE_CLASSIC) return 0;
+  if (digimode == DIGIMODE_BOOST) return 1;
+  // auto: on the 8580, and only while voice 3 is free
+  return editorInfo.sidmodel && !(sidreg[0][0x12] & 1);
+}
+
+static void setmode(void)
+{
+  if (digidepth == DIGIDEPTH_CLEAN) dg.clean = 1;
+  else if (digidepth == DIGIDEPTH_FULL) dg.clean = 0;
+  else dg.clean = !dg.boosted;
+}
+
+static void applypending2(void);
+
 void digi_applypending(void)
+{
+  dg.v3drop = 0;
+  applypending2();
+  // dg_copy: auto boost gives voice 3 back when it gets a note; without a
+  // sample voice 3 belongs to the music
+  if (dg.active)
+  {
+    if ((dg.boosted) && (digimode == DIGIMODE_AUTO) && (sidreg[0][0x12] & 1))
+    {
+      dg.boosted = 0;
+      setmode();
+      dg.v3drop = 1;
+    }
+  }
+  else dg.boosted = 0;
+}
+
+static void applypending2(void)
 {
   int p = dg.pend;
   if (!p) return;
@@ -662,9 +700,12 @@ void digi_applypending(void)
   }
   if (p & PEND_START)
   {
-    int n;
+    int n, old = dg.boosted;
     dg.nib = getnibbles(dg.pendsample, &n);
     if (!dg.nib) { dg.active = 0; return; }
+    dg.boosted = boostnow();
+    if ((old) && (!dg.boosted)) dg.v3drop = 1;
+    setmode();
     dg.smp = dg.pendsample;
     dg.mute = dg.pendmute;
     dg.pos = 0;
@@ -686,6 +727,11 @@ int digi_active(void)
   return dg.active;
 }
 
+int digi_boosted(void)
+{
+  return dg.active && dg.boosted;
+}
+
 int digi_cyclestonmi(void)
 {
   return dg.active ? dg.count : 0x7fffffff;
@@ -693,7 +739,7 @@ int digi_cyclestonmi(void)
 
 static unsigned char orbits(void)
 {
-  return sidreg[0][0x18] & (digi_boost() ? 0x70 : 0xf0);
+  return sidreg[0][0x18] & (dg.boosted ? 0x70 : 0xf0);
 }
 
 int digi_advance(int cycles)
@@ -702,7 +748,7 @@ int digi_advance(int cycles)
   dg.count -= cycles;
   if (dg.count > 0) return 0;
   dg.count += dg.period;
-  dg.value = dg.nib[dg.pos] | orbits();
+  dg.value = (dg.clean ? digi_clean(dg.nib[dg.pos]) : dg.nib[dg.pos]) | orbits();
   dg.pos++;
   if (dg.pos >= dg.end)
   {
@@ -726,9 +772,12 @@ unsigned char digi_override(int reg, unsigned char value)
     // muted SID voices: test bit on, waveform off, gate unchanged
     case 0x04: if (dg.mute & 1) return (value & 0x01) | 0x08; break;
     case 0x0b: if (dg.mute & 2) return (value & 0x01) | 0x08; break;
-    case 0x12: if ((dg.mute & 4) && (!digi_boost())) return (value & 0x01) | 0x08; break;
+    case 0x12:
+    if ((dg.mute & 4) && (!dg.boosted)) return (value & 0x01) | 0x08;
+    if ((dg.v3drop) && (!dg.boosted)) return 0x08;
+    break;
   }
-  if (digi_boost())
+  if (dg.boosted)
   {
     switch (reg)
     {

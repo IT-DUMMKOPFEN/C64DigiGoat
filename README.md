@@ -1,7 +1,7 @@
 # C64 DigiGoat
 
 A music editor for the Commodore 64: **3 SID voices + a digi track for samples**, in the look of
-the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.0.
+the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.1.
 
 <img src="res/logo1024.png" width="160" alt="C64 DigiGoat logo">
 
@@ -24,7 +24,8 @@ programs.
   (like Bad Cat and Hülsbeck did), so the $D418 writes do not chop bass and lead; lean NMI
   (about 65 cycles per sample incl. interrupt overhead)
 - **6581 and 8580**: the "boost" mode holds voice 3 at a constant level while a sample plays,
-  so samples are loud on the 8580 too (Auto: 6581 classic, 8580 boost)
+  so samples are loud on the 8580 too (Auto: 6581 classic, 8580 boost only while voice 3 is
+  free - the music never loses voice 3)
 - **Samples**: WAV import (8-32 bit, any rate), a sample editor (rate, base note, volume, loop,
   normalize, reverse, fade out, trim, resample) and a built-in library of 20 synthesised
   samples (drums, orchestra hit, brass, slap bass, funk guitar, voices, scratch ...)
@@ -68,6 +69,20 @@ styles ...). The packages carry it next to the program (macOS: inside the app); 
 button of the instrument panel, Beat and Compose use it.
 
 ## Changes
+
+**1.1**
+- Digi mode Auto no longer takes voice 3 away from the music: on the 8580 a sample is boosted
+  only when it starts while voice 3 is free; when voice 3 gets a note during a boosted sample,
+  the voice is given back at once (one frame gate off, the note starts with its attack) and the
+  rest of the sample plays classic. Songs with a melody on voice 3 (Great Giana Sisters) now
+  sound complete on the 8580. Boost (fixed) keeps the old behaviour
+- One export for both SID models: SID and PRG files store the samples with the full 4 bit
+  range, the player makes the clean range ((n >> 1) + 8) at run time for every sample that
+  needs it. Before, the range was fixed at export time by the model set in the editor, so a
+  6581 export played its samples with half the swing on an 8580 (and the editor preview did not
+  match the C64)
+- 6502 digi player: the CIA timer starts right after the sample is set up, the editor and the
+  exported player now match 100 % in the test (`tests/digi_test.sh`)
 
 **1.0.1**
 - Digi range Auto (default): Full (volume 0-15) with the 8580 boost, so the 8580 samples are
