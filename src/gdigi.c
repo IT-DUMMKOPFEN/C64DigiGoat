@@ -661,7 +661,7 @@ static int boostnow(void)
   return editorInfo.sidmodel && !(sidreg[0][0x12] & 1);
 }
 
-static void setmode(void)
+static void dg_setsamplemode(void)
 {
   if (digidepth == DIGIDEPTH_CLEAN) dg.clean = 1;
   else if (digidepth == DIGIDEPTH_FULL) dg.clean = 0;
@@ -681,7 +681,7 @@ void digi_applypending(void)
     if ((dg.boosted) && (digimode == DIGIMODE_AUTO) && (sidreg[0][0x12] & 1))
     {
       dg.boosted = 0;
-      setmode();
+      dg_setsamplemode();
       dg.v3drop = 1;
     }
   }
@@ -705,7 +705,7 @@ static void applypending2(void)
     if (!dg.nib) { dg.active = 0; return; }
     dg.boosted = boostnow();
     if ((old) && (!dg.boosted)) dg.v3drop = 1;
-    setmode();
+    dg_setsamplemode();
     dg.smp = dg.pendsample;
     dg.mute = dg.pendmute;
     dg.pos = 0;
