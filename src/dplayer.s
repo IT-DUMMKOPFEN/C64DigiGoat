@@ -13,16 +13,27 @@
 ;                                NMI rate (K / frequency)
 ;   dg_nmi    CIA 2 timer A NMI, 2 samples per byte (low nibble first)
 ;
+;
+; The samples are stored with the full 4 bit range (0-15). The range is chosen
+; per sample when it starts (DG_DEPTH: 0 = auto, 1 = clean, 2 = full): clean
+; plays (n >> 1) + 8 (the NMI patches in an extra LSR), so the SID voices keep
+; at least half their volume; auto plays full while the sample is boosted and
+; clean otherwise. The same data works on both SID models.
+;
 ; AD bits 5-7 of a digi instrument mute SID voices 1-3 while its sample plays
 ; (control register: test bit on, waveform off, gate unchanged), so that the
 ; $D418 writes do not modulate the music.
 ;
 ; The NMI vector is set at $0318 (KERNAL on) and $FFFA (KERNAL off).
-; DG_BOOST: 0 = classic, 1 = boost, 2 = auto (boost on an 8580, classic on a
-; 6581). dg_init detects the SID model. In boost mode voice 3 is held at a
-; constant level while a sample plays (test bit, sustain F), so that the volume
-; changes are audible on the 8580 too: the 8580 gets level 0 (triangle + test),
-; which adds to its own offset, the 6581 the full level (pulse + test).
+; DG_BOOST: 0 = classic, 1 = boost, 2 = auto. dg_init detects the SID model.
+; In boost mode voice 3 is held at a constant level while a sample plays (test
+; bit, sustain F), so that the volume changes are audible on the 8580 too: the
+; 8580 gets level 0 (triangle + test), which adds to its own offset, the 6581
+; the full level (pulse + test). Auto boosts only on the 8580 and only while
+; voice 3 is free: a sample that starts while voice 3 has its gate on plays
+; classic, and when voice 3 gets a note during a boosted sample, the voice is
+; given back at once (gate off for one frame, so the note starts with its
+; attack) and the rest of the sample plays classic.
 ;
 ; NOTE: Like the GoatTracker playroutine this code does not fall under the GPL.
 ; Use it, or song binaries created from it, freely for any purpose.
@@ -52,16 +63,13 @@ dg_initwait:    cmp $d012                       ;between the writes and the
                 ldx #$19
 dg_init6581:    stx dg_wave
               .IF (DG_BOOST == 2)
-                sta dg_boostf
-              .ELSE
-                lda #DG_BOOST
-                sta dg_boostf
+                asl                             ;8580: 2 = boost while voice 3 is free
+                sta dg_bmode
               .ENDIF
-                ldx #$f0
-                lda dg_boostf
-                beq dg_initcl
-                ldx #$70
-dg_initcl:      stx dg_ormv
+              .IF (DG_BOOST != 2)
+                lda #DG_BOOST
+                sta dg_bmode
+              .ENDIF
                 lda #$00
                 sta $d412
                 lda #$01
@@ -70,6 +78,10 @@ dg_initdone:    lda #$7f
                 sta $dd0d
                 lda #$00
                 sta $dd0e
+                sta dg_boostf
+                sta dg_v3drop
+                jsr dg_mode
+                lda #$00
                 sta dg_active
                 sta dg_pend
                 sta dg_prevctrl
@@ -102,7 +114,9 @@ dg_copy1:       lda ghostregs,x
                 sta $d416
                 lda dg_active
                 bne dg_copyactive
-dg_copyv3:      lda ghostregs+$14
+dg_copyv3:      lda #$00                        ;no sample: voice 3 is the music's
+                sta dg_boostf
+                lda ghostregs+$14
                 sta $d414
                 lda ghostregs+$13
                 sta $d413
@@ -113,12 +127,20 @@ dg_copyv3:      lda ghostregs+$14
                 lda ghostregs+$18
                 sta $d418
                 rts
-dg_copyactive:
-                lda ghostregs+$18
-                sta dg_rest+1
-                and dg_ormv
-                sta dg_or1+1
-                sta dg_src2+8
+dg_copyactive:  lda dg_boostf                    ;auto boost: voice 3 gets a note ->
+                beq dg_copyact2                 ;give the voice back, the rest of
+                lda dg_bmode                    ;the sample plays classic
+                cmp #$02
+                bne dg_copyact2
+                lda ghostregs+$12
+                and #$01
+                beq dg_copyact2
+                lda #$00
+                sta dg_boostf
+                jsr dg_mode
+                lda #$08
+                sta dg_v3drop
+dg_copyact2:    jsr dg_setor
                 lda dg_boostf
                 beq dg_copycl
                 lda ghostregs+$17
@@ -130,7 +152,12 @@ dg_copycl:      lda ghostregs+$14
                 lda ghostregs+$13
                 sta $d413
                 lda ghostregs+$12
-                sta $d412
+                ldx dg_v3drop                   ;voice 3 back from boost: gate off
+                beq dg_copycl2                  ;for one frame (test bit), the
+                lda #$08                        ;note starts with its attack in
+                ldx #$00                        ;the next frame
+                stx dg_v3drop
+dg_copycl2:     sta $d412
                 lda ghostregs+$17
                 sta $d417
 dg_mutes:       lda dg_mute
@@ -207,6 +234,14 @@ dg_start:       lda #$00
                 sta dg_loophi+1
                 lda dg_newmute
                 sta dg_mute
+                lda dg_newboost                 ;boost this sample? (dg_frame)
+                bne dg_startb3
+                lda dg_boostf                   ;voice 3 was boosted: give it back
+                beq dg_startb3                  ;with a gate off frame
+                lda #$08
+                sta dg_v3drop
+                lda #$00
+dg_startb3:     sta dg_boostf
                 ldy #(dg_nmiok-dg_br-2)         ;End in the start page: check the low byte
                 lda dg_shi,x
                 cmp dg_ehi,x
@@ -220,11 +255,12 @@ dg_start2:      sty dg_br+1
                 lda dg_newper+1
                 sta $dd05
                 sta dg_curhi
-                lda ghostregs+$18
-                sta dg_rest+1
-                and dg_ormv
-                sta dg_or1+1
-                sta dg_src2+8
+                lda #$01
+                sta dg_active
+                lda #$11                        ;start the timer first (exact
+                sta $dd0e                       ;timing); the first NMI comes after
+                jsr dg_mode                     ;111 cycles or more, mode and OR
+                jsr dg_setor                    ;value are ready by then
                 lda dg_boostf
                 beq dg_start3
                 lda #$00
@@ -233,11 +269,49 @@ dg_start2:      sty dg_br+1
                 sta $d414
                 lda dg_wave
                 sta $d412
-dg_start3:
+dg_start3:      rts
+
+        ;Mode of the current sample: OR mask and full / clean range (patches
+        ;the NMI: full = NOP / AND #$0F / +0, clean = LSR / AND #$07 / +8)
+
+dg_mode:        ldx #$f0
+                lda dg_boostf
+                beq dg_mode1
+                ldx #$70
+dg_mode1:       stx dg_ormv
+              .IF (DG_DEPTH == 0)
+                lda dg_boostf
+              .ENDIF
+              .IF (DG_DEPTH == 1)
+                lda #$00
+              .ENDIF
+              .IF (DG_DEPTH == 2)
                 lda #$01
-                sta dg_active
-                lda #$11
-                sta $dd0e
+              .ENDIF
+                cmp dg_curfull                  ;NMI already patched for it?
+                beq dg_modex
+                sta dg_curfull
+                cmp #$00
+                beq dg_modecl
+                lda #$ea
+                ldx #$0f
+                ldy #$00
+                jmp dg_mode2
+dg_modecl:      lda #$4a
+                ldx #$07
+                ldy #$08
+dg_mode2:       sta dg_lsr1
+                sta dg_lsr2
+                stx dg_and1+1
+                sty dg_orx
+dg_modex:       rts
+
+dg_setor:       lda ghostregs+$18
+                sta dg_rest+1
+                and dg_ormv
+                ora dg_orx
+                sta dg_or1+1
+                sta dg_lsr2+6
                 rts
 
         ;Frame end: look at the ghost voice
@@ -261,6 +335,16 @@ dg_frame:       lda ghostregs+$24
                 lda ghostregs+$25
                 and #$e0
                 sta dg_newmute
+                ldx #$00                        ;boost the new sample? auto: only
+                lda dg_bmode                    ;while voice 3 is free
+                beq dg_newb2
+                cmp #$01
+                beq dg_newb1
+                lda ghostregs+$12
+                and #$01
+                bne dg_newb2
+dg_newb1:       inx
+dg_newb2:       stx dg_newboost
                 jsr dg_calcper
                 lda #$01
                 sta dg_pend
@@ -379,7 +463,8 @@ dg_ph:          lda #$00
                 sta dg_ph+1
                 beq dg_nmihi
 dg_src1:        lda $ffff
-                and #$0f
+dg_lsr1:        .BYTE ($ea)                     ;NOP, LSR ($4a) in the clean range
+dg_and1:        and #$0f
 dg_or1:         ora #$00
                 sta $d418
                 lda $dd0d
@@ -387,11 +472,12 @@ dg_or1:         ora #$00
                 .BYTE ($40)                     ;RTI (not known by the assembler)
 dg_nmihi:
 dg_src2:        lda $ffff
+dg_lsr2:        .BYTE ($ea)                     ;NOP, LSR ($4a) in the clean range
+                lsr                             ;(no label after a LSR: the
+                lsr                             ;assembler would take it as the
+                lsr                             ;operand)
                 lsr
-                lsr
-                lsr
-                lsr
-                ora #$00                        ;dg_src2+7 (sta dg_src2+8 = operand)
+                ora #$00                        ;dg_lsr2+5 (operand dg_lsr2+6)
                 sta $d418
                 inc dg_src1+1
                 inc dg_src2+1
@@ -440,7 +526,12 @@ dg_newmute:     .BYTE (0)
 dg_curhi:       .BYTE (0)
 dg_detected:    .BYTE (0)
 dg_is8580:      .BYTE (0)
-dg_boostf:      .BYTE (0)
+dg_boostf:      .BYTE (0)                       ;the current sample is boosted
+dg_bmode:       .BYTE (0)                       ;0 classic, 1 boost, 2 boost while voice 3 is free
+dg_newboost:    .BYTE (0)
+dg_curfull:     .BYTE (1)                       ;the NMI code is assembled for full
+dg_v3drop:      .BYTE (0)
+dg_orx:         .BYTE (0)
 dg_wave:        .BYTE ($49)
 dg_ormv:        .BYTE ($f0)
 dg_mute:        .BYTE (0)

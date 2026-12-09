@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.0.1 - Handbuch
+# C64 DigiGoat 1.1 - Handbuch
 
 C64 DigiGoat ist ein Musikeditor für den Commodore 64, der die drei Stimmen des SID-Soundchips
 mit einer vierten Spur für digitale Samples verbindet - die Technik, mit der Chris Huelsbeck,
@@ -125,7 +125,7 @@ hat: eine Änderung der Lautstärke verschiebt diesen Pegel. Der 8580 hat fast k
 sind klassische Samples dort fast stumm. C64 DigiGoat hat deshalb drei Modi (Knopf "Digi:" in
 der Einstellungsleiste):
 
-|  Auto      6581: Classic, 8580: Boost (voreingestellt)
+|  Auto      6581: Classic, 8580: Boost, solange Stimme 3 frei ist (voreingestellt)
 |  Classic   Nur $D418, wie die Spiele der Achtziger. Laut auf dem 6581.
 |  Boost     Während ein Sample spielt, hält Stimme 3 einen festen Pegel (Testbit, Sustain
 |            $F, ungefiltert). Das Lautstärkeregister skaliert diesen Pegel, so ist das
@@ -140,9 +140,20 @@ egal welches Modell im Editor eingestellt war. Das PRG zeigt das erkannte Modell
 Digi-Modus auf seinem Bildschirm an. Classic und Boost bleiben fest; nur der Pegel von Stimme 3
 richtet sich nach dem erkannten Modell.
 
-Im Boost-Modus wird Stimme 3 ausgeliehen, solange ein Sample spielt: was die Spur SID 3
-spielt, ist während des Samples nicht zu hören und geht weiter, wenn das Sample endet. Für den
-8580 bewährt: Stimme 3 für Klänge nutzen, die pausieren, wenn die Drums spielen, oder sie frei
+Im Boost-Modus wird Stimme 3 ausgeliehen, solange ein Sample spielt. Auto (seit 1.1) nimmt
+Stimme 3 der Musik nie weg:
+
+- ein Sample wird nur geboostet, wenn es startet, während Stimme 3 frei ist (Gate aus); spielt
+  die Spur SID 3 in dem Moment eine Note, spielt das Sample klassisch und Stimme 3 ist wie
+  gewohnt zu hören
+- startet die Spur SID 3 während eines geboosteten Samples eine Note, bekommt die Musik
+  Stimme 3 sofort zurück (ein Frame Gate aus, damit die Note mit ihrem Attack beginnt) und der
+  Rest des Samples spielt klassisch
+
+Auf dem 8580 ist ein Sample also laut, solange Stimme 3 pausiert, und leiser, solange sie
+spielt - die Musik bleibt immer vollständig. Boost (fest) verhält sich wie bisher: jedes
+Sample leiht sich Stimme 3 aus, was die Spur SID 3 spielt, ist während des Samples nicht zu
+hören. Für den 8580 bewährt: Stimme 3 für Klänge nutzen, die pausieren, wenn die Drums spielen, oder sie frei
 lassen. Compose macht das automatisch: liegen die SID-Drums auf Stimme 3, werden sie durch die
 Digi-Drums ersetzt.
 
@@ -158,7 +169,7 @@ Der Modus wird mit dem Song gespeichert und vom exportierten Player verwendet.
 
 Der Knopf neben dem Digi-Modus wählt den Lautstärkebereich der Samples:
 
-|  Auto      Voreinstellung. Full, wenn der 8580-Boost an ist, sonst Clean. Der 8580 hat
+|  Auto      Voreinstellung. Full, solange ein Sample geboostet wird, sonst Clean. Der 8580 hat
 |            keinen eigenen Pegel: seine Samples bekommen ihren Pegel von einer SID-Stimme
 |            (Stimme 3), während der 6581 einen großen Pegel eingebaut hat. Mit Clean wären
 |            die 8580-Samples nur etwa ein Drittel so laut wie auf dem 6581, mit Full
@@ -171,9 +182,10 @@ Der Knopf neben dem Digi-Modus wählt den Lautstärkebereich der Samples:
 |            vollständig moduliert (bei den tiefsten Sample-Werten stumm) und klingen rau.
 
 Der Bereich wird mit dem Song gespeichert (Songs von 1.0 laden als Auto) und gilt im Editor,
-beim SID/PRG-Export und beim Audio/Video-Export gleich. Mit Auto nutzen die exportierten
-Dateien den Bereich des im Editor eingestellten SID-Modells: exportiere für den Chip, auf den
-du zielst.
+beim SID/PRG-Export und beim Audio/Video-Export gleich. Die exportierten Dateien speichern die
+Samples mit vollem Bereich; der Player macht den Clean-Bereich zur Laufzeit ((n >> 1) + 8) für
+jedes Sample, das ihn braucht - eine SID- oder PRG-Datei spielt so auf dem 6581 und dem 8580
+richtig.
 
 ## Digi-Instrumente
 
@@ -218,8 +230,8 @@ Cat, viele Hülsbeck-Stücke) vermeiden das auf zwei Arten - und C64 DigiGoat ka
   ihre aktuelle Note weiter. Ideal für kurze Drums und Rufe ("Hey!") über einem dichten
   Arrangement.
 
-Im 8580-Boost-Modus ist Stimme 3 ohnehin der Pegel der Samples; [3] wird dort blau angezeigt
-und hat keine Wirkung. Editor, SID/PRG-Export und Audio/Video-Export spielen das Stummschalten
+Solange ein Sample geboostet wird (8580), ist Stimme 3 ohnehin der Pegel der Samples; das
+Stummschalten von Stimme 3 wirkt dann nicht. Im festen Boost-Modus wird [3] blau angezeigt. Editor, SID/PRG-Export und Audio/Video-Export spielen das Stummschalten
 gleich ab.
 
 ## Noten auf der Digi-Spur
@@ -653,7 +665,7 @@ wird eine automatische Sicherung in den Projektordner geschrieben.
 
 ## Mitwirkende
 
-C64 DigiGoat 1.0 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
+C64 DigiGoat 1.1 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 von Lasse Oorni (Cadaver) und dem GoatTracker 2 "Silver Fork"
 von Joel Ricci. SID-Emulation: reSID von Dag Lem und reSID-fp von Antti S. Lankila. Codecs:
 LAME und faac (LGPL), minih264 und minimp4 (Public Domain). Schrift: Fira Code (SIL Open Font

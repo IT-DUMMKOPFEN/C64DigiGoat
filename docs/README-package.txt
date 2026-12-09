@@ -1,4 +1,4 @@
-C64 DigiGoat 1.0
+C64 DigiGoat 1.1
 ===================
 
 A multi-SID music editor for the Commodore 64 by IT-Dummkopfen,
@@ -58,13 +58,13 @@ macOS - two packages:
 
 Linux (x86-64, AppImage)
   Make the AppImage executable and start it:
-    chmod +x C64_DigiGoat-1.0-x86_64.AppImage
-    ./C64_DigiGoat-1.0-x86_64.AppImage
+    chmod +x C64DigiGoat-linux-x86_64.AppImage
+    ./C64DigiGoat-linux-x86_64.AppImage
   (or in the file manager: Properties -> Permissions -> "Allow executing").
   Nothing else has to be installed. Needs glibc 2.35 or newer (Ubuntu 22.04,
   Debian 12, Fedora 36 or newer) and an X11 or Wayland desktop (via XWayland).
   If the AppImage does not start because FUSE is missing, run it with
-    ./C64_DigiGoat-1.0-x86_64.AppImage --appimage-extract-and-run
+    ./C64DigiGoat-linux-x86_64.AppImage --appimage-extract-and-run
   The instrument library and the example songs are inside the AppImage; the
   file selector has the buttons "Library" and "Examples" to open them.
 

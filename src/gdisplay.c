@@ -296,7 +296,7 @@ static int chnlevel(int c)
     return digi_active() ? (int)(peak * 255) : 0;
   }
   // 8580 boost: voice 3 only holds the digi level while a sample plays
-  if ((c == 2) && (digi_boost()) && (digi_active())) return 0;
+  if ((c == 2) && (digi_boosted())) return 0;
   env = sid_getenv(0, c % 3);
   if (!(sidreg[0][4 + 7 * (c % 3)] & 0xf0)) env = env / 2;
   return env;
@@ -744,7 +744,7 @@ static void drawinstrument(void)
         printtext(INS_PANEL_X + 1, ADSR_Y + 2, MKCOL(7, C_PANEL), "Mute SID:");
         for (v = 0; v < 3; v++)
         {
-          int boosted = (v == 2) && digi_boost();
+          int boosted = (v == 2) && (digimode == DIGIMODE_BOOST);
           sprintf(buf, "[%c%d]", (m >> v) & 1 ? 'x' : ' ', v + 1);
           printtext(INS_PANEL_X + 11 + v * 5, ADSR_Y + 2, MKCOL(boosted ? 11 : ((m >> v) & 1 ? CEDIT : 15), C_PANEL), buf);
           ui_addbutton(INS_PANEL_X + 11 + v * 5, ADSR_Y + 2, 4, BTN_DIGIMUTE, v);
@@ -1055,7 +1055,7 @@ static void drawsample(void)
     ui_drawbutton(bx, by, " Editor ", BTN_SMPEDIT, 0, 0);
   }
   {
-    sprintf(buf, "%s: digi %s", editorInfo.sidmodel ? "8580" : "6581", digi_boost() ? "boost (voice 3 = level)" : "classic ($D418)");
+    sprintf(buf, "%s: digi %s", editorInfo.sidmodel ? "8580" : "6581", digi_boost() ? (digimode == DIGIMODE_AUTO ? "boost while voice 3 is free" : "boost (voice 3 = level)") : "classic ($D418)");
     printtext(COLC_X + 1, SMP_INFO_Y + 5, MKCOL(7, C_PANEL), buf);
   }
 }
@@ -1232,7 +1232,7 @@ static int tooltip(int id, const char **name, const char **keys)
     case BTN_FOLLOW: *name = "Follow the play position"; *keys = "SHIFT+F1 / F2 / F3"; break;
     case BTN_SIDS1: case BTN_SIDS2: case BTN_SIDS4: case BTN_SIDS8: *name = "Number of SID chips"; break;
     case BTN_MODEL: *name = "SID model 6581 / 8580"; *keys = "SHIFT+F8"; break;
-    case BTN_DIGIDEPTH: *name = "Digi range: Auto (8580 boost: Full, else Clean), Clean = clear SID voices, Full = loudest samples"; break;
+    case BTN_DIGIDEPTH: *name = "Digi range: Auto (boosted samples: Full, else Clean), Clean = clear SID voices, Full = loudest samples"; break;
     case BTN_NTSC: *name = "PAL / NTSC timing"; break;
     case BTN_SPEED: *name = "Speed multiplier"; *keys = "SHIFT+F5 / SHIFT+F6"; break;
     case BTN_HR: *name = "Hard restart ADSR"; *keys = "SHIFT+F7"; break;
