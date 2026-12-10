@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.2 - Manual
+# C64 DigiGoat 1.2.1 - Manual
 
 C64 DigiGoat is a music editor for the Commodore 64 that combines the three voices of the SID
 sound chip with a fourth track for digital samples - the technique that Chris Huelsbeck, Martin
@@ -122,6 +122,15 @@ The button only decides which chip you hear in the editor (and in the WAV/MP3/MP
 exported SID and PRG files detect the SID model on the real C64 (or in the emulator) when they
 start: on a 6581 they play normal, on an 8580 with DigiBoost. One file plays right on both
 chips; the PRG shows the detected model on its screen.
+
+On an 8580 the key B in the PRG switches DigiBoost between two settings, shown on the PRG
+screen next to "DIGI:":
+
+|  BOOST AUTO   (start) a sample boosts only while voice 3 is free - the music stays complete,
+|               samples are quieter while voice 3 plays
+|  BOOST ALL    every sample boosts - loud drums, voice 3 pauses while a sample plays
+
+On a 6581 the PRG shows $D418 and the key has no effect. SID files always play BOOST AUTO.
 
 DigiBoost never takes voice 3 away from the music:
 
@@ -634,7 +643,7 @@ every 3 minutes into the project folder.
 
 ## Credits
 
-C64 DigiGoat 1.2 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
+C64 DigiGoat 1.2.1 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 by Lasse Oorni (Cadaver) and the GoatTracker 2 "Silver Fork" by
 Joel Ricci. SID emulation: reSID by Dag Lem and reSID-fp by Antti S. Lankila. Codecs: LAME and
 faac (LGPL), minih264 and minimp4 (public domain). Font: Fira Code (SIL Open Font License).

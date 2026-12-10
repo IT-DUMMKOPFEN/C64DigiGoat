@@ -116,16 +116,6 @@ sidtext:        lda txt8580,x
 sidtext2:       sta SCREEN+POS_SIDMODEL,x
                 dex
                 bpl sidtext
-              .IF (DGMODE == 2)
-                ldx #$04
-digitext:       lda txtboost,x
-                cpy #$00
-                beq digitext2
-                lda txtd418,x
-digitext2:      sta SCREEN+POS_DIGIMODE,x
-                dex
-                bpl digitext
-              .ENDIF
 
         ;Logo sprites
 
@@ -171,6 +161,7 @@ spriteinit:
                 lda #$00
                 jsr setsong
                 cli
+                jsr showboost
 
         ;Main loop: key handling, piano keyboard & rainbow animation. Timed
         ;by the music calls of the interrupt: PIANODIV calls = one frame
@@ -206,6 +197,8 @@ mainkeys:
                 beq prevsong
                 cmp #$20                        ;Space
                 beq restartsong
+                cmp #$42                        ;B: DigiBoost auto / always
+                beq boostkey
                 cmp #$31                        ;1-9
                 bcc mainloop
                 cmp #$3a
@@ -215,6 +208,42 @@ mainkeys:
                 bcs mainloop
                 jsr setsong
                 jmp mainloop
+
+        ;B: on the 8580 switch DigiBoost between "auto" (only while voice 3
+        ;is free, the music keeps voice 3) and "always" (every sample, voice
+        ;3 pauses: louder drums). Nothing on the 6581.
+
+boostkey:
+              .IF (DGBMODE != 0)
+                lda DGBMODE
+                beq boostkeyx
+                eor #$03                        ;2 <-> 1
+                sta DGBMODE
+                jsr showboost
+              .ENDIF
+boostkeyx:      jmp mainloop
+
+        ;Digi mode text (10 screen codes): $D418 / BOOST AUTO / BOOST ALL
+
+showboost:
+              .IF (DGBMODE != 0)
+                lda DGBMODE
+                asl
+                sta temp1
+                asl
+                asl
+                clc
+                adc temp1                       ;mode * 10
+                tax
+                ldy #$00
+showboost2:     lda txtdigimode,x
+                sta SCREEN+POS_DIGIMODE,y
+                inx
+                iny
+                cpy #$0a
+                bne showboost2
+              .ENDIF
+                rts
 
 nextsong:
                 ldx cursong
@@ -566,8 +595,10 @@ spritecolors:
 
 txt6581:        .BYTE ($36,$35,$38,$31)
 txt8580:        .BYTE ($38,$35,$38,$30)
-txtboost:       .BYTE ($02,$0f,$0f,$13,$14)
-txtd418:        .BYTE ($24,$04,$34,$31,$38)
+txtdigimode:    .BYTE ($24,$04,$34,$31,$38,$20,$20,$20,$20,$20)   ;$D418
+                .BYTE ($02,$0f,$0f,$13,$14,$20,$01,$0c,$0c,$20)   ;BOOST ALL
+                .BYTE ($02,$0f,$0f,$13,$14,$20,$01,$15,$14,$0f)   ;BOOST AUTO
+temp1:          .BYTE (0)
 cursong:        .BYTE (0)
 playing:        .BYTE (0)
 frames:         .BYTE (0,0)

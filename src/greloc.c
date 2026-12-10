@@ -120,6 +120,8 @@ typedef struct
   int ghostaddr;
   // player variables for the piano keyboard of the PRG player (-1 = unknown)
   int chnnote, chngate, chnwave, numchn, multi;
+  // DigiBoost mode of the digi player (key B in the PRG player, -1 = none)
+  int bmode;
   // digi samples in the export (only those played by digi instruments)
   int digisamples, digibytes, digiunused;
 } PACKRESULT;
@@ -1561,9 +1563,9 @@ static int packmusic(EXPORTSETTINGS *es, PACKRESULT *res)
       // Assemble (and remember where the channel variables are, for the
       // piano keyboard of the runnable PRG)
       {
-        static const char *capnames[4] = {"mt_chnnote", "mt_chngate", "mt_chnwave", "NUMCHANNELS"};
-        int capvalues[4];
-        asm_set_capture(capnames, capvalues, 4);
+        static const char *capnames[5] = {"mt_chnnote", "mt_chngate", "mt_chnwave", "NUMCHANNELS", "dg_bmode"};
+        int capvalues[5] = {-1, -1, -1, -1, -1};
+        asm_set_capture(capnames, capvalues, 5);
         if (assemble(&src, &dest))
         {
           seterror("ASSEMBLY OF THE PLAYROUTINE FAILED (INTERNAL ERROR)");
@@ -1574,6 +1576,7 @@ static int packmusic(EXPORTSETTINGS *es, PACKRESULT *res)
         res->chnwave = capvalues[2];
         res->numchn = capvalues[3];
         res->multi = multi;
+        res->bmode = capvalues[4];
       }
 
       packedsize = membuf_memlen(&dest);
@@ -1958,7 +1961,7 @@ static void buildprgscreen(C64SCREEN *s, PACKRESULT *res)
   c64text(s, 2, 17 - 2 * p, PRG_TEXT, "DIGI:");
   sprintf(buf, "%d SAMPLES  ", digi_count());
   posdigimode = (17 - 2 * p) * 40 + 13 + (int)strlen(buf);
-  sprintf(buf, "%d SAMPLES  %s", digi_count(), digi_boost() ? "BOOST" : "$D418");
+  sprintf(buf, "%d SAMPLES  %s", digi_count(), digi_boost() ? "BOOST AUTO" : "$D418     ");
   c64text(s, 13, 17 - 2 * p, PRG_VALUE, buf);
   sprintf(buf, "3+DIGI");
   if (p)
@@ -1981,13 +1984,13 @@ static void buildprgscreen(C64SCREEN *s, PACKRESULT *res)
         c64char(s, PIANO_X + k, row, 0, 0xe1);
       }
     }
-    c64text(s, 2, 23, PRG_TEXT, "+/- OR 1-9: SUBTUNE   SPACE: RESTART");
+    c64text(s, 2, 23, PRG_TEXT, digi_count() ? "+/- 1-9:TUNE  SPACE:RESTART  B:BOOST" : "+/- OR 1-9: SUBTUNE   SPACE: RESTART");
   }
   else
   {
     c64text(s, 2, 20, PRG_TEXT, "VOICES:");
     c64text(s, 13, 20, PRG_VALUE, buf);
-    c64text(s, 2, 22, PRG_TEXT, "+/- OR 1-9: SUBTUNE   SPACE: RESTART");
+    c64text(s, 2, 22, PRG_TEXT, digi_count() ? "+/- 1-9:TUNE  SPACE:RESTART  B:BOOST" : "+/- OR 1-9: SUBTUNE   SPACE: RESTART");
   }
 }
 
@@ -2080,6 +2083,7 @@ static int buildprgfrontend(EXPORTSETTINGS *es, PACKRESULT *res, unsigned char *
   insertdefine("POS_SIDMODEL", POS_SIDMODEL);
   insertdefine("POS_DIGIMODE", posdigimode);
   insertdefine("DGMODE", 2);
+  insertdefine("DGBMODE", res->bmode > 0 ? res->bmode : 0);
   insertdefine("BORDERCOL", PRG_BORDER);
   insertdefine("BGCOL", PRG_BG);
   insertdefine("LOGOX", LOGOX);

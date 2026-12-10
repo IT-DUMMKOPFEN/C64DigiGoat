@@ -1,7 +1,7 @@
 # C64 DigiGoat
 
 A music editor for the Commodore 64: **3 SID voices + a digi track for samples**, in the look of
-the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.2.
+the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.2.1.
 
 <img src="res/logo1024.png" width="160" alt="C64 DigiGoat logo">
 
@@ -70,6 +70,11 @@ styles ...). The packages carry it next to the program (macOS: inside the app); 
 button of the instrument panel, Beat and Compose use it.
 
 ## Changes
+
+**1.2.1**
+- PRG player: on an 8580 the key B switches DigiBoost between "BOOST AUTO" (only while voice
+  3 is free, the music stays complete) and "BOOST ALL" (every sample, loud drums, voice 3
+  pauses during the samples); the PRG screen shows the setting
 
 **1.2**
 - Simpler SID choice: "SID 6581 normal" or "SID 8580 + DigiBoost". The digi mode button
