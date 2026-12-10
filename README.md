@@ -1,7 +1,7 @@
 # C64 DigiGoat
 
 A music editor for the Commodore 64: **3 SID voices + a digi track for samples**, in the look of
-the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.2.
+the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.3.
 
 <img src="res/logo1024.png" width="160" alt="C64 DigiGoat logo">
 
@@ -23,9 +23,9 @@ programs.
 - **Clean samples**: a digi instrument can mute SID voices 1-3 exactly while its sample plays
   (like Bad Cat and Hülsbeck did), so the $D418 writes do not chop bass and lead; lean NMI
   (about 65 cycles per sample incl. interrupt overhead)
-- **6581 and 8580**: two settings only - "SID 6581 normal" (samples via $D418, like the 80s
-  games) and "SID 8580 + DigiBoost" (voice 3 holds a level while it is free, so samples are
-  loud on the 8580 too). Exported SID/PRG files detect the chip and play right on both.
+- **The old SID (6581)**: samples via $D418, like the 80s games (Bad Cat, Great Giana
+  Sisters). Version 1.3 is made for the 6581 only; a runnable PRG shows an Amiga style
+  "Guru Meditation" on an 8580 first and continues with any key.
   Digi range Full (normal 4 bit) or Clean (SID voices stay louder, explained in the manual)
 - **Samples**: WAV import (8-32 bit, any rate), a sample editor (rate, base note, volume, loop,
   normalize, reverse, fade out, trim, resample) and a built-in library of 20 synthesised
@@ -70,6 +70,16 @@ styles ...). The packages carry it next to the program (macOS: inside the app); 
 button of the instrument panel, Beat and Compose use it.
 
 ## Changes
+
+**1.3**
+- Made for the old SID (6581) only: the 8580 / DigiBoost setting is gone, the editor, the SID
+  and PRG export and the audio/video export always use the 6581. Songs saved with the 8580
+  load as 6581 songs
+- Runnable PRG: on an 8580 a "Guru Meditation" (black screen, red text, blinking red frame)
+  says that the new SID was detected but the PRG is made for the old SID; any key starts the
+  player with its normal colours
+- PRG export: when the player screen needs more room than below $1000, the music is moved up
+  automatically
 
 **1.2**
 - Simpler SID choice: "SID 6581 normal" or "SID 8580 + DigiBoost". The digi mode button

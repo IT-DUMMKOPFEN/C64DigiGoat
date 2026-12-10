@@ -1148,7 +1148,8 @@ int sg_buildsongs(COMP **subs, int nsubs, int writeto, char *err, int errsize)
       editorUndoInfo.editorInfo[ch].espos = 0;
       editorUndoInfo.editorInfo[ch].esend = 0;
     }
-    editorInfo.sidmodel = model == 8580 ? 1 : 0;
+    editorInfo.sidmodel = 0;   // 1.3: 6581 only
+    (void)model;
     countpatternlengths();
     // C64 DigiGoat: the digi track with digi drums for the whole song
     digi_ensurechannels();

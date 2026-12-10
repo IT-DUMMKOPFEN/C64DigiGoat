@@ -37,10 +37,6 @@ start:
                 txs
                 lda #$36                        ;BASIC ROM off, KERNAL on
                 sta $01
-                lda #BORDERCOL
-                sta $d020
-                lda #BGCOL
-                sta $d021
                 lda #$15                        ;Uppercase/graphics charset
                 sta $d018
                 lda #$80                        ;Disable SHIFT+C= case switch
@@ -49,6 +45,20 @@ start:
                 sta $cc
                 lda #$00                        ;Empty keyboard buffer
                 sta $c6
+
+        ;SID model: this PRG is made for the 6581. On an 8580 a "Guru
+        ;Meditation" tells it first and waits for a key.
+
+                jsr detectsid
+                sty is6581
+                cpy #$00
+                bne sidok
+                jsr guru
+sidok:
+                lda #BORDERCOL
+                sta $d020
+                lda #BGCOL
+                sta $d021
 
         ;Unpack screen & colors
 
@@ -84,30 +94,17 @@ decodedone:
 
                 lda #$00
                 tax
-clearsid:
+clearsid2:
                 sta $d400,x
                 sta $d500,x
                 sta $d600,x
                 sta $d700,x
                 inx
-                bne clearsid
+                bne clearsid2
 
-        ;SID model (the digi player detects it the same way): show it and
-        ;the digi mode that the player will use on this C64
+        ;Show the detected SID model
 
-                lda #$ff
-sidwait:        cmp $d012
-                bne sidwait
-                sta $d412
-                sta $d40e
-                sta $d40f
-                lda #$20
-                sta $d412
-                lda $d41b                       ;6581: 3, 8580: 2
-                and #$01
-                tay                             ;Y = 1: 6581, 0: 8580
-                lda #$00
-                sta $d412
+                ldy is6581
                 ldx #$03
 sidtext:        lda txt8580,x
                 cpy #$00
@@ -116,16 +113,6 @@ sidtext:        lda txt8580,x
 sidtext2:       sta SCREEN+POS_SIDMODEL,x
                 dex
                 bpl sidtext
-              .IF (DGMODE == 2)
-                ldx #$04
-digitext:       lda txtboost,x
-                cpy #$00
-                beq digitext2
-                lda txtd418,x
-digitext2:      sta SCREEN+POS_DIGIMODE,x
-                dex
-                bpl digitext
-              .ENDIF
 
         ;Logo sprites
 
@@ -565,9 +552,167 @@ spritecolors:
         ;Variables
 
 txt6581:        .BYTE ($36,$35,$38,$31)
+        ;SID model test (the digi player detects it the same way):
+        ;Y = 1: 6581, Y = 0: 8580
+
+detectsid:
+                lda #$00
+                tax
+clearsid:
+                sta $d400,x
+                sta $d500,x
+                sta $d600,x
+                sta $d700,x
+                inx
+                bne clearsid
+                lda #$ff
+sidwait:        cmp $d012
+                bne sidwait
+                sta $d412
+                sta $d40e
+                sta $d40f
+                lda #$20
+                sta $d412
+                lda $d41b                       ;6581: 3, 8580: 2
+                and #$01
+                tay
+                lda #$00
+                sta $d412
+                rts
+
+        ;Guru Meditation: black screen, red text in a red frame that blinks,
+        ;until a key is pressed (keyboard read directly, no interrupts yet)
+
+guru:
+                lda #$00
+                sta $d020
+                sta $d021
+                ldx #$00
+guruclr:        lda #$20
+                sta SCREEN,x
+                sta SCREEN+$100,x
+                sta SCREEN+$200,x
+                sta SCREEN+$2e8,x
+                lda #$02
+                sta COLORS,x
+                sta COLORS+$100,x
+                sta COLORS+$200,x
+                sta COLORS+$2e8,x
+                inx
+                bne guruclr
+                lda #$a0                        ;frame top and bottom: reverse spaces
+                ldx #39
+gurutop:        sta SCREEN,x
+                sta SCREEN+360,x
+                dex
+                bpl gurutop
+                lda #(SCREEN+40) % 256          ;rows 1-8: frame sides and text
+                sta dstptr
+                lda #(SCREEN+40) / 256
+                sta dstptr+1
+                lda #$08
+                sta rlevalue
+                ldx #$00
+gururow:        ldy #$00
+                lda #$a0
+                sta (dstptr),y
+                ldy #39
+                sta (dstptr),y
+                lda gurutext,x                  ;column, 0 = empty row
+                inx
+                cmp #$00
+                beq gururow3
+                tay
+                lda gurutext,x                  ;length
+                inx
+                sta rlecount
+gururow2:       lda gurutext,x
+                sta (dstptr),y
+                inx
+                iny
+                dec rlecount
+                bne gururow2
+gururow3:       jsr gurunextrow
+                dec rlevalue
+                bne gururow
+                lda #$00
+                sta gurureleased
+                lda #$02
+                sta gurucv
+guruloop:
+                ldy #25                         ;blink every 25 frames
+gurufr:         lda #$ff
+gurur1:         cmp $d012
+                bne gurur1
+gurur2:         cmp $d012
+                beq gurur2
+                lda #$00
+                sta $dc00
+                lda $dc01
+                cmp #$ff
+                beq gurunokey
+                lda gurureleased                ;a key, after all were released
+                bne gurudone
+                beq gurunext
+gurunokey:      lda #$01
+                sta gurureleased
+gurunext:       dey
+                bne gurufr
+                lda gurucv
+                eor #$02
+                sta gurucv
+                jsr gurucol
+                jmp guruloop
+gurudone:       lda $dc01                       ;wait until the key is released
+                cmp #$ff
+                bne gurudone
+                lda #$7f
+                sta $dc00
+                rts
+
+gurucol:        ldx #39                         ;frame colour = A
+gurucol1:       sta COLORS,x
+                sta COLORS+360,x
+                dex
+                bpl gurucol1
+                ldx #(COLORS+40) % 256
+                stx dstptr
+                ldx #(COLORS+40) / 256
+                stx dstptr+1
+                ldx #$08
+gurucol2:       ldy #$00
+                sta (dstptr),y
+                ldy #39
+                sta (dstptr),y
+                pha
+                jsr gurunextrow
+                pla
+                dex
+                bne gurucol2
+                rts
+
+gurunextrow:    lda dstptr
+                clc
+                adc #40
+                sta dstptr
+                bcc gurunr2
+                inc dstptr+1
+gurunr2:        rts
+
 txt8580:        .BYTE ($38,$35,$38,$30)
-txtboost:       .BYTE ($02,$0f,$0f,$13,$14)
-txtd418:        .BYTE ($24,$04,$34,$31,$38)
+is6581:         .BYTE (1)
+gurureleased:   .BYTE (0)
+gurucv:         .BYTE (2)
+gurutext:
+                .BYTE ($00,$02,$23,$0e,$05,$17,$20,$13,$09,$04,$20,$38,$35,$38,$30,$20)
+                .BYTE ($04,$05,$14,$05,$03,$14,$05,$04,$2c,$20,$02,$15,$14,$20,$14,$08)
+                .BYTE ($09,$13,$20,$10,$12,$07,$05,$1d,$09,$13,$20,$0d,$01,$04,$05,$20)
+                .BYTE ($06,$0f,$12,$20,$14,$08,$05,$20,$0f,$0c,$04,$20,$13,$09,$04,$20)
+                .BYTE ($36,$35,$38,$31,$2e,$00,$07,$1a,$10,$12,$05,$13,$13,$20,$01,$0e)
+                .BYTE ($19,$20,$0b,$05,$19,$20,$14,$0f,$20,$03,$0f,$0e,$14,$09,$0e,$15)
+                .BYTE ($05,$2e,$00,$03,$22,$07,$15,$12,$15,$20,$0d,$05,$04,$09,$14,$01)
+                .BYTE ($14,$09,$0f,$0e,$20,$23,$30,$30,$30,$30,$38,$35,$38,$30,$2e,$30)
+                .BYTE ($30,$30,$30,$36,$35,$38,$31,$00)
 cursong:        .BYTE (0)
 playing:        .BYTE (0)
 frames:         .BYTE (0,0)

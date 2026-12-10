@@ -1518,7 +1518,7 @@ void composedialog(void)
             }
             break;
             case O_VOICES: g_voices = g_voices == 3 ? 2 : 3; break;
-            case O_CHIP: g_chip ^= 1; break;
+            case O_CHIP: g_chip = 0; break;   // 1.3: 6581 only
             case O_SUBT: g_subtunes ^= 1; break;
             case O_ENH:
             if ((g_sids <= 2) && (!g_subtunes)) g_enhanced ^= 1;
@@ -1919,7 +1919,7 @@ void midiimportdialog(void)
             }
             break;
             case O_VOICES: m_voices = m_voices == 3 ? 2 : 3; break;
-            case O_CHIP: m_chip ^= 1; break;
+            case O_CHIP: m_chip = 0; break;   // 1.3: 6581 only
             case O_ACC: m_acc = (m_acc + d + 6) % 6; break;
             case O_HARM: m_harm = (m_harm + d + 3) % 3; break;
             case O_MEL:

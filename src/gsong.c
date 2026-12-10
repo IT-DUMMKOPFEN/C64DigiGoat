@@ -747,7 +747,7 @@ void loadsong(void)
         sidaddr[0] = 0xd400;
         sidaddr[1] = 0xd420;
         editorInfo.ntsc = flags & 1;
-        editorInfo.sidmodel = (flags >> 1) & 1;
+        editorInfo.sidmodel = 0;   // 1.3: 6581 only (8580 songs load as 6581)
         if (mult <= 16) editorInfo.multiplier = mult;
         editorInfo.adparam = adp;
         clearinactivechannels();
@@ -800,7 +800,7 @@ void loadsong(void)
               for (c = 0; c < n; c++) sidaddr[c] = addrs[c];
               for (c = n; c < MAX_SIDS; c++) sidaddr[c] = sidaddr[c-1] + 0x20;
               editorInfo.ntsc = flags & 1;
-              editorInfo.sidmodel = (flags >> 1) & 1;
+              editorInfo.sidmodel = 0;   // 1.3: 6581 only (8580 songs load as 6581)
               if (mult <= 16) editorInfo.multiplier = mult;
               editorInfo.adparam = adp;
               clearinactivechannels();
