@@ -408,6 +408,54 @@ int digi_loadraw(const unsigned char *wav, int len, int s, int rate, const char 
   return c;
 }
 
+// Rate and length of a WAV file from its header (no loading of the samples)
+int digi_wavinfo(const char *name, int *srate, double *seconds)
+{
+  unsigned char h[4096];
+  int n, pos = 12, chans = 0, bits = 0, rate = 0;
+  long fsize;
+  FILE *f = fopen(name, "rb");
+  if (!f) return 0;
+  n = fread(h, 1, sizeof h, f);
+  fseek(f, 0, SEEK_END);
+  fsize = ftell(f);
+  fclose(f);
+  if ((n < 12) || (memcmp(h, "RIFF", 4)) || (memcmp(h + 8, "WAVE", 4))) return 0;
+  while (pos + 8 <= n)
+  {
+    unsigned clen = rd32(h + pos + 4);
+    if (!memcmp(h + pos, "fmt ", 4) && (pos + 24 <= n))
+    {
+      chans = rd16(h + pos + 10);
+      rate = rd32(h + pos + 12);
+      bits = rd16(h + pos + 22);
+    }
+    if (!memcmp(h + pos, "data", 4))
+    {
+      long dlen = clen;
+      if (dlen > fsize - pos - 8) dlen = fsize - pos - 8;
+      if ((chans < 1) || (bits < 8) || (rate < 1000)) return 0;
+      if (srate) *srate = rate;
+      if (seconds) *seconds = (double)dlen / (chans * (bits / 8)) / rate;
+      return 1;
+    }
+    pos += 8 + clen + (clen & 1);
+  }
+  return 0;
+}
+
+// The rate a WAV gets on the C64 when it is dropped or comes from "My Samples":
+// rates up to 8500 Hz stay, higher rates are converted down - short sounds
+// (drums, up to 0.6 s) to 7500 Hz, longer ones (bass, chords, voices) to 6000 Hz.
+int digi_autorate(const char *name)
+{
+  int sr = 0;
+  double sec = 0;
+  if (!digi_wavinfo(name, &sr, &sec)) return 0;
+  if (sr <= 8500) return sr;
+  return (sec <= 0.6) ? 7500 : 6000;
+}
+
 int digi_loadwav(const char *name, int s, int rate)
 {
   FILE *f = fopen(name, "rb");

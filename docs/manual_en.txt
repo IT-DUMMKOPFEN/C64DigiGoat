@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.3.1 - Manual
+# C64 DigiGoat 1.4 - Manual
 
 C64 DigiGoat is a music editor for the Commodore 64 that combines the three voices of the SID
 sound chip with a fourth track for digital samples - the technique that Chris Huelsbeck, Martin
@@ -228,6 +228,11 @@ that a digi instrument uses are included.
 |  Library         The built-in sample library (CTRL+K)
 |  Make Digi Ins   A digi instrument for the sample (CTRL+F)
 
+Drag a WAV file from the desktop onto a sample slot in DIGI SAMPLES: it is loaded into that slot
+(dropped anywhere else: into the current slot). Rates up to 8500 Hz stay as they are, higher
+rates are converted down automatically - short sounds up to 0.6 s (drums) to 7500 Hz, longer
+ones (bass, chords, voices) to 6000 Hz. The status line shows the rate and the C64 bytes.
+
 ## Sample editor (CTRL+B)
 
 The sample editor shows all 31 slots on the left and the current sample on the right: a large
@@ -283,6 +288,11 @@ basses, at their original C64 rates). ENTER or a click opens a folder, BACKSPACE
 back. The WAV files are in "samples/Chris_Huelsbeck" (with an INDEX.txt that tells where each
 sample comes from). A very warm thank you to Chris Hülsbeck for letting me include his samples!
 https://de.wikipedia.org/wiki/Chris_H%C3%BClsbeck
+
+"My Samples" (the first folder) holds your own WAV files: put them into the folder
+Documents/C64 DigiGoat/My Samples (sub folders are shown as folders, too). The button
+Open folder opens it, Rescan reads it again. The samples are converted when you take them,
+with the same rates as a dropped WAV (see the SAMPLE panel).
 
 # Editing
 
@@ -364,6 +374,12 @@ Note keys ("Tracker" mode):
 |  SPACE        Start position for F2
 |  RETURN       Go to the pattern
 |  SHIFT+X C V  Cut, copy, paste
+
+The small button left of Edit (or CTRL+SHIFT+O) switches between two views: the classic one
+(tracks as rows, positions side by side) and the view of the orderlist editor (positions as
+rows with the time, tracks as columns with the colour marks of the patterns). The second view
+only shows the orderlist and follows the song; editing is done in the classic view or in the
+orderlist editor. The mouse wheel scrolls it. The view is kept in the settings.
 
 Every track has its own orderlist and its own length, as in GoatTracker. The orderlist
 contains pattern numbers, transpose commands (+X / -X; on the digi track they shift the rate),
@@ -615,13 +631,31 @@ and DIGI), song info, play time, a C64 rainbow progress bar and a piano keyboard
 
 The settings are stored in digigoat.cfg (Windows: next to the program, macOS / Linux: in
 ~/.digigoat). Saving keeps the previous version as NAME.bak; an automatic backup is written
-every 3 minutes into the project folder.
+every 3 minutes into the project folder. If C64 DigiGoat was not closed properly (crash, power
+failure), the next start offers to restore that backup.
+
+## Loading and saving
+
+F10 loads, F11 saves with the file selector, CTRL+S saves a song that already has a file
+directly (without the file selector). In the file selector:
+
+|  Name field   Click into it to place the cursor; LEFT / RIGHT, HOME / END move, CTRL+LEFT /
+|               RIGHT word by word
+|  OK           Saving: always saves with the name in the name field into the folder shown.
+|               Loading: opens a marked folder, else loads the file
+|  Cancel / ESC Nothing is taken over: folder and name stay as before
+|  Recent       (loading songs) the last 8 songs; they are also in the start window
+|               (Recent songs...)
+
+Before a file is overwritten, C64 DigiGoat asks (Overwrite / No, No is preselected).
+Choosing the project folder in the start window: open folders with ENTER or a double click,
+OK takes the folder shown at "OK takes".
 
 # About
 
 ## Credits
 
-C64 DigiGoat 1.3.1 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
+C64 DigiGoat 1.4 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 by Lasse Oorni (Cadaver) and the GoatTracker 2 "Silver Fork" by
 Joel Ricci. SID emulation: reSID by Dag Lem and reSID-fp by Antti S. Lankila. Codecs: LAME and
 faac (LGPL), minih264 and minimp4 (public domain). Font: Fira Code (SIL Open Font License).

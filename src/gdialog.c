@@ -188,6 +188,51 @@ int dlg_choose(const char *title, const char **lines, int numlines, const char *
   return result;
 }
 
+// Vertical list of entries (e.g. recent songs). Returns the index or -1.
+int dlg_list(const char *title, const char **items, int n)
+{
+  int w = 40, h, x, y, c, sel = 0;
+  for (c = 0; c < n; c++)
+    if ((int)strlen(items[c]) + 8 > w) w = strlen(items[c]) + 8;
+  if (w > MAX_COLUMNS - 8) w = MAX_COLUMNS - 8;
+  h = n + 6;
+  x = (MAX_COLUMNS - w) / 2;
+  y = (MAX_ROWS - h) / 2 - 2;
+  key = rawkey = 0;
+  for (;;)
+  {
+    int hit = -1;
+    printstatus();
+    dlg_drawframe(x, y, w, h, title);
+    for (c = 0; c < n; c++)
+    {
+      char buf[MAX_COLUMNS + 1];
+      int len = strlen(items[c]), room = w - 6;
+      if (len > room) snprintf(buf, sizeof buf, "...%s", items[c] + len - room + 3);
+      else snprintf(buf, sizeof buf, "%s", items[c]);
+      printblankc(x + 2, y + 2 + c, MKCOL(15, c == sel ? C_SELECT : C_PANEL), w - 4);
+      printtext(x + 3, y + 2 + c, MKCOL(c == sel ? 15 : 7, c == sel ? C_SELECT : C_PANEL), buf);
+      if ((mousey == y + 2 + c) && (mousex > x) && (mousex < x + w - 1)) hit = c;
+    }
+    printtext(x + 3, y + h - 3, MKCOL(3, C_PANEL), "ENTER / click = open, ESC = cancel");
+    fliptoscreen();
+    getkey();
+    if (win_quitted) { c = -1; break; }
+    if ((mouseb & MOUSEB_LEFT) && (!prevmouseb))
+    {
+      if (hit >= 0) { c = hit; break; }
+      if ((mousex < x) || (mousex >= x + w) || (mousey < y) || (mousey >= y + h)) { c = -1; break; }
+    }
+    if ((rawkey == KEY_UP) && (sel > 0)) sel--;
+    if ((rawkey == KEY_DOWN) && (sel < n - 1)) sel++;
+    if (rawkey == KEY_ENTER) { c = sel; break; }
+    if (rawkey == KEY_ESC) { c = -1; break; }
+  }
+  key = rawkey = 0;
+  printmainscreen();
+  return c;
+}
+
 int dlg_confirm(const char *title, const char *text)
 {
   const char *lines[1];

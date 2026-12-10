@@ -1,4 +1,4 @@
-C64 DigiGoat 1.3.1
+C64 DigiGoat 1.4
 =====================
 
 A multi-SID music editor for the Commodore 64 by IT-Dummkopfen,

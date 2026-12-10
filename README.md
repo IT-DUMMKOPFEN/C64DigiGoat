@@ -1,7 +1,7 @@
 # C64 DigiGoat
 
 A music editor for the Commodore 64: **3 SID voices + a digi track for samples**, in the look of
-the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.3.1.
+the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.4.
 
 <img src="res/logo1024.png" width="160" alt="C64 DigiGoat logo">
 
@@ -54,13 +54,9 @@ The macOS apps are not notarized: open them the first time with right click > Op
 
 ## Demo songs
 
-`examples/digi_funk_machine.dgg` - electro / funk with SID bass and lead and digi drums,
-funk guitar chops, orchestra hits and "Hey!" (written by `tools/mkdemo.py`).
-
-`examples/digi_house_nation.dgg` - house at 125 BPM: four-on-the-floor digi kick, kick + clap
-on 2 and 4, offbeat open hats, SID offbeat bass, deep house chord stabs, a breakdown with a
-choir pad and a clap roll (written by `tools/mkdemo_house.py`). Both songs are also in
-`examples/` as SID and PRG.
+`examples/giana_remix.dgg` - "Giana Sisters Remix": a remix of the Great Giana Sisters title
+music by Chris Hülsbeck, with his original digi samples (kick, hihat, snare). It is also in
+`examples/` as SID and PRG (the PRG is for the old SID 6581).
 
 ## Chris Hülsbeck samples
 
@@ -79,6 +75,19 @@ styles ...). The packages carry it next to the program (macOS: inside the app); 
 button of the instrument panel, Beat and Compose use it.
 
 ## Changes
+
+**1.4**
+- Choosing the project folder: OK takes the folder shown, Cancel keeps the old folder (both
+  were wrong before)
+- File selector: asks before overwriting a file, OK always saves with the typed name, the
+  name field starts with the cursor at the end, Cancel takes nothing over
+- CTRL+S saves the song directly into its file
+- Recent songs: the last 8 songs in the load dialog (Recent) and in the start window
+- Orderlist: second view like the orderlist editor (positions as rows), button left of Edit
+  or CTRL+SHIFT+O
+- Sample library: folder "My Samples" with your own WAV files (Documents/C64 DigiGoat/My Samples)
+- Drag a WAV file onto a sample slot: it is converted down to a fitting C64 rate
+- Example song: giana_remix (dgg, sid, prg) instead of the two old demo songs
 
 **1.3.1**
 - Sample library: new folder "Chris Huelsbeck" with 25 original samples from Bad Cat, Great

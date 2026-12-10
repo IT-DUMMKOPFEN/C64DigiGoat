@@ -84,7 +84,7 @@ static const char *buttonhint(int id)
   {
     case BTN_NEW: return "New song (clears everything)";
     case BTN_OPEN: return "Load a song (.sng, .ggt) - F10";
-    case BTN_SAVE: return "Save the song - F11 (a .bak copy of the previous version is kept)";
+    case BTN_SAVE: return "Save the song - F11 (CTRL+S saves directly into the same file; a .bak copy of the previous version is kept)";
     case BTN_INSLOAD: return "Load an instrument (.ins)";
     case BTN_INSSAVE: return "Save the current instrument (.ins)";
     case BTN_EXPORTSID: return "Export a .sid file for SID players (RSID with the digi player) - F9";
@@ -599,6 +599,15 @@ static void draworderlist(void)
   sprintf(buf, "POS %02X", editorInfo.eseditpos);
   printtext(ORD_PANEL_X + 21, ORD_Y, hc, buf);
   ui_drawbutton(ORD_PANEL_X + ORD_PANEL_W - 7, ORD_Y, " Edit ", BTN_ORDEDIT, 0, 0);
+  ui_drawbutton(ORD_PANEL_X + ORD_PANEL_W - 14, ORD_Y, ordview ? " " GS_HLINE GS_HLINE " " : " " GS_VLINE GS_VLINE " ", BTN_ORDLAYOUT, 0, 0);
+
+  if (ordview)
+  {
+    // the view of the orderlist editor: positions as rows (view only)
+    extern void orderlist_drawvertical(int x0, int y0, int w, int rows);
+    orderlist_drawvertical(ORD_PANEL_X, ORD_ROWS_Y, ORD_PANEL_W, VISIBLEORDERCHNS);
+    return;
+  }
 
   fillarea(ORD_PANEL_X, ORD_ROWS_Y, ORD_PANEL_W, VISIBLEORDERCHNS, MKCOL(8, C_PANEL), ' ');
 
@@ -1207,7 +1216,7 @@ static int tooltip(int id, const char **name, const char **keys)
   {
     case BTN_NEW: *name = "New song"; break;
     case BTN_OPEN: *name = "Load song"; *keys = "F10"; break;
-    case BTN_SAVE: case BTN_SAVEAS: *name = "Save song"; *keys = "F11"; break;
+    case BTN_SAVE: case BTN_SAVEAS: *name = "Save song (CTRL+S: directly)"; *keys = "F11"; break;
     case BTN_INSLOAD: *name = "Load instrument"; *keys = "F10 in the instrument editor"; break;
     case BTN_INSSAVE: *name = "Save instrument"; *keys = "F11 in the instrument editor"; break;
     case BTN_EXPORTSID: *name = "Export SID file"; *keys = "F9"; break;
@@ -1251,6 +1260,7 @@ static int tooltip(int id, const char **name, const char **keys)
     case BTN_ORDVIEW: *name = "Scroll the orderlist voices"; break;
     case BTN_SUBTUNE: *name = "Subtune"; *keys = "< > in the orderlist"; break;
     case BTN_ORDEDIT: *name = "Orderlist editor: all voices of all SIDs, copy, duplicate, move, transpose ..."; *keys = "CTRL+O"; break;
+    case BTN_ORDLAYOUT: *name = "Orderlist view: classic (voices as rows) or like the orderlist editor (positions as rows, view only)"; *keys = "CTRL+SHIFT+O"; break;
     case BTN_JOIN: *name = "Join Songs: load other songs as subtunes or as a medley"; *keys = "SHIFT+F10"; break;
     case BTN_INSTRNUM: *name = "Instrument"; *keys = "- +"; break;
     case BTN_MUTE: *name = "Mute voice"; *keys = "SHIFT+F4"; break;

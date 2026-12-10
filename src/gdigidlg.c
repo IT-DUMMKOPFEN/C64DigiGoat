@@ -2,7 +2,13 @@
 // C64 DigiGoat - sample panel actions, sample editor and sample library
 //
 
+#include <dirent.h>
+#include <sys/stat.h>
 #include "goattrk2.h"
+#ifdef __WIN32__
+#include <windows.h>
+#include <shlobj.h>
+#endif
 #include "gres.h"
 
 extern int win_quitted;
@@ -114,6 +120,44 @@ static int askrate(int def)
   return rates[c];
 }
 
+// A WAV dropped onto the window: into the sample slot under the pointer
+// (else the current one), converted down to a fitting C64 rate
+void sample_dropwav(const char *file, int mx, int my)
+{
+  int slot = digicursample, rate, sr = 0;
+  const char *name = file, *p;
+  for (p = file; *p; p++) if ((*p == '/') || (*p == '\\')) name = p + 1;
+  if ((my > MEM_ROWS_Y) && (my <= MEM_ROWS_Y + 7) && (mx > COLA_X) && (mx < COLA_X + 1 + 5 * 9))
+  {
+    int s = ((mx - COLA_X - 1) / 9) * 7 + (my - MEM_ROWS_Y - 1) + 1;
+    if ((s >= 1) && (s < MAX_DIGI)) slot = s;
+  }
+  if (slot < 1) slot = 1;
+  rate = digi_autorate(file);
+  digi_wavinfo(file, &sr, NULL);
+  snd_lock();
+  if ((rate) && (digi_loadwav(file, slot, rate)))
+  {
+    char buf[200];
+    digisample[slot].loop = 0;
+    digisample[slot].loopstart = 0;
+    digisample[slot].basenote = DIGI_DEFNOTE;
+    digisample[slot].volume = 100;
+    snd_unlock();
+    digicursample = slot;
+    songmodified = 1;
+    snprintf(buf, sizeof buf, "Dropped %.50s into sample %02X: %d Hz%s, %d bytes on the C64", name, slot, rate,
+      sr > rate ? " (converted down)" : "", digi_bytes(slot));
+    autoinstrument(buf, sizeof buf);
+    setstatusmessage(buf);
+  }
+  else
+  {
+    snd_unlock();
+    setstatusmessage("Could not load the WAV file (PCM 8/16/24/32 bit or float, at least 1000 Hz)");
+  }
+}
+
 void sample_loadwav(void)
 {
   static char wavname[MAX_FILENAME] = "";
@@ -223,14 +267,139 @@ static void samplewaveform(int id, int x, int y, int cw, int ch, int s, int mark
 // The library has folders: the synthesised samples are at the top level,
 // the Chris Huelsbeck samples in "Chris Huelsbeck/<song>".
 
-typedef struct { int kind, idx; char name[48]; } LIBITEM;   // kind 0 = up, 1 = folder, 2 = sample
-#define LIBITEMS 160
+// "My Samples": the user's own WAV files from a folder in the documents
+// (sub folders too), loaded and converted to a fitting C64 rate when taken.
+
+#define MYSAMPLES "My Samples"
+#define MAX_USERSMP 400
+typedef struct
+{
+  char folder[64];
+  char name[DIGI_NAMELEN];
+  char path[MAX_PATHNAME];
+  int rate, length;
+} USERSMP;
+static USERSMP usersmp[MAX_USERSMP];
+static int usercount = 0;
+static char mysamplesdir[MAX_PATHNAME] = "";
+
+static void mkdirone(const char *p)
+{
+#ifdef __WIN32__
+  mkdir(p);
+#else
+  mkdir(p, 0755);
+#endif
+}
+
+// <Documents>/C64 DigiGoat/My Samples (created when the library is opened)
+static const char *mysamplespath(void)
+{
+  char base[MAX_PATHNAME] = "";
+  struct stat st;
+  if (mysamplesdir[0]) return mysamplesdir;
+#ifdef __WIN32__
+  if (!SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_PERSONAL, NULL, 0, base)))
+  {
+    const char *h = getenv("USERPROFILE");
+    snprintf(base, sizeof base, "%s", h ? h : ".");
+  }
+  snprintf(mysamplesdir, sizeof mysamplesdir, "%s\\C64 DigiGoat", base);
+  mkdirone(mysamplesdir);
+  strncat(mysamplesdir, "\\My Samples", sizeof mysamplesdir - strlen(mysamplesdir) - 1);
+#else
+  {
+    const char *h = getenv("HOME");
+    snprintf(base, sizeof base, "%s/Documents", h ? h : ".");
+    if ((stat(base, &st)) || (!S_ISDIR(st.st_mode))) snprintf(base, sizeof base, "%s", h ? h : ".");
+  }
+  snprintf(mysamplesdir, sizeof mysamplesdir, "%s/C64 DigiGoat", base);
+  mkdirone(mysamplesdir);
+  strncat(mysamplesdir, "/My Samples", sizeof mysamplesdir - strlen(mysamplesdir) - 1);
+#endif
+  mkdirone(mysamplesdir);
+  return mysamplesdir;
+}
+
+static void userscan(const char *dir, const char *folder, int depth)
+{
+  DIR *d = opendir(dir);
+  struct dirent *de;
+  if (!d) return;
+  while (((de = readdir(d))) && (usercount < MAX_USERSMP))
+  {
+    char p[MAX_PATHNAME];
+    struct stat st;
+    int len = strlen(de->d_name);
+    if (de->d_name[0] == '.') continue;
+    snprintf(p, sizeof p, "%s/%s", dir, de->d_name);
+    if (stat(p, &st)) continue;
+    if (S_ISDIR(st.st_mode))
+    {
+      char f[64];
+      if (depth >= 3) continue;
+      snprintf(f, sizeof f, "%s/%s", folder, de->d_name);
+      if (strlen(f) < sizeof f - 1) userscan(p, f, depth + 1);
+    }
+    else if ((len > 4) && (!cmpname(de->d_name + len - 4, ".wav")))
+    {
+      USERSMP *u = &usersmp[usercount];
+      int sr = 0;
+      double sec = 0;
+      if (!digi_wavinfo(p, &sr, &sec)) continue;
+      snprintf(u->folder, sizeof u->folder, "%s", folder);
+      snprintf(u->name, sizeof u->name, "%.*s", len - 4 < DIGI_NAMELEN - 1 ? len - 4 : DIGI_NAMELEN - 1, de->d_name);
+      snprintf(u->path, sizeof u->path, "%s", p);
+      u->rate = digi_autorate(p);
+      u->length = (int)(sec * u->rate);
+      if (u->length > DIGI_MAXLEN) u->length = DIGI_MAXLEN;
+      usercount++;
+    }
+  }
+  closedir(d);
+}
+
+static int usercmp(const void *a, const void *b)
+{
+  const USERSMP *x = (const USERSMP *)a, *y = (const USERSMP *)b;
+  int c = strcmp(x->folder, y->folder);
+  return c ? c : cmpname((char *)x->name, (char *)y->name);
+}
+
+static void userrescan(void)
+{
+  usercount = 0;
+  userscan(mysamplespath(), MYSAMPLES, 0);
+  qsort(usersmp, usercount, sizeof(USERSMP), usercmp);
+}
+
+// one index space: the built-in library first, then "My Samples"
+static int entcount(void) { return digi_libcount() + usercount; }
+static int entuser(int i) { return i >= digi_libcount() ? i - digi_libcount() : -1; }
+static const char *entfolder(int i) { int u = entuser(i); return u >= 0 ? usersmp[u].folder : digi_libfolder(i); }
+static const char *entname(int i) { int u = entuser(i); return u >= 0 ? usersmp[u].name : digi_libname(i); }
+static int entrate(int i) { int u = entuser(i); return u >= 0 ? usersmp[u].rate : digi_librate(i); }
+static int entlength(int i) { int u = entuser(i); return u >= 0 ? usersmp[u].length : digi_liblength(i); }
+static int entload(int i, int slot)
+{
+  int u = entuser(i);
+  if (u < 0) return digi_libload(i, slot);
+  if (!digi_loadwav(usersmp[u].path, slot, usersmp[u].rate)) return 0;
+  digisample[slot].loop = 0;
+  digisample[slot].loopstart = 0;
+  digisample[slot].basenote = DIGI_DEFNOTE;
+  digisample[slot].volume = 100;
+  return 1;
+}
+
+typedef struct { int kind, idx; char name[48]; } LIBITEM;   // kind 0 = up, 1 = folder, 2 = sample, 3 = hint
+#define LIBITEMS 520
 static LIBITEM libitem[LIBITEMS];
-static char libdir[48] = "";
+static char libdir[64] = "";
 
 static int libbuildview(void)
 {
-  int n = digi_libcount(), cnt = 0, i, j;
+  int n = entcount(), cnt = 0, i, j;
   int dl = strlen(libdir);
   if (dl)
   {
@@ -239,10 +408,18 @@ static int libbuildview(void)
     strcpy(libitem[cnt].name, "..");
     cnt++;
   }
+  // "My Samples" is always there, first
+  if (!dl)
+  {
+    libitem[cnt].kind = 1;
+    libitem[cnt].idx = -1;
+    strcpy(libitem[cnt].name, MYSAMPLES);
+    cnt++;
+  }
   // sub folders first (in library order)
   for (i = 0; i < n; i++)
   {
-    const char *f = digi_libfolder(i);
+    const char *f = entfolder(i);
     char child[48];
     const char *rest;
     int k;
@@ -271,10 +448,17 @@ static int libbuildview(void)
   // then the samples of this folder
   for (i = 0; (i < n) && (cnt < LIBITEMS); i++)
   {
-    if (strcmp(digi_libfolder(i), libdir)) continue;
+    if (strcmp(entfolder(i), libdir)) continue;
     libitem[cnt].kind = 2;
     libitem[cnt].idx = i;
-    snprintf(libitem[cnt].name, sizeof libitem[cnt].name, "%s", digi_libname(i));
+    snprintf(libitem[cnt].name, sizeof libitem[cnt].name, "%s", entname(i));
+    cnt++;
+  }
+  if ((!strcmp(libdir, MYSAMPLES)) && (cnt == 1))
+  {
+    libitem[cnt].kind = 3;
+    libitem[cnt].idx = -1;
+    strcpy(libitem[cnt].name, "(empty - put WAV files into the folder: Open folder)");
     cnt++;
   }
   return cnt;
@@ -294,11 +478,12 @@ void samplelibrary(void)
   int w = 78, h = 34;
   int x, y, rows;
   int done = 0;
-  char back[48] = "";
+  char back[64] = "";
   if (h > MAX_ROWS - 4) h = MAX_ROWS - 4;
   x = (MAX_COLUMNS - w) / 2;
   y = (MAX_ROWS - h) / 2;
-  rows = h - 8;
+  rows = h - 9;
+  userrescan();
   n = libbuildview();
   key = rawkey = 0;
   while (!done)
@@ -320,13 +505,15 @@ void samplelibrary(void)
       int i = top + c, r = y + 5 + c, col, bg;
       if (i >= n) break;
       it = &libitem[i];
-      if (it->kind == 2)
-        snprintf(buf, sizeof buf, "     %-24s %5d Hz %6d bytes ", it->name, digi_librate(it->idx), (digi_liblength(it->idx) + 1) / 2);
+      if (it->kind == 3)
+        snprintf(buf, sizeof buf, "     %s", it->name);
+      else if (it->kind == 2)
+        snprintf(buf, sizeof buf, "     %-24s %5d Hz %6d bytes ", it->name, entrate(it->idx), (entlength(it->idx) + 1) / 2);
       else if (it->kind == 1)
         snprintf(buf, sizeof buf, " >   %-24.24s                        ", it->name);
       else
         snprintf(buf, sizeof buf, " <   %-24s                        ", "..  (back)");
-      col = (it->kind == 2) ? 8 : 15;
+      col = (it->kind == 2) ? 8 : ((it->kind == 3) ? 3 : 15);
       bg = C_PANEL;
       if (i == sel) { col = C_BUTTONTEXT; bg = C_BUTTONHI; }
       printtext(x + 2, r, MKCOL(col, bg), buf);
@@ -337,10 +524,19 @@ void samplelibrary(void)
       snprintf(buf, sizeof buf, "%d-%d of %d", top + 1, (top + rows < n) ? top + rows : n, n);
       printtext(x + w - 3 - (int)strlen(buf), y + 3, MKCOL(8, C_PANEL), buf);
     }
+    if (!strncmp(libdir, MYSAMPLES, strlen(MYSAMPLES)))
     {
-      static const char *bl[3] = {"  Listen  ", "  Take  ", "  Close  "};
+      char p[MAX_PATHNAME + 8];
+      int room = w - 4, len;
+      snprintf(p, sizeof p, "%s", mysamplespath());
+      len = strlen(p);
+      printtext(x + 2, y + h - 4, MKCOL(3, C_PANEL), len > room ? p + len - room : p);
+    }
+    {
+      static const char *bl[5] = {"  Listen  ", "  Take  ", "  Close  ", " Open folder ", " Rescan "};
       int bx = x + 2;
-      for (c = 0; c < 3; c++)
+      int nb = strncmp(libdir, MYSAMPLES, strlen(MYSAMPLES)) ? 3 : 5;
+      for (c = 0; c < nb; c++)
       {
         printtext(bx, y + h - 2, MKCOL(C_BUTTONTEXT, C_BUTTON), bl[c]);
         if ((mousey == y + h - 2) && (mousex >= bx) && (mousex < bx + (int)strlen(bl[c]))) btn = c;
@@ -364,6 +560,25 @@ void samplelibrary(void)
       if (btn == 0) rawkey = KEY_SPACE;
       if (btn == 1) rawkey = KEY_ENTER;
       if (btn == 2) rawkey = KEY_ESC;
+      if (btn == 3)
+      {
+        char url[MAX_PATHNAME + 16];
+        const char *pp = mysamplespath();
+#ifdef __WIN32__
+        snprintf(url, sizeof url, "file:///%s", pp);
+#else
+        snprintf(url, sizeof url, "file://%s", pp);
+#endif
+        SDL_OpenURL(url);
+        rawkey = 0;
+      }
+      if (btn == 4)
+      {
+        userrescan();
+        n = libbuildview();
+        if (sel >= n) sel = n - 1;
+        rawkey = 0;
+      }
     }
     if (mousewheel) { sel -= mousewheel * 3; mousewheel = 0; }
     if ((n <= 0) && (rawkey != KEY_ESC)) rawkey = (rawkey == KEY_BACKSPACE) ? rawkey : 0;
@@ -385,6 +600,7 @@ void samplelibrary(void)
         break;
       case KEY_SPACE:
         if (!it) break;
+        if (it->kind == 3) break;
         if (it->kind != 2) { act = it->kind == 0 ? 1 : 2; break; }
       {
         // listen: a temporary copy in slot 31 would change the song, so
@@ -395,7 +611,7 @@ void samplelibrary(void)
         digi_stoppreview();
         digisample[MAX_DIGI - 1].data = NULL;
         digisample[MAX_DIGI - 1].length = 0;
-        digi_libload(it->idx, MAX_DIGI - 1);
+        entload(it->idx, MAX_DIGI - 1);
         snd_unlock();
         sample_play(MAX_DIGI - 1, -1);
         // wait until the preview is over (max. 2 s), then restore slot 31
@@ -419,12 +635,13 @@ void samplelibrary(void)
       {
         char msg[120];
         if (!it) break;
+        if (it->kind == 3) break;
         if (it->kind != 2) { act = it->kind == 0 ? 1 : 2; break; }
         snd_lock();
-        digi_libload(it->idx, digicursample);
+        entload(it->idx, digicursample);
         snd_unlock();
         songmodified = 1;
-        snprintf(msg, sizeof msg, "Sample %02X: %s from the library", digicursample, digi_libname(it->idx));
+        snprintf(msg, sizeof msg, "Sample %02X: %s from the library", digicursample, entname(it->idx));
         autoinstrument(msg, sizeof msg);
         setstatusmessage(msg);
         done = 1;
@@ -443,7 +660,7 @@ void samplelibrary(void)
     }
     else if (act == 2)
     {
-      char nd[48];
+      char nd[64];
       snprintf(nd, sizeof nd, "%s%s%s", libdir, libdir[0] ? "/" : "", it->name);
       strcpy(libdir, nd);
       n = libbuildview();

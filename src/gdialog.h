@@ -2,6 +2,7 @@
 #define GDIALOG_H
 
 int dlg_confirm(const char *title, const char *text);
+int dlg_list(const char *title, const char **items, int n);
 void dlg_message(const char *title, const char **lines, int numlines);
 int dlg_choose(const char *title, const char **lines, int numlines, const char **options, int numoptions, int def);
 int dlg_edithex(const char *title, const char *label, unsigned *value, int digits);

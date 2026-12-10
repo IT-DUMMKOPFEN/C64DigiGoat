@@ -1270,3 +1270,137 @@ int orderedit_selftest(void)
     }
   return bad;
 }
+
+// ---------------------------------------------------------------------------
+// The vertical orderlist view in the main window (view only): positions as
+// rows, voices as columns, like in the orderlist editor
+// ---------------------------------------------------------------------------
+
+static int vvframes[MAX_CHN][MAX_SONGLEN + 2];
+static unsigned vvsum = 0xffffffff;
+static int vvsub = -1;
+int ordvscroll = 0;                // mouse wheel offset of the vertical view
+
+static int vvstep(int c, int r)
+{
+  int k, steps = 0;
+  if ((r < 0) || (r >= vn[c])) return -1;
+  for (k = 0; k < songlen[sub][c]; k++)
+    if (songorder[sub][c][k] < MAX_PATT)
+    {
+      if (steps == r) return vvframes[c][k];
+      steps++;
+    }
+  return -1;
+}
+
+// step (pattern entry) of a raw orderlist position
+static int rawtostep(int c, int pos)
+{
+  int k, steps = 0;
+  for (k = 0; (k < pos) && (k < songlen[sub][c]); k++)
+    if (songorder[sub][c][k] < MAX_PATT) steps++;
+  if ((pos < songlen[sub][c]) && (songorder[sub][c][pos] >= MAX_PATT))
+  {
+    // a command: the pattern after it
+    for (k = pos; k < songlen[sub][c]; k++)
+      if (songorder[sub][c][k] < MAX_PATT) break;
+  }
+  return steps;
+}
+
+void orderlist_drawvertical(int x0, int y0, int w, int rows)
+{
+  int c, y, nv = numchannels, center, top, mr = 0, cw = 4, tx = x0 + 6, vx = x0 + 12;
+  int play[MAX_CHN], shown[MAX_CHN];
+  unsigned sum = 0;
+  char buf[32];
+  int fps = (editorInfo.ntsc ? 60 : 50) * (editorInfo.multiplier ? editorInfo.multiplier : 1);
+
+  sub = editorInfo.esnum;
+  decodeall();
+  // the times need a run through the song: only when something changed
+  for (c = 0; c < numchannels; c++)
+  {
+    int k;
+    sum = sum * 31 + songlen[sub][c];
+    for (k = 0; k < songlen[sub][c] + 2; k++) sum = sum * 31 + songorder[sub][c][k];
+  }
+  for (c = 0; c < MAX_PATT; c++) sum = sum * 7 + pattlen[c];
+  if ((sum != vvsum) || (vvsub != sub))
+  {
+    calcentryframes(sub, vvframes);
+    vvsum = sum;
+    vvsub = sub;
+  }
+  if (nv > (w - 12) / cw) nv = (w - 12) / cw;
+  for (c = 0; c < numchannels; c++)
+  {
+    if (vn[c] > mr) mr = vn[c];
+    play[c] = playstep(c);
+    shown[c] = rawtostep(c, editorUndoInfo.editorInfo[c].espos);
+  }
+  // follow the playing song, else the pattern shown of the edit voice
+  center = shown[editorInfo.epchn < numchannels ? editorInfo.epchn : 0];
+  if (play[0] >= 0) center = play[0];
+  {
+    static int lastcenter = -1;
+    if (center != lastcenter) ordvscroll = 0;
+    lastcenter = center;
+  }
+  top = center - (rows - 1) / 2 + ordvscroll;
+  if (top > mr + 1 - (rows - 1)) top = mr + 1 - (rows - 1);
+  if (top < 0) top = 0;
+  ordvscroll = top - (center - (rows - 1) / 2);
+
+  fillarea(x0, y0, w, rows, MKCOL(8, C_PANEL), ' ');
+  printtext(x0 + 1, y0, MKCOL(7, C_PANEL), "Pos");
+  printtext(tx, y0, MKCOL(7, C_PANEL), "Time");
+  for (c = 0; c < nv; c++)
+  {
+    if (c == DIGI_CHN) strcpy(buf, "DG"); else sprintf(buf, "S%d", c + 1);
+    printtext(vx + c * cw + 1, y0, MKCOL(c == editorInfo.epchn ? 15 : 7, C_PANEL), buf);
+  }
+  if (nv < numchannels)
+  {
+    sprintf(buf, "+%d", numchannels - nv);
+    printtext(vx + nv * cw, y0, MKCOL(3, C_PANEL), buf);
+  }
+  for (y = 1; y < rows; y++)
+  {
+    int row = top + y - 1, sy = y0 + y, anyplay = 0;
+    if (row > mr) break;
+    for (c = 0; c < nv; c++) if (play[c] == row) anyplay = 1;
+    sprintf(buf, "%02X", row);
+    printtext(x0 + 1, sy, MKCOL(anyplay ? 13 : 3, C_PANEL), buf);
+    {
+      int f = vvstep(0, row);
+      if ((f < 0) && (vn[0] <= row))
+      {
+        for (c = 1; c < nv; c++) if ((f = vvstep(c, row)) >= 0) break;
+      }
+      if (f < 0) sprintf(buf, "  -  ");
+      else
+      {
+        int s = f / fps;
+        sprintf(buf, "%2d:%02d", s / 60, s % 60);
+      }
+      printtext(tx - 1, sy, MKCOL(3, C_PANEL), buf);
+    }
+    for (c = 0; c < nv; c++)
+    {
+      int cx = vx + c * cw;
+      int bg = (play[c] == row) ? C_PLAYROW : ((shown[c] == row) && (play[c] < 0) ? C_BUTTON : C_PANEL);
+      printblankc(cx, sy, MKCOL(8, bg), cw - 1);
+      if (row < vn[c])
+      {
+        const STEP *st = &vs[c][row];
+        printglyph(cx, sy, MKCOL(pattcols[st->p % 10], bg), GS_LEFTH[0]);
+        sprintf(buf, "%02X", st->p);
+        printtext(cx + 1, sy, MKCOL(row == vloop[c] && row ? 10 : (pattisempty(st->p) ? 3 : 15), bg), buf);
+      }
+      else if (row == vn[c])
+        printtext(cx, sy, MKCOL(10, bg), "RST");
+    }
+  }
+}

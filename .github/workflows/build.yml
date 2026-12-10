@@ -51,16 +51,16 @@ jobs:
       - name: Test (export and render the demo song)
         run: |
           B=build/appimage/digigoat
-          $B examples/digi_funk_machine.dgg --export=/tmp/demo.sid
-          $B examples/digi_funk_machine.dgg --export=/tmp/demo.prg
+          $B examples/giana_remix.dgg --export=/tmp/demo.sid
+          $B examples/giana_remix.dgg --export=/tmp/demo.prg
           python3 -c "import sys; d=open('/tmp/demo.prg','rb').read(); sys.exit(0 if d[:2]==bytes((1,8)) else 'not a PRG')"
-          $B examples/digi_funk_machine.dgg --render=/tmp/demo.wav --seconds=10
+          $B examples/giana_remix.dgg --render=/tmp/demo.wav --seconds=10
       - name: AppImage
         run: |
           curl -sfL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
           APPIMAGETOOL=$PWD/appimagetool tools/mkappimage.sh C64DigiGoat-linux-x86_64.AppImage
-          ./C64DigiGoat-linux-x86_64.AppImage --appimage-extract-and-run examples/digi_house_nation.dgg --export=/tmp/ai.sid
+          ./C64DigiGoat-linux-x86_64.AppImage --appimage-extract-and-run examples/giana_remix.dgg --export=/tmp/ai.sid
       - name: tar.gz
         run: |
           P=C64DigiGoat-linux-x86_64
@@ -174,7 +174,7 @@ jobs:
           pack arm64 build/macarm C64DigiGoat-macos-apple-silicon 11.0
           pack x86_64 build/macintel C64DigiGoat-macos-intel 10.13
           # the Apple Silicon app runs on this runner: export the demo song with it
-          "C64DigiGoat-macos-apple-silicon/C64 DigiGoat.app/Contents/MacOS/digigoat" examples/digi_funk_machine.dgg --export=/tmp/demo.prg
+          "C64DigiGoat-macos-apple-silicon/C64 DigiGoat.app/Contents/MacOS/digigoat" examples/giana_remix.dgg --export=/tmp/demo.prg
       - uses: actions/upload-artifact@v7
         with:
           # a .zip must be wrapped: download-artifact unpacks zip artifacts, the

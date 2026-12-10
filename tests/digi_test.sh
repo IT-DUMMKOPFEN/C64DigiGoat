@@ -5,13 +5,13 @@ set -e
 cd "$(dirname "$0")/.."
 BIN=${BIN:-build/linux/digigoat}
 T=$(mktemp -d)
-$BIN examples/digi_funk_machine.dgg --export=$T/demo.sid
+$BIN examples/giana_remix.dgg --export=$T/demo.sid
 # --export without --format: the extension decides (.prg = runnable player at $0801)
-$BIN examples/digi_funk_machine.dgg --export=$T/demo.prg
+$BIN examples/giana_remix.dgg --export=$T/demo.prg
 python3 -c "import sys; d=open(sys.argv[1],'rb').read(); sys.exit(0 if d[:2]==bytes((1,8)) else 'PRG export is not a runnable PRG')" $T/demo.prg
 python3 tools/digitrace.py $T/demo.sid 1500 --log $T/c64.txt
 # the editor with the frame length of a PAL C64 (19656 cycles)
-GG_DIGITRACE=$T/editor.txt $BIN -F982800 examples/digi_funk_machine.dgg --render=$T/demo.wav > /dev/null
+GG_DIGITRACE=$T/editor.txt $BIN -F982800 examples/giana_remix.dgg --render=$T/demo.wav > /dev/null
 python3 - "$T" <<'PY'
 import bisect, sys
 t = sys.argv[1]

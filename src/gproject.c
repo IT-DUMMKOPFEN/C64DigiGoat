@@ -73,13 +73,13 @@ static int useproject(void)
 
 void projectstart(int interactive)
 {
-  int w = 100, h = 18;
+  int w = 100, h = 19;
   int x0 = (MAX_COLUMNS - w) / 2;
   int y0 = (MAX_ROWS - h) / 2 - 2;
   int sel = 0, ofs = 0;
   char msg[200] = "";
   static char browsename[MAX_FILENAME] = "";
-  enum { S_FOLDER = 0, S_BROWSE, S_AUTO, S_MIN, S_ASK, S_START, S_CURRENT, S_NUM };
+  enum { S_FOLDER = 0, S_BROWSE, S_RECENT, S_AUTO, S_MIN, S_ASK, S_START, S_CURRENT, S_NUM };
 
   if ((!interactive) || (!askproject))
   {
@@ -120,6 +120,10 @@ void projectstart(int interactive)
       switch (c)
       {
         case S_BROWSE: sprintf(buf, "[ Browse... ]  choose the folder in the file selector"); break;
+        case S_RECENT:
+        if (recentfiles[0][0]) sprintf(buf, "[ Recent songs... ]  open one of the last songs (its folder becomes the project folder)");
+        else sprintf(buf, "[ Recent songs... ]  (none yet)");
+        break;
         case S_AUTO: sprintf(buf, "[%c] Automatic backup while you work", autosaveon ? 'x' : ' '); break;
         case S_MIN: sprintf(buf, "    every " GS_PREV " %u " GS_NEXT " minute%s  (one file in the folder, always overwritten: DigiGoat-autosave.sng)", autosavemin, autosavemin > 1 ? "s" : ""); break;
         case S_ASK: sprintf(buf, "[%c] Ask at every start", askproject ? 'x' : ' '); break;
@@ -184,12 +188,39 @@ void projectstart(int interactive)
           {
             char path[MAX_PATHNAME];
             snprintf(path, sizeof path, "%s", isdir(projectdir) ? projectdir : ".");
-            if (fileselector(browsename, path, "*", "CHOOSE THE PROJECT FOLDER: open it, then pick any file (or ESC)", 0))
-            {
-              if (!getcwd(projectdir, MAX_PATHNAME)) projectdir[0] = 0;
-            }
-            else snprintf(projectdir, MAX_PATHNAME, "%s", path);
+            // OK takes the folder shown, Cancel keeps the old one
+            if (fileselector(browsename, path, "*", "CHOOSE THE PROJECT FOLDER: open folders with ENTER or a double click, then OK", FILESEL_FOLDER))
+              snprintf(projectdir, MAX_PATHNAME, "%s", path);
             editstring_click(projectdir, MAX_PATHNAME);
+          }
+          break;
+          case S_RECENT:
+          if ((rawkey == KEY_ENTER || rawkey == KEY_SPACE) && (recentfiles[0][0]))
+          {
+            const char *opt[MAX_RECENT];
+            int n, r;
+            for (n = 0; (n < MAX_RECENT) && (recentfiles[n][0]); n++) opt[n] = recentfiles[n];
+            r = dlg_list("RECENT SONGS", opt, n);
+            if (r >= 0)
+            {
+              char song[MAX_PATHNAME];
+              const char *b = strrchr(recentfiles[r], '/');
+#ifdef __WIN32__
+              const char *bs = strrchr(recentfiles[r], '\\');
+              if ((!b) || ((bs) && (bs > b))) b = bs;
+#endif
+              snprintf(song, sizeof song, "%s", recentfiles[r]);
+              if (b) snprintf(projectdir, MAX_PATHNAME, "%.*s", (int)(b - recentfiles[r]), recentfiles[r]);
+              if (!useproject())
+              {
+                snprintf(msg, sizeof msg, "The folder cannot be used: %.70s", projectdir);
+                break;
+              }
+              // the song is loaded by the start of the program (from the project folder)
+              snprintf(songfilename, MAX_FILENAME, "%s", b ? song + (b - recentfiles[r]) + 1 : song);
+              key = rawkey = 0;
+              return;
+            }
           }
           break;
           case S_AUTO: autosaveon ^= 1; break;

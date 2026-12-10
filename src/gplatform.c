@@ -396,6 +396,14 @@ void win_checkmessages(void)
       case SDL_DROPFILE:
       if (event.drop.file)
       {
+        // where was it dropped? (no mouse events arrive while dragging from outside)
+        int gx, gy, wx = 0, wy = 0;
+        if (!getenv("GG_SCRIPT"))
+        {
+          SDL_GetGlobalMouseState(&gx, &gy);
+          if (plat_window) SDL_GetWindowPosition(plat_window, &wx, &wy);
+          plat_mapmouse(gx - wx, gy - wy, &win_mousex, &win_mousey);
+        }
         strncpy(win_dropfile, event.drop.file, sizeof win_dropfile - 1);
         win_dropfile[sizeof win_dropfile - 1] = 0;
         SDL_free(event.drop.file);

@@ -95,6 +95,7 @@ unsigned prgpiano = 1;          // piano keyboard on the screen of a runnable PR
 char projectdir[MAX_PATHNAME] = "";   // working folder of the project (asked at the start)
 unsigned autosaveon = 1;        // automatic backup on / off
 unsigned autosavemin = 3;       // ... every N minutes (one file, overwritten)
+unsigned ordview = 0;           // orderlist panel: 0 = classic, 1 = vertical (positions as rows)
 unsigned askproject = 1;        // ask for the project folder at every start
 int prgpianocmd = -1;           // --piano=0/1 on the command line (not saved)
 unsigned mastervolume = 80;
@@ -912,7 +913,17 @@ static void loadconfig(void)
   getparam(configfile, &versioninfoalways);
   getparam(configfile, &themesetting);
   getparam(configfile, (unsigned *)&helplang);
+  getparam(configfile, &ordview);
+  {
+    int c;
+    for (c = 0; c < MAX_RECENT; c++)
+    {
+      getlineparam(configfile, recentfiles[c]);
+      if (!strcmp(recentfiles[c], "-")) recentfiles[c][0] = 0;
+    }
+  }
   fclose(configfile);
+  ordview &= 1;
   helplang &= 1;
   versioninfoalways &= 1;
   if (!strcmp(versioninfoseen, "-")) versioninfoseen[0] = 0;
@@ -994,7 +1005,8 @@ static void saveconfig(void)
     ";Version whose info window was shown (- = none)\n%s\n\n"
     ";Show the version info at every start (0 = no, 1 = yes)\n%d\n\n"
     ";Colour scheme (0 = Amiga, 1 = Paper, 2 = Graphite ... 23 = Midnight)\n%d\n\n"
-    ";Language of the manual (0 = English, 1 = Deutsch)\n%d\n\n",
+    ";Language of the manual (0 = English, 1 = Deutsch)\n%d\n\n"
+    ";Orderlist view (0 = classic, 1 = vertical)\n%d\n\n",
     b,
     mr,
     hardsid,
@@ -1052,7 +1064,13 @@ static void saveconfig(void)
     versioninfoseen[0] ? versioninfoseen : "-",
     versioninfoalways,
     themesetting,
-    helplang);
+    helplang,
+    ordview);
+  {
+    int c;
+    for (c = 0; c < MAX_RECENT; c++)
+      fprintf(configfile, ";Recent song %d (- = none)\n%s\n\n", c + 1, recentfiles[c][0] ? recentfiles[c] : "-");
+  }
   fclose(configfile);
 }
 
@@ -1098,7 +1116,12 @@ static void handledrop(void)
   }
   else dir[0] = 0;
 
-  if ((len > 4) && ((!cmpname(win_dropfile + len - 4, ".ins"))))
+  if ((len > 4) && ((!cmpname(win_dropfile + len - 4, ".wav"))))
+  {
+    // a WAV into the sample slot under the pointer (else the current slot)
+    sample_dropwav(win_dropfile, mousex, mousey);
+  }
+  else if ((len > 4) && ((!cmpname(win_dropfile + len - 4, ".ins"))))
   {
     if (editorInfo.einum)
     {
@@ -1391,6 +1414,14 @@ void docommand(void)
     key = 0;
     rawkey = 0;
   }
+  if (((ctrlpressed) || (metapressed)) && (!altpressed) && (shiftpressed) && (rawkey == KEY_O))
+  {
+    ordview ^= 1;
+    if ((ordview) && (editorInfo.editmode == EDIT_ORDERLIST)) editorInfo.editmode = EDIT_PATTERN;
+    setstatusmessage(ordview ? "Orderlist view: positions as rows (like the orderlist editor, view only) - CTRL+SHIFT+O" : "Orderlist view: classic");
+    key = 0;
+    rawkey = 0;
+  }
   if (((ctrlpressed) || (metapressed)) && (!altpressed) && (rawkey == KEY_O))
   {
     key = 0;
@@ -1412,6 +1443,14 @@ void docommand(void)
     key = 0;
     rawkey = 0;
     composedialog();
+    key = 0;
+    rawkey = 0;
+  }
+  if (((ctrlpressed) || (metapressed)) && (!altpressed) && (rawkey == KEY_S))
+  {
+    key = 0;
+    rawkey = 0;
+    quicksave();
     key = 0;
     rawkey = 0;
   }
@@ -1681,6 +1720,11 @@ static void buttoncommand(int id, int param)
     case BTN_BEAT: beatdialog(); break;
 
     case BTN_ORDEDIT: orderlisteditor(); break;
+    case BTN_ORDLAYOUT:
+    ordview ^= 1;
+    if ((ordview) && (editorInfo.editmode == EDIT_ORDERLIST)) editorInfo.editmode = EDIT_PATTERN;
+    setstatusmessage(ordview ? "Orderlist view: positions as rows (like the orderlist editor, view only) - CTRL+SHIFT+O" : "Orderlist view: classic");
+    break;
     case BTN_IMPROVE: digi_hidetrack(); improvedialog(); digi_showtrack(); break;
     case BTN_COMPOSE: composedialog(); break;
 
@@ -1740,6 +1784,11 @@ void mousecommands(void)
         if (editorInfo.eppos < 0) editorInfo.eppos = 0;
         if (editorInfo.eppos > len) editorInfo.eppos = len;
         editorInfo.epview = editorInfo.eppos - VISIBLEPATTROWS/2;
+      }
+      else if ((ordview) && (mousex >= ORD_PANEL_X) && (mousex < ORD_PANEL_X + ORD_PANEL_W) && (mousey >= ORD_ROWS_Y) && (mousey < ORD_ROWS_Y + VISIBLEORDERCHNS))
+      {
+        extern int ordvscroll;
+        ordvscroll += dir;
       }
       else if ((mousex >= ORD_PANEL_X) && (mousex < ORD_PANEL_X + ORD_PANEL_W) && (mousey >= ORD_ROWS_Y) && (mousey < ORD_ROWS_Y + VISIBLEORDERCHNS))
       {
@@ -1938,8 +1987,8 @@ void mousecommands(void)
     return;
   }
 
-  // Orderlist editpos
-  if ((mousex >= ORD_X) && (mousex < ORD_PANEL_X + ORD_PANEL_W) && (mousey >= ORD_ROWS_Y) && (mousey < ORD_ROWS_Y + VISIBLEORDERCHNS))
+  // Orderlist editpos (the vertical view is a view only)
+  if ((!ordview) && (mousex >= ORD_X) && (mousex < ORD_PANEL_X + ORD_PANEL_W) && (mousey >= ORD_ROWS_Y) && (mousey < ORD_ROWS_Y + VISIBLEORDERCHNS))
   {
     int newchn = mousey - ORD_ROWS_Y + ordchnview;
     int newpos = editorInfo.esview + (mousex - ORD_X) / 3;
@@ -2328,7 +2377,7 @@ void load(void)
         rawkey = 0;
         return;
       }
-      if (fileselector(songfilename, songpath, songfilter, "LOAD SONG  (.dgg = DigiGoat, .sng / .ggt = GoatTracker / DigiGoat: SID 1 is imported)", 0))
+      if (fileselector(songfilename, songpath, songfilter, "LOAD SONG  (.dgg = DigiGoat, .sng / .ggt = GoatTracker / DigiGoat: SID 1 is imported)", FILESEL_RECENT))
       {
         stopsong();
         loadsong();
@@ -2372,6 +2421,62 @@ static int insidelibrary(const char *path)
   l = strlen(b);
   while ((l > 0) && ((b[l - 1] == '/') || (b[l - 1] == '\\'))) b[--l] = 0;
   return (l > 0) && (!strncmp(a, b, l)) && ((a[l] == 0) || (a[l] == '/') || (a[l] == '\\'));
+}
+
+// CTRL/CMD+S: save a song that has a file (.dgg) directly, else like F11
+void quicksave(void)
+{
+  const char *full = backup_songpath();
+  int len = strlen(full);
+  if ((len > 4) && (!cmpname((char *)full + len - 4, ".dgg")) && (loadedsongfilename[0]))
+  {
+    char dir[MAX_PATHNAME];
+    const char *b = strrchr(full, '/');
+#ifdef __WIN32__
+    const char *bs = strrchr(full, '\\');
+    if ((!b) || ((bs) && (bs > b))) b = bs;
+#endif
+    if ((b) && (strlen(b + 1) < MAX_FILENAME))
+    {
+      snprintf(dir, sizeof dir, "%.*s", (int)(b - full), full);
+      if (!dir[0]) strcpy(dir, "/");
+      if (!chdir(dir))
+      {
+        strcpy(songpath, dir);
+        strcpy(songfilename, b + 1);
+        savesong();
+        return;
+      }
+    }
+  }
+  {
+    int oldmode = editorInfo.editmode;
+    if ((editorInfo.editmode == EDIT_INSTRUMENT) || (editorInfo.editmode == EDIT_TABLES)) editorInfo.editmode = EDIT_PATTERN;
+    save();
+    editorInfo.editmode = oldmode;
+  }
+}
+
+// Open a song by its full path (recent songs in the start window)
+int loadsongpath(const char *full)
+{
+  char dir[MAX_PATHNAME];
+  const char *b = strrchr(full, '/');
+#ifdef __WIN32__
+  const char *bs = strrchr(full, '\\');
+  if ((!b) || ((bs) && (bs > b))) b = bs;
+#endif
+  if ((!b) || (strlen(b + 1) >= MAX_FILENAME)) return 0;
+  snprintf(dir, sizeof dir, "%.*s", (int)(b - full), full);
+  if (!dir[0]) strcpy(dir, "/");
+  if (chdir(dir)) return 0;
+  strcpy(songpath, dir);
+  strcpy(songfilename, b + 1);
+  stopsong();
+  loadsong();
+  do_sound_init();
+  undoInitAllAreas();
+  return 1;
 }
 
 void save(void)

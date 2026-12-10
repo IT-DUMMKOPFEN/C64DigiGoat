@@ -146,7 +146,14 @@ void backup_saved(void)
 #endif
     }
   }
+  if ((songfullpath[0]) && (!strstr(songfullpath, "DigiGoat-autosave"))) addrecentfile(songfullpath);
   writesession();
+}
+
+// full path of the loaded / saved song ("" = none)
+const char *backup_songpath(void)
+{
+  return songfullpath;
 }
 
 
