@@ -140,7 +140,7 @@ static char *usage[] = {
   "-Bxx Set sound buffer length in milliseconds DEFAULT=100",
   "-Cxx Use CatWeasel MK3 PCI SID (0 = off, 1 = on)",
   "-Dxx Pattern row display (0 = decimal, 1 = hex, 2 = decimal w/dots, 3 = hex w/dots)",
-  "-Exx Set emulated SID model (0 = 6581 1 = 8580) DEFAULT=8580",
+  "-Exx Ignored since 1.3 (always the 6581)",
   "-Fxx Set custom SID clock cycles per second (0 = use PAL/NTSC default)",
   "-Gxx Set pitch of A-4 in Hz (0 = use default frequencytable, close to 440Hz)",
   "-Hxx Use HardSID (0 = off, 1 = HardSID ID0 2 = HardSID ID1 etc.)",
@@ -252,7 +252,7 @@ int main(int argc, char **argv)
   editorInfo.etlock = 1;
   editorInfo.ntsc = 0;
   editorInfo.multiplier = 1;
-  editorInfo.sidmodel = 1;
+  editorInfo.sidmodel = 0;             // 1.3: made for the 6581 only
   editorInfo.finevibrato = 1;
   editorInfo.optimizepulse = 1;
   editorInfo.optimizerealtime = 1;
@@ -443,7 +443,7 @@ int main(int argc, char **argv)
   }
 
   // Validate parameters
-  editorInfo.sidmodel &= 1;
+  editorInfo.sidmodel = 0;             // 1.3: made for the 6581 only
   editorInfo.adparam &= 0xffff;
   zeropageadr &= 0xff;
   playeradr &= 0xff00;
@@ -1560,10 +1560,7 @@ static void buttoncommand(int id, int param)
       changenumsids(param);
       break;
     case BTN_MODEL:
-      undoCreateEditorInfoBackup();
-      editorInfo.sidmodel ^= 1;
-      undoAddEditorSettingsToList();
-      do_sound_init();
+      setstatusmessage("C64 DigiGoat 1.3 is made for the old SID (6581) only");
       break;
     case BTN_NTSC:
       undoCreateEditorInfoBackup();
@@ -2296,8 +2293,7 @@ void generalcommands(void)
       editorInfo.editmode = EDIT_NAMES;
     else
     {
-      editorInfo.sidmodel ^= 1;
-      do_sound_init();
+      setstatusmessage("C64 DigiGoat 1.3 is made for the old SID (6581) only");
     }
     break;
 

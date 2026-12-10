@@ -1247,7 +1247,7 @@ static int packmusic(EXPORTSETTINGS *es, PACKRESULT *res)
           seterror("COULD NOT OPEN MULTI-SID PLAYROUTINE!");
           goto PRCLEANUP;
         }
-        insertdefine("DG_BOOST", 2);    // 6581 normal, 8580 DigiBoost (detected on the C64)
+        insertdefine("DG_BOOST", 0);    // 1.3: made for the 6581, samples via $D418 only
         insertdefine("DG_DEPTH", digidepth == DIGIDEPTH_FULL ? 2 : 0);   // Clean: only unboosted samples
         insertdefine("DG_NUMSMP", MAX_DIGI);
         insertdefine("DG_MINPERIOD", DIGI_MINPERIOD);
@@ -1958,7 +1958,7 @@ static void buildprgscreen(C64SCREEN *s, PACKRESULT *res)
   c64text(s, 2, 17 - 2 * p, PRG_TEXT, "DIGI:");
   sprintf(buf, "%d SAMPLES  ", digi_count());
   posdigimode = (17 - 2 * p) * 40 + 13 + (int)strlen(buf);
-  sprintf(buf, "%d SAMPLES  %s", digi_count(), digi_boost() ? "BOOST" : "$D418");
+  sprintf(buf, "%d SAMPLES  %s", digi_count(), "$D418");
   c64text(s, 13, 17 - 2 * p, PRG_VALUE, buf);
   sprintf(buf, "3+DIGI");
   if (p)
@@ -2016,6 +2016,10 @@ static int rlepack(const unsigned char *in, int len, unsigned char *out)
   return o;
 }
 
+
+// set by buildprgfrontend() when the player screen does not fit below the
+// music: the lowest music address that leaves room for it (0 = other error)
+static int fe_needbase = 0;
 
 static int buildprgfrontend(EXPORTSETTINGS *es, PACKRESULT *res, unsigned char **out, int *outsize)
 {
@@ -2126,6 +2130,7 @@ static int buildprgfrontend(EXPORTSETTINGS *es, PACKRESULT *res, unsigned char *
   fesize = membuf_memlen(&dest);
   if (0x0801 + fesize > es->base)
   {
+    fe_needbase = (0x0801 + fesize + 0xff) & 0xff00;
     sprintf(errortext, "THE PLAYER SCREEN NEEDS $0801-$%04X, PLEASE SET THE PLAYER ADDRESS TO $%04X OR HIGHER%s", 0x0801 + fesize - 1, (0x0801 + fesize + 0xff) & 0xff00,
       pianolayout ? " (OR SWITCH THE PIANO KEYBOARD OFF)" : "");
     membuf_free(&src);
@@ -2629,7 +2634,27 @@ static int doexport(int format)
   if (es.format == EXP_PRGPLAYER)
   {
     for (c = 0; c < res.songs; c++) songlengths[c] = calcsonglength(c);
-    if (!buildprgfrontend(&es, &res, &prgdata, &prgsize))
+    {
+      int ok;
+      fe_needbase = 0;
+      ok = buildprgfrontend(&es, &res, &prgdata, &prgsize);
+      if ((!ok) && (fe_needbase > (int)es.base))
+      {
+        // the player screen needs more room: move the music up and try again
+        free(res.data);
+        es.base = fe_needbase;
+        if (!packmusic(&es, &res))
+        {
+          const char *l[1];
+          l[0] = errortext;
+          dlg_message("Export failed", l, 1);
+          return 0;
+        }
+        ok = buildprgfrontend(&es, &res, &prgdata, &prgsize);
+      }
+      if (!ok) fe_needbase = -2;
+    }
+    if (fe_needbase == -2)
     {
       const char *l[1];
       l[0] = errortext;
@@ -2823,10 +2848,22 @@ int commandlineexport(const char *outname, int format, int base)
   if (format == EXP_PRGPLAYER)
   {
     for (c = 0; c < res.songs; c++) songlengths[c] = calcsonglength(c);
+    fe_needbase = 0;
     if (!buildprgfrontend(&es, &res, &prgdata, &prgsize))
     {
-      fprintf(stderr, "error: %s\n", errortext);
-      return 0;
+      if (fe_needbase <= (int)es.base)
+      {
+        fprintf(stderr, "error: %s\n", errortext);
+        return 0;
+      }
+      // the player screen needs more room: move the music up and try again
+      free(res.data);
+      es.base = fe_needbase;
+      if ((!packmusic(&es, &res)) || (!buildprgfrontend(&es, &res, &prgdata, &prgsize)))
+      {
+        fprintf(stderr, "error: %s\n", errortext);
+        return 0;
+      }
     }
   }
   h = fopen(outname, "wb");

@@ -1,4 +1,4 @@
-C64 DigiGoat 1.2
+C64 DigiGoat 1.3
 ===================
 
 A multi-SID music editor for the Commodore 64 by IT-Dummkopfen,
@@ -7,7 +7,7 @@ based on GoatTracker 2 by Lasse Oorni (Cadaver) and its "Silver Fork".
 - Songs with 1, 2, 4 or 8 SID chips (3 to 24 voices), all played in the editor
 - SID addresses $D400 $D420 $D440 $D460 $D480 $D4A0 $D4C0 $D4E0 (changeable)
 - All GoatTracker 2 functions: patterns, orderlists, instruments, wave/pulse/
-  filter/speed tables, multispeed, 6581/8580, PAL/NTSC
+  filter/speed tables, multispeed, 6581 (the old SID), PAL/NTSC
 - Undo (CTRL+Z) and redo (CTRL+Y), keyboard layout switch EN/DE for QWERTZ
 - More than 5000 ready-made instruments for the 6581 and the 8580 with search,
   favourites and preview

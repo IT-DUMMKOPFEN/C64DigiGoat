@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.2 - Handbuch
+# C64 DigiGoat 1.3 - Handbuch
 
 C64 DigiGoat ist ein Musikeditor für den Commodore 64, der die drei Stimmen des SID-Soundchips
 mit einer vierten Spur für digitale Samples verbindet - die Technik, mit der Chris Huelsbeck,
@@ -11,14 +11,13 @@ auf GoatTracker 2 von Lasse Oorni (Cadaver) und dessen "Silver Fork" von Joel Ri
 
 Was es kann:
 
-- 3 SID-Stimmen (ein SID-Chip, 6581 oder 8580) plus eine Digi-Spur für 4-Bit-Samples
+- 3 SID-Stimmen (ein SID-Chip, der 6581) plus eine Digi-Spur für 4-Bit-Samples
 - Samples aus WAV-Dateien (8-32 Bit, mono oder stereo, beliebige Rate) oder aus der
   eingebauten Sample-Bibliothek (Drums, Orchester-Hit, Bläser, Slap-Bass, Funk-Gitarre,
   Stimmen, Scratch ...)
 - die Digi-Spur spielt Samples in jeder Tonhöhe: die Note im Pattern bestimmt die Abspielrate
 - ein Sample-Editor: Rate, Grundton, Lautstärke, Loop, Normalisieren, Umkehren, Ausblenden,
   Kürzen, Umrechnen
-- der "Boost"-Modus für den 8580, damit Samples auch dort laut sind (siehe "Digi-Modi")
 - Compose: komplette Songs in 33 Genres mit Digi-Drums für den ganzen Song
 - Beat-Editor: 959 Drum-Beats in 12 Genres - auf der Digi-Spur mit Digi-Drum-Samples
 - Bass, Chords & Arps, Improve, die Instrumenten-Bibliothek mit über 5000 Instrumenten und der
@@ -44,7 +43,7 @@ Geschichte der C64-SID-Musik (englisch), ESC schließt.
 
 |  Werkzeugleiste  New, Open, Save, Ins (Instrument laden / speichern), Samples
 |                  (Sample-Editor), SID, PRG, Audio, Video (Export), Farbthema, Help, Info
-|  Einstellungen   Play, Pos, Patt, Stop, Follow, SID-Modell (6581 normal / 8580 + DigiBoost), Digi-Bereich, PAL/NTSC, Tempo,
+|  Einstellungen   Play, Pos, Patt, Stop, Follow, SID 6581, Digi-Bereich, PAL/NTSC, Tempo,
 |                  Hard Restart, FV, PO, RO, INT, FP
 |  ORDERLIST       Die Reihenfolge der Patterns der 4 Spuren (SID1, SID2, SID3, DIGI)
 |  SONG INFO       Name, Autor, Veröffentlichung
@@ -95,8 +94,8 @@ und Z wie beschriftet (die unterste Notenreihe beginnt mit Y).
 - Der NMI der Samples kostet Rechenzeit: etwa 65 Taktzyklen pro Sample, also etwa 45 %,
   während ein Sample mit 7000 Hz spielt (nichts, solange kein Sample spielt). Programme, die
   die C64-Musik verwenden, müssen den NMI (CIA 2) dem Player überlassen.
-- Auf einem echten 8580 sind reine $D418-Samples fast unhörbar - die Exporte nutzen dort
-  DigiBoost.
+- C64 DigiGoat 1.3 ist für den alten SID (6581) gemacht. Auf einem 8580 sind die Samples fast
+  unhörbar; ein PRG zeigt dort zuerst eine Warnung (siehe "SID-Modell").
 - reSID ist einem echten SID sehr nah, aber jeder echte 6581 klingt etwas anders, besonders
   bei Filtern und Samples.
 
@@ -118,49 +117,29 @@ C64 DigiGoat macht es genauso:
 - zwei Samples passen in ein Byte, eine Sekunde bei 6000 Hz braucht also 3000 Bytes
 - die drei SID-Stimmen spielt wie gewohnt die GoatTracker-Playroutine, einmal pro Frame
 
-## SID-Modell: 6581 normal oder 8580 + DigiBoost
+## SID-Modell: der alte SID (6581)
 
-Der Lautstärke-Trick funktioniert, weil der 6581 einen großen Gleichspannungsanteil im Ausgang
-hat: eine andere Lautstärke verschiebt diesen Pegel. Der 8580 hat fast keinen, reine
-$D418-Samples sind auf ihm fast unhörbar. Der Knopf in der Einstellungsleiste (SHIFT+F8) hat
-deshalb zwei Stellungen:
+C64 DigiGoat 1.3 ist für den alten SID gemacht, den 6581, wie die Spiele der Achtziger (Bad Cat,
+Great Giana Sisters ...): die Samples werden nur nach $D418 geschrieben. Das funktioniert, weil
+der 6581 einen großen Gleichspannungsanteil im Ausgang hat und eine andere Lautstärke diesen
+Pegel verschiebt. Editor, SID/PRG-Export und Audio/Video-Export nutzen immer den 6581.
 
-|  SID 6581 normal       Die Samples werden nur nach $D418 geschrieben, genau wie in den
-|                        Spielen der Achtziger (Bad Cat, Great Giana Sisters ...).
-|  SID 8580 + DigiBoost  Während ein Sample spielt, wird Stimme 3 auf einem festen Pegel
-|                        gehalten (Testbit, Sustain $F, ungefiltert, auf dem 8580 Pegel 0:
-|                        Dreieck + Testbit). Das Lautstärkeregister skaliert diesen Pegel,
-|                        so sind die Samples auch auf dem 8580 laut.
+Der neue SID, der 8580, hat fast keinen Gleichspannungsanteil: reine $D418-Samples sind auf ihm
+fast unhörbar. Ein exportiertes PRG erkennt deshalb beim Start das SID-Modell. Auf einem 8580
+zeigt es zuerst eine "Guru Meditation" (schwarzer Bildschirm, rote Schrift in einem blinkenden
+roten Rahmen): der neue SID wurde erkannt, das PRG ist aber für den alten SID gemacht; eine
+beliebige Taste macht weiter und startet den Player wie gewohnt. SID-Dateien tragen "6581" im
+Header, SID-Player nutzen also den alten SID.
 
-Der Knopf bestimmt nur, welchen Chip du im Editor hörst (und im WAV/MP3/MP4-Export). Die
-exportierten SID- und PRG-Dateien erkennen das SID-Modell beim Start auf dem echten C64 (oder
-im Emulator): auf einem 6581 spielen sie normal, auf einem 8580 mit DigiBoost. Eine Datei
-spielt auf beiden Chips richtig; das PRG zeigt das erkannte Modell auf dem Bildschirm.
+Songs, die mit dem 8580 gespeichert wurden (C64 DigiGoat 1.2 und älter), laden als 6581-Songs.
 
-DigiBoost nimmt der Musik Stimme 3 nie weg:
-
-- ein Sample wird nur geboostet, wenn es startet, während Stimme 3 frei ist (Gate aus); spielt
-  die Spur SID 3 in dem Moment eine Note, läuft das Sample nur über $D418 und Stimme 3 ist wie
-  gewohnt zu hören
-- startet die Spur SID 3 während eines geboosteten Samples eine Note, bekommt die Musik
-  Stimme 3 sofort zurück (ein Frame Gate aus, damit die Note mit ihrem Attack beginnt) und der
-  Rest des Samples läuft nur über $D418
-
-Auf dem 8580 ist ein Sample also laut, solange Stimme 3 pausiert, und leiser, solange sie
-spielt - die Musik bleibt immer vollständig. Für den 8580 bewährt: Stimme 3 für Klänge nutzen,
-die pausieren, wenn die Drums spielen, oder sie frei lassen. Compose macht das automatisch: Liegen
-die SID-Drums auf Stimme 3, werden sie durch die Digi-Drums ersetzt.
-
-Die wichtigste Regel: Samples kurz halten. Eine Kick von 420 ms auf jedem Schlag hält Stimme 3
-fast die ganze Zeit besetzt. Auf 80-120 ms gekürzt (Sample-Editor: "Shorten to") bleibt das
-Timing exakt und Stimme 3 ist zwischen den Schlägen wieder frei. Bad Cat und die Hülsbeck-Songs
-benutzen nur solche kurzen Samples.
+Die wichtigste Regel: Samples kurz halten. Kurze Schläge (80-120 ms, Sample-Editor: "Shorten
+to") halten das Timing exakt und klingen mit den SID-Stimmen sauberer. Bad Cat und die
+Hülsbeck-Songs benutzen nur solche kurzen Samples.
 
 ## Digi-Bereich: Full oder Clean
 
-Der Knopf "Digi:" neben dem SID-Knopf wählt den Lautstärkebereich der Samples. Er wirkt nur auf
-Samples, die über $D418 spielen (6581, und der 8580, solange Stimme 3 belegt ist); geboostete
-Samples auf dem 8580 nutzen immer den vollen Bereich, sonst wären sie viel zu leise.
+Der Knopf "Digi:" neben der SID-Anzeige wählt den Lautstärkebereich der Samples.
 
 |  Full    Normale 4-Bit-Samples: das Lautstärkeregister bekommt die Werte 0-15, wie bei den
 |          klassischen Digi-Playern. Voreinstellung für neue Songs.
@@ -231,8 +210,7 @@ Cat, viele Hülsbeck-Stücke) vermeiden das auf zwei Arten - und C64 DigiGoat ka
   ihre aktuelle Note weiter. Ideal für kurze Drums und Rufe ("Hey!") über einem dichten
   Arrangement.
 
-Solange ein Sample geboostet wird (8580), ist Stimme 3 ohnehin der Pegel der Samples; das
-Stummschalten von Stimme 3 wirkt dann nicht. Editor, SID/PRG-Export und Audio/Video-Export spielen das Stummschalten
+Editor, SID/PRG-Export und Audio/Video-Export spielen das Stummschalten
 gleich ab.
 
 ## Noten auf der Digi-Spur
@@ -335,7 +313,7 @@ den aktuellen Platz. Die Samples liegen auch als WAV-Dateien im Ordner "samples"
 |  F6           Orderliste; SHIFT+F6 erhöht den Tempo-Multiplikator
 |  F7           Instrument-Editor / Tabellen-Editor
 |  SHIFT+F7     Hard-Restart-ADSR bearbeiten
-|  F8           Songnamen; SHIFT+F8 wechselt 6581 / 8580
+|  F8           Songnamen
 |  F9           Export SID / PRG / BIN; SHIFT+F9 Interpolation an / aus
 |  STRG+F9      Audio-Export (WAV / MP3); STRG+SHIFT+F9 Video (MP4)
 |  F10 / F11    Song laden / speichern (im Instrument-Editor: das Instrument)
@@ -479,13 +457,12 @@ Outro mit Melodie, Bass, Akkorden und der Spieltechnik des Stils, in 33 Genres (
 Trance, Drum'n'Bass, Synthpop, Synthwave, Rock, Metal, Pop, Disco, Reggae, Jazz, Filmmusik,
 C64-Spielemusik ...) mit ihren Untergenres. C64 DigiGoat komponiert für 1 SID und schreibt
 Digi-Drums für den ganzen Song in die DIGI-Spur: das Beat-Genre passt zum Stil, die Drums folgen
-den Teilen des Songs (leises Intro, vollere Refrains, Fills vor neuen Teilen, Crashes). Im
-Boost-Modus (8580) werden SID-Drums auf Stimme 3 durch die Digi-Drums ersetzt.
+den Teilen des Songs (leises Intro, vollere Refrains, Fills vor neuen Teilen, Crashes).
 
 |  Genre / Subgenre   Ein Genre und ein Untergenre, oder Zufall
 |  Length             1 bis 10 Minuten
 |  Voices             Alle Stimmen, oder Stimme 3 frei
-|  SID chip           6581 oder 8580
+|  SID chip           6581 (1.3: nur der alte SID)
 |  Subtunes           Aus, oder 3 (Titel, im Spiel, Game Over)
 |  Enhanced           Für 24 Stimmen komponiert, dann auf 3 heruntergerechnet (voller)
 |  Key / Scale / Tempo / Seed   Fest oder zufällig; der gleiche Seed gibt den gleichen Song
@@ -666,7 +643,7 @@ wird eine automatische Sicherung in den Projektordner geschrieben.
 
 ## Mitwirkende
 
-C64 DigiGoat 1.1 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
+C64 DigiGoat 1.3 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 von Lasse Oorni (Cadaver) und dem GoatTracker 2 "Silver Fork"
 von Joel Ricci. SID-Emulation: reSID von Dag Lem und reSID-fp von Antti S. Lankila. Codecs:
 LAME und faac (LGPL), minih264 und minimp4 (Public Domain). Schrift: Fira Code (SIL Open Font
