@@ -5,6 +5,12 @@
 #define MAX_FILENAME 256
 #define MAX_PATHNAME 1024
 #define FILESEL_INSTRUMENT 0x100
+#define FILESEL_FOLDER 0x200       // choose a folder: OK takes the folder shown
+#define FILESEL_RECENT 0x400       // offer the recently used songs (Recent button)
+#define MAX_RECENT 8
+extern char recentfiles[MAX_RECENT][MAX_PATHNAME];
+void addrecentfile(const char *fullname);
+int fileexists(const char *name);
 
 typedef struct
 {

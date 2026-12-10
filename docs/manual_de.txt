@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.3.1 - Handbuch
+# C64 DigiGoat 1.4 - Handbuch
 
 C64 DigiGoat ist ein Musikeditor für den Commodore 64, der die drei Stimmen des SID-Soundchips
 mit einer vierten Spur für digitale Samples verbindet - die Technik, mit der Chris Huelsbeck,
@@ -249,6 +249,11 @@ Samples in die Datei, die ein Digi-Instrument verwendet.
 |  Library         Die eingebaute Sample-Bibliothek (STRG+K)
 |  Make Digi Ins   Ein Digi-Instrument für das Sample (STRG+F)
 
+Zieh eine WAV-Datei vom Schreibtisch auf einen Sample-Platz in DIGI SAMPLES: sie wird in diesen
+Platz geladen (woanders abgelegt: in den aktuellen Platz). Raten bis 8500 Hz bleiben, höhere
+Raten werden automatisch heruntergerechnet - kurze Klänge bis 0,6 s (Drums) auf 7500 Hz,
+längere (Bass, Akkorde, Stimmen) auf 6000 Hz. Die Statuszeile zeigt die Rate und die C64-Bytes.
+
 ## Sample-Editor (STRG+B)
 
 Der Sample-Editor zeigt links alle 31 Plätze und rechts das aktuelle Sample: eine große
@@ -308,6 +313,11 @@ tonale Bässe, mit ihren originalen C64-Raten). ENTER oder ein Klick öffnet ein
 BACKSPACE oder ".." geht zurück. Die WAV-Dateien liegen in "samples/Chris_Huelsbeck" (mit einer
 INDEX.txt, woher jedes Sample stammt). Ganz herzlichen Dank an Chris Hülsbeck, dass ich seine
 Samples einbinden darf! https://de.wikipedia.org/wiki/Chris_H%C3%BClsbeck
+
+"My Samples" (der erste Ordner) enthält deine eigenen WAV-Dateien: leg sie in den Ordner
+Dokumente/C64 DigiGoat/My Samples (Unterordner erscheinen ebenfalls als Ordner). Der Knopf
+Open folder öffnet ihn, Rescan liest ihn neu ein. Die Samples werden beim Übernehmen umgerechnet,
+mit denselben Raten wie eine abgelegte WAV-Datei (siehe SAMPLE-Bereich).
 
 # Bearbeiten
 
@@ -389,6 +399,13 @@ Notentasten (Modus "Tracker", deutsche Tastatur):
 |  SPACE        Startposition für F2
 |  RETURN       Zum Pattern
 |  SHIFT+X C V  Ausschneiden, kopieren, einfügen
+
+Der kleine Knopf links neben Edit (oder STRG+SHIFT+O) schaltet zwischen zwei Ansichten um: der
+klassischen (Spuren als Zeilen, Positionen nebeneinander) und der Ansicht des Orderlisten-
+Editors (Positionen als Zeilen, Spuren als Spalten mit den Farbmarken der Patterns, dem
+Transpose, Wiederholungen xN und der Loop-Marke <; die Zeit steht nur im Orderlisten-Editor). Die zweite Ansicht zeigt die Orderliste nur an und folgt dem Song; bearbeitet wird
+in der klassischen Ansicht oder im Orderlisten-Editor. Das Mausrad blättert. Die Ansicht wird
+in den Einstellungen gespeichert.
 
 Jede Spur hat ihre eigene Orderliste und Länge, wie in GoatTracker. Die Orderliste enthält
 Pattern-Nummern, Transpose-Befehle (+X / -X; auf der Digi-Spur verschieben sie die Rate),
@@ -645,13 +662,31 @@ STRG+SHIFT+F9 oder der Knopf Video: 1280x720, H.264 und AAC, vier Oszilloskope (
 
 Die Einstellungen stehen in digigoat.cfg (Windows: neben dem Programm, macOS / Linux: in
 ~/.digigoat). Beim Speichern bleibt die vorige Fassung als NAME.bak erhalten; alle 3 Minuten
-wird eine automatische Sicherung in den Projektordner geschrieben.
+wird eine automatische Sicherung in den Projektordner geschrieben. Wurde C64 DigiGoat nicht
+richtig beendet (Absturz, Stromausfall), bietet der nächste Start an, diese Sicherung zu laden.
+
+## Laden und Speichern
+
+F10 lädt, F11 speichert mit der Dateiauswahl, STRG+S speichert einen Song, der schon eine Datei
+hat, direkt (ohne Dateiauswahl). In der Dateiauswahl:
+
+|  Namensfeld   Hineinklicken setzt den Cursor; LINKS / RECHTS, POS1 / ENDE bewegen, STRG+LINKS /
+|               RECHTS wortweise
+|  OK           Speichern: speichert immer mit dem Namen im Namensfeld in den angezeigten
+|               Ordner. Laden: öffnet einen markierten Ordner, sonst wird die Datei geladen
+|  Cancel / ESC Nichts wird übernommen: Ordner und Name bleiben wie vorher
+|  Recent       (Songs laden) die letzten 8 Songs; sie stehen auch im Startfenster
+|               (Recent songs...)
+
+Bevor eine Datei überschrieben wird, fragt C64 DigiGoat nach (Overwrite / No, No ist
+vorausgewählt). Projektordner im Startfenster wählen: Ordner mit ENTER oder Doppelklick öffnen,
+OK übernimmt den Ordner, der bei "OK takes" steht.
 
 # Über
 
 ## Mitwirkende
 
-C64 DigiGoat 1.3.1 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
+C64 DigiGoat 1.4 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 von Lasse Oorni (Cadaver) und dem GoatTracker 2 "Silver Fork"
 von Joel Ricci. SID-Emulation: reSID von Dag Lem und reSID-fp von Antti S. Lankila. Codecs:
 LAME und faac (LGPL), minih264 und minimp4 (Public Domain). Schrift: Fira Code (SIL Open Font

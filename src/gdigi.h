@@ -92,6 +92,8 @@ int digi_loadraw(const unsigned char *wav, int len, int s, int rate, const char 
 int digi_libcount(void);
 const char *digi_libname(int i);
 const char *digi_libfolder(int i);
+int digi_wavinfo(const char *name, int *srate, double *seconds);
+int digi_autorate(const char *name);
 int digi_liblength(int i);
 int digi_librate(int i);
 int digi_libload(int i, int s);
@@ -121,6 +123,7 @@ void sample_stop(void);
 int sample_digiinstrument(int s, int create);
 void sample_makeinstrument(void);
 void sample_loadwav(void);
+void sample_dropwav(const char *file, int mx, int my);
 void samplelibrary(void);
 void sampleeditor(void);
 

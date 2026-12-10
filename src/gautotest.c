@@ -9,6 +9,7 @@
 //   PERIOD SLASH        keys, prefix S+ (shift), C+ (ctrl) or A+ (alt)
 //   click:X,Y           left click on text cell X,Y (rclick: right click)
 //   move:X,Y            move the mouse pointer to text cell X,Y
+//   drop:X,Y,FILE       drop a file onto text cell X,Y
 //   glide:X,Y,N         move the pointer there smoothly in N frames
 //   down:X,Y / up:X,Y   press / release the left mouse button at cell X,Y
 //   dclick:X,Y          double click
@@ -205,6 +206,24 @@ static int dotoken(const char *tok)
     int x = 0, y = 0;
     sscanf(strchr(tok, ':') + 1, "%d,%d", &x, &y);
     pushmouse(x, y, SDL_BUTTON_LEFT, tok[0] == 'd');
+    return 1;
+  }
+  if (!strncmp(tok, "drop:", 5))
+  {
+    // drop:X,Y,FILE  a file dropped onto text cell X,Y
+    int x = 0, y = 0, wx, wy;
+    const char *f = tok + 5;
+    SDL_Event ev;
+    sscanf(f, "%d,%d", &x, &y);
+    f = strchr(f, ',');
+    if (f) f = strchr(f + 1, ',');
+    if (!f) return 1;
+    cellpos(x, y, &wx, &wy);
+    pushmotion(wx, wy);
+    memset(&ev, 0, sizeof ev);
+    ev.type = SDL_DROPFILE;
+    ev.drop.file = SDL_strdup(f + 1);
+    SDL_PushEvent(&ev);
     return 1;
   }
   if (!strncmp(tok, "move:", 5))

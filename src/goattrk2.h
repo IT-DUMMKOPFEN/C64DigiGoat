@@ -2,7 +2,7 @@
 #define GOATTRK2_H
 
 #define PROGRAMNAME "C64 DigiGoat"
-#define PROGRAMVERSION "1.3.1"
+#define PROGRAMVERSION "1.4"
 #define PROGRAMAUTHOR "IT-Dummkopfen"
 #define PATCHNAME "based on GoatTracker v2.76 (Silver Fork)"
 
@@ -145,6 +145,9 @@ void mousecommands(void);
 void generalcommands(void);
 void load(void);
 void save(void);
+void quicksave(void);
+int loadsongpath(const char *full);
+extern unsigned ordview;
 void quit(void);
 void clear(void);
 void prevmultiplier(void);

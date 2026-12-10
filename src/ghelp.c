@@ -57,6 +57,7 @@ static const char *genkeys[] = {
   "CTRL+F9       Export WAV/MP3 (+SHIFT: video)",
   "F10           Load song/instrument",
   "F11           Save song/instrument",
+  "CTRL+S        Save the song directly",
   "F12           This screen",
   "SHIFT+F1-F3   Follow play begin/pos/patt.",
   "SHIFT+F4      Mute current channel",
@@ -98,7 +99,7 @@ static const char *mousekeys[] = {
   "Double click  Play pattern from this row",
   "Click P00     Next pattern (right: prev.)",
   "Click M / S   Mute / solo a channel",
-  "Drop a file   Load song or instrument",
+  "Drop a file   Song, instrument, WAV on a slot",
   "Hover         Button help, after 2 s tooltip",
   "Click piano   Play a note (drag: glissando)",
   "Scheme menu   Top right: 23 looks, live view",
@@ -146,6 +147,7 @@ static const char *songkeys[] = {
   "SHIFT+X,C,V   Cut,copy,paste orderlist",
   "SHIFT+1,2,3   Swap with track 1-3",
   "CTRL+O, Edit  Orderlist editor (4 tracks)",
+  "CTRL+SHIFT+O  View: classic / vertical",
   NULL
 };
 
@@ -200,6 +202,8 @@ static const char *newkeys[] = {
   "Bass          CTRL+P: bass, chords, arpeggios",
   "Improve       CTRL+I: better drums, bass ...",
   "Orderlist ed. CTRL+O: all tracks side by side",
+  "My Samples    Library: your own WAV files",
+  "Drop a WAV    onto a sample slot (converted)",
   "Manual        M: English / Deutsch (L)",
   NULL
 };
@@ -1058,7 +1062,7 @@ int showversioninfo(int frominfo)
   {
     "3 SID voices + a digi track for 4 bit samples, like Bad Cat (1987)",
     "An Amiga tracker look: 4 tracks with VU bars, quadrascope, sample panel",
-    "Samples from WAV files or the built-in library, a sample editor (CTRL+B)",
+    "Samples from WAV files (also by drag & drop), the library with My Samples, a sample editor",
     "Made for the old SID (6581): a PRG shows a Guru Meditation on an 8580",
     "Compose and Beat with digi drums, Improve, Bass, the instrument library",
     "Export: .dgg, RSID, PRG with player screen, WAV, MP3, MP4 - manual in EN and DE",

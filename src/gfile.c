@@ -177,6 +177,25 @@ static void previewplay(const char *name)
   snd_unlock();
 }
 
+char recentfiles[MAX_RECENT][MAX_PATHNAME];
+
+int fileexists(const char *name)
+{
+  struct stat st;
+  return (!stat(name, &st)) && (!(st.st_mode & S_IFDIR));
+}
+
+// remember a song (full path) at the top of the recent list
+void addrecentfile(const char *fullname)
+{
+  int c, d;
+  if ((!fullname) || (!fullname[0])) return;
+  for (c = 0; c < MAX_RECENT - 1; c++)
+    if (!strcmp(recentfiles[c], fullname)) break;
+  for (d = c; d > 0; d--) memcpy(recentfiles[d], recentfiles[d - 1], MAX_PATHNAME);
+  snprintf(recentfiles[0], MAX_PATHNAME, "%s", fullname);
+}
+
 int fileselector(char *name, char *path, char *filter, char *title, int filemode)
 {
   int c, d, scrrep;
@@ -189,6 +208,10 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
   int lowest;
   int exitfilesel;
   int instrmode = (filemode & FILESEL_INSTRUMENT) ? 1 : 0;
+  int foldermode = (filemode & FILESEL_FOLDER) ? 1 : 0;
+  int recentmode = (filemode & FILESEL_RECENT) ? 1 : 0;
+  int savemode = ((filemode & 0xff) == 3) ? 1 : 0;   // dialogs that start in the name field save
+  char origpath[MAX_PATHNAME], origcwd[MAX_PATHNAME], origname[MAX_FILENAME];
   int pathofs = 0, filterofs = 0, nameofs = 0;     // scroll positions of the text fields
 
   DIR *dir;
@@ -202,6 +225,10 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
   char buf[200];
 
   filemode &= 0xff;
+  snprintf(origpath, sizeof origpath, "%s", path);
+  snprintf(origname, sizeof origname, "%s", name);
+  if (!getcwd(origcwd, sizeof origcwd)) origcwd[0] = 0;
+  editstring_click(name, MAX_FILENAME);       // the name field starts with the cursor at the end
   if (instrmode)
   {
     previewbackup();
@@ -249,7 +276,7 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
         else
         {
           if (de->d_name[0] == '.') continue;
-          if (matchfilter(de->d_name, filter))
+          if ((!foldermode) && (matchfilter(de->d_name, filter)))
           {
             direntry[files].name = strdup(de->d_name);
             direntry[files].attribute = 0;
@@ -307,9 +334,9 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
     }
   }
 
-  // Search for the current filename
+  // Search for the current filename; else the first entry after ".."
   fileview = 0;
-  filepos = 0;
+  filepos = ((files > 1) && (!strcmp(direntry[0].name, ".."))) ? 1 : 0;
   for (c = 0; c < files; c++)
   {
     if ((!direntry[c].attribute) && (!cmpname(name, direntry[c].name)))
@@ -393,18 +420,33 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
     }
 
     // Filter & name
-    printtext(FS_X + 2, FS_LIST_Y + VISIBLEFILES + 1, MKCOL(7, C_PANEL), "Filter");
-    drawtextfield(FS_X + 10, FS_LIST_Y + VISIBLEFILES + 1, 40, filter, MKCOL(filemode == 2 ? CEDIT : 15, C_BEATROW), filemode == 2, &filterofs);
+    if (!foldermode)
+    {
+      printtext(FS_X + 2, FS_LIST_Y + VISIBLEFILES + 1, MKCOL(7, C_PANEL), "Filter");
+      drawtextfield(FS_X + 10, FS_LIST_Y + VISIBLEFILES + 1, 40, filter, MKCOL(filemode == 2 ? CEDIT : 15, C_BEATROW), filemode == 2, &filterofs);
+    }
 
-    printtext(FS_X + 2, FS_LIST_Y + VISIBLEFILES + 2, MKCOL(7, C_PANEL), "Name");
-    drawtextfield(FS_X + 10, FS_LIST_Y + VISIBLEFILES + 2, 60, name, MKCOL(filemode == 3 ? CEDIT : 15, C_BEATROW), filemode == 3, &nameofs);
+    if (foldermode)
+    {
+      char ok[MAX_PATHNAME + 40];
+      int room = FS_W - 4 - 10, len = strlen(path);
+      printtext(FS_X + 2, FS_LIST_Y + VISIBLEFILES + 2, MKCOL(7, C_PANEL), "OK takes");
+      if (len > room) snprintf(ok, sizeof ok, "...%s", path + len - room + 3);
+      else snprintf(ok, sizeof ok, "%s", path);
+      printtext(FS_X + 11, FS_LIST_Y + VISIBLEFILES + 2, MKCOL(15, C_PANEL), ok);
+    }
+    else
+    {
+      printtext(FS_X + 2, FS_LIST_Y + VISIBLEFILES + 2, MKCOL(7, C_PANEL), "Name");
+      drawtextfield(FS_X + 10, FS_LIST_Y + VISIBLEFILES + 2, 60, name, MKCOL(filemode == 3 ? CEDIT : 15, C_BEATROW), filemode == 3, &nameofs);
+    }
 
     // Buttons
     bx = FS_X + 2;
     {
-      const char *labels[7] = {" Home ", " Library ", " Examples ", " Up ", "  OK  ", " Cancel ", NULL};
-      int ids[7] = {1, 2, 6, 3, 4, 5, 0};
-      int nb = 6;
+      const char *labels[8] = {" Home ", " Library ", " Examples ", " Recent ", " Up ", "  OK  ", " Cancel ", NULL};
+      int ids[8] = {1, 2, 6, 7, 3, 4, 5, 0};
+      int nb = 7;
       struct stat exst;
       int haveexamples = (!stat(examplespath, &exst)) && (exst.st_mode & S_IFDIR);
       int by = FS_LIST_Y + VISIBLEFILES + 4;
@@ -415,13 +457,16 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
         if (ids[c] == 4) x = FS_X + FS_W - 22;
         if (ids[c] == 5) x = FS_X + FS_W - 12;
         if ((ids[c] == 2) && (!instrmode)) continue;
-        if ((ids[c] == 6) && ((instrmode) || (!haveexamples))) continue;
+        if ((ids[c] == 6) && ((instrmode) || (foldermode) || (!haveexamples))) continue;
+        if ((ids[c] == 7) && ((!recentmode) || (!recentfiles[0][0]))) continue;
         printtext(x, by, MKCOL(C_BUTTONTEXT, (mousey == by) && (mousex >= x) && (mousex < x + w) ? C_SELECT : C_BUTTON), labels[c]);
         if ((mousey == by) && (mousex >= x) && (mousex < x + w)) hitbutton = ids[c];
-        if ((ids[c] < 4) || (ids[c] == 6)) bx += w + 2;
+        if ((ids[c] < 4) || (ids[c] >= 6)) bx += w + 2;
       }
       if (instrmode)
         printtext(bx + 2, by, MKCOL(3, C_PANEL), "SPACE = preview, ENTER = load");
+      else if (foldermode)
+        printtext(bx + 2, by, MKCOL(3, C_PANEL), "ENTER / double click = open a folder, BACKSPACE = parent folder");
       else
         printtext(bx + 2, by, MKCOL(3, C_PANEL), "TAB = path/filter/name, BACKSPACE = parent folder");
     }
@@ -479,9 +524,38 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
           chdir("..");
           goto NEWPATH;
           case 4:
-          if ((filemode == 0) && (files) && (direntry[filepos].attribute)) goto ENTERFILE;
+          if (foldermode) { exitfilesel = 1; break; }
+          // loading: OK on a folder opens it; saving: OK always saves with the name
+          if ((!savemode) && (filemode == 0) && (files) && (direntry[filepos].attribute)) goto ENTERFILE;
           filemode = 3;
           goto ENTERFILE;
+          case 7:
+          {
+            int n, sel;
+            const char *opt[MAX_RECENT];
+            for (n = 0; (n < MAX_RECENT) && (recentfiles[n][0]); n++) opt[n] = recentfiles[n];
+            sel = dlg_list("RECENT SONGS", opt, n);
+            if ((sel >= 0) && (sel < n))
+            {
+              char dirpart[MAX_PATHNAME];
+              const char *slash = strrchr(recentfiles[sel], '/');
+              #ifdef __WIN32__
+              const char *bs = strrchr(recentfiles[sel], '\\');
+              if ((!slash) || ((bs) && (bs > slash))) slash = bs;
+              #endif
+              if (slash)
+              {
+                snprintf(dirpart, sizeof dirpart, "%.*s", (int)(slash - recentfiles[sel]), recentfiles[sel]);
+                if (!dirpart[0]) strcpy(dirpart, "/");
+                chdir(dirpart);
+                snprintf(name, MAX_FILENAME, "%s", slash + 1);
+              }
+              else snprintf(name, MAX_FILENAME, "%s", recentfiles[sel]);
+              if (!getcwd(path, MAX_PATHNAME)) path[0] = 0;
+              exitfilesel = 1;
+            }
+          }
+          break;
           case 5:
           exitfilesel = 0;
           break;
@@ -498,8 +572,8 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
         filemode = 1;
         editstring_click(path, mousex - FS_X - 10 + pathofs);
       }
-      else if (mousey == FS_LIST_Y + VISIBLEFILES + 1) { filemode = 2; editstring_click(filter, mousex - FS_X - 10 + filterofs); }
-      else if (mousey == FS_LIST_Y + VISIBLEFILES + 2) { filemode = 3; editstring_click(name, mousex - FS_X - 10 + nameofs); }
+      else if ((mousey == FS_LIST_Y + VISIBLEFILES + 1) && (!foldermode)) { filemode = 2; editstring_click(filter, mousex - FS_X - 10 + filterofs); }
+      else if ((mousey == FS_LIST_Y + VISIBLEFILES + 2) && (!foldermode)) { filemode = 3; editstring_click(name, mousex - FS_X - 10 + nameofs); }
     }
     if ((mouseb) && (hitbutton < 100) && (!hitbutton))
     {
@@ -614,7 +688,8 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
       break;
 
       case KEY_TAB:
-      if (!shiftpressed)
+      if (foldermode) filemode = filemode ? 0 : 1;
+      else if (!shiftpressed)
       {
         filemode++;
         if (filemode > 3) filemode = 0;
@@ -663,10 +738,41 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
         goto NEWPATH;
 
         case 3:
-        if (strlen(name)) exitfilesel = 1;
+        if (foldermode) exitfilesel = 1;
+        else if (strlen(name)) exitfilesel = 1;
         break;
       }
       break;
+    }
+
+    // Saving: add the extension of the filter and ask before overwriting
+    if ((exitfilesel == 1) && (savemode) && (!foldermode))
+    {
+      if ((!strchr(name, '.')) && (filter[0] == '*') && (filter[1] == '.'))
+      {
+        // first extension of the filter, e.g. "*.dgg;*.sng" -> ".dgg"
+        char ext[16];
+        int e = 0;
+        while ((filter[1 + e]) && (filter[1 + e] != ';') && (filter[1 + e] != ',') && (filter[1 + e] != ' ') && (e < 15))
+        {
+          ext[e] = filter[1 + e];
+          e++;
+        }
+        ext[e] = 0;
+        if ((e > 1) && (!strpbrk(ext, "*?")) && (strlen(name) + e < MAX_FILENAME)) strcat(name, ext);
+      }
+      if (fileexists(name))
+      {
+        char q[MAX_FILENAME + 64];
+        snprintf(q, sizeof q, "The file %s already exists. Overwrite it?", name);
+        const char *ql[1] = {q};
+        const char *qo[2] = {"Overwrite", "No"};
+        if (dlg_choose("FILE EXISTS", ql, 1, qo, 2, 1) != 0)
+        {
+          exitfilesel = -1;
+          filemode = 3;
+        }
+      }
     }
 
     switch(filemode)
@@ -692,6 +798,17 @@ int fileselector(char *name, char *path, char *filter, char *title, int filemode
   }
 
   freedir();
+  // Cancel: back to the folder and name of the start (nothing is taken over)
+  if (exitfilesel == 0)
+  {
+    if (origcwd[0]) chdir(origcwd);
+    snprintf(path, MAX_PATHNAME, "%s", origpath);
+    snprintf(name, MAX_FILENAME, "%s", origname);
+  }
+  else if (foldermode)
+  {
+    if (!getcwd(path, MAX_PATHNAME)) path[0] = 0;
+  }
   if (instrmode)
   {
     previewrestore();

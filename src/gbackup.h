@@ -11,4 +11,6 @@ int backup_copybeforesave(const char *filename);
 void *backup_keepstate(void);
 void backup_restorestate(void *state);
 
+const char *backup_songpath(void);
+
 #endif
