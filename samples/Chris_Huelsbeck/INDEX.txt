@@ -1,0 +1,34 @@
+== Bad Cat (Chris Huelsbeck) ==
+01_Crash_4000-4BFF_5413Hz.wav                 3072 Bytes 1135 ms     1x gespielt  Raten 5413
+02_Effekt-Mix_5300-58FF_6795Hz.wav            1536 Bytes  452 ms     2x gespielt  Raten 6795
+03_Tom-Rauschen_5B00-5CFF_6795Hz.wav           512 Bytes  151 ms     2x gespielt  Raten 6795
+04_Ton_Sinus_5D00-5EFF_6275Hz.wav              512 Bytes  163 ms     2x gespielt  Raten 6275
+05_Sprache_5F00-64FF_4379Hz.wav               1536 Bytes  702 ms     6x gespielt  Raten 4088,4379,5105,5566
+06_Snare_lang_6900-6EFF_6795Hz.wav            1536 Bytes  452 ms    65x gespielt  Raten 6795
+07_Clap_7400-76FF_6795Hz.wav                   768 Bytes  226 ms    22x gespielt  Raten 4088,4379,4714,5105,5566,6120
+08_Tom_tief_7900-7AFF_6795Hz.wav               512 Bytes  151 ms     2x gespielt  Raten 6795
+09_HiHat_7B00-7BFF_6795Hz.wav                  256 Bytes   75 ms    32x gespielt  Raten 6795
+10_Bassdrum_tonal_7F00-80FF_6525Hz.wav         512 Bytes  157 ms   212x gespielt  Raten 5186,5830,6525
+11_Zap_8900-8EFF_6795Hz.wav                   1536 Bytes  452 ms    10x gespielt  Raten 6795
+12_Kick_8F00-8FFF_6795Hz.wav                   256 Bytes   75 ms    65x gespielt  Raten 6795
+
+== To be on Top (Chris Huelsbeck) ==
+01_Snare_7000-73FF_6044Hz.wav                 1024 Bytes  339 ms    49x gespielt  Raten 5384,6044,6795  (auch ab $7100, $7200 gestartet)
+02_Kick_7400-74FF_6795Hz.wav                   256 Bytes   75 ms   132x gespielt  Raten 6795  = identisch mit Bad_Cat/12_Kick_8F00-8FFF_6795Hz.wav
+03_Snare_2_7500-79FF_6795Hz.wav               1280 Bytes  377 ms    21x gespielt  Raten 6795
+04_Tom_kurz_8100-81FF_6795Hz.wav               256 Bytes   75 ms    19x gespielt  Raten 6795
+05_Crash_8300-86FF_6795Hz.wav                 1024 Bytes  301 ms    22x gespielt  Raten 6795
+06_Snare_3_8700-8AFF_6795Hz.wav               1024 Bytes  301 ms    21x gespielt  Raten 6795
+
+== Down at the Trolls (Chris Huelsbeck) ==
+01_Snare_7000-73FF_6795Hz.wav                 1024 Bytes  301 ms   116x gespielt  Raten 6795  (auch gekuerzt gespielt)
+02_Kick_tief_7400-75FF_6795Hz.wav              512 Bytes  151 ms   181x gespielt  Raten 6795
+03_Bass_tonal_8000-8FFF_6356Hz.wav            4096 Bytes 1289 ms    95x gespielt  Raten 3138,3340,3746,4229,5630,6356  (auch ab $8100, $8200 gestartet)
+
+== Quadrophenia (Chris Huelsbeck) ==
+01_Bass_tonal_8000-8FFF_4229Hz.wav            4096 Bytes 1937 ms   272x gespielt  Raten 3557,4229,4737,6316
+
+== Great Giana Sisters (Chris Huelsbeck) ==
+01_Kick_9100-91FF_6795Hz.wav                   256 Bytes   75 ms   426x gespielt  Raten 6795  = identisch mit Bad_Cat/12_Kick_8F00-8FFF_6795Hz.wav
+02_HiHat_9200-92FF_6795Hz.wav                  256 Bytes   75 ms   280x gespielt  Raten 6795
+03_Snare_9300-98FF_6795Hz.wav                 1536 Bytes  452 ms   248x gespielt  Raten 6795  = identisch mit Bad_Cat/06_Snare_lang_6900-6EFF_6795Hz.wav

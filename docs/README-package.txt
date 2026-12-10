@@ -1,5 +1,5 @@
-C64 DigiGoat 1.3
-===================
+C64 DigiGoat 1.3.1
+=====================
 
 A multi-SID music editor for the Commodore 64 by IT-Dummkopfen,
 based on GoatTracker 2 by Lasse Oorni (Cadaver) and its "Silver Fork".

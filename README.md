@@ -1,7 +1,7 @@
 # C64 DigiGoat
 
 A music editor for the Commodore 64: **3 SID voices + a digi track for samples**, in the look of
-the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.3.
+the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.3.1.
 
 <img src="res/logo1024.png" width="160" alt="C64 DigiGoat logo">
 
@@ -62,6 +62,15 @@ on 2 and 4, offbeat open hats, SID offbeat bass, deep house chord stabs, a break
 choir pad and a clap roll (written by `tools/mkdemo_house.py`). Both songs are also in
 `examples/` as SID and PRG.
 
+## Chris Hülsbeck samples
+
+`samples/Chris_Huelsbeck/` holds 25 original samples from the C64 music of
+[Chris Hülsbeck](https://de.wikipedia.org/wiki/Chris_H%C3%BClsbeck) - Bad Cat, Great Giana
+Sisters, To be on Top, Down at the Trolls and Quadrophenia - one folder per song, as 8 bit WAV
+files at their original C64 rates, with an `INDEX.txt`. They are also in the sample library of
+the program (folder "Chris Huelsbeck"). A very warm thank you to Chris Hülsbeck for letting me
+include his samples! The samples are his work and are included with his kind permission.
+
 ## Instrument library
 
 `lib/instruments/` holds the instrument library of C64 GrooveGoat: 5325 instruments for the 6581
@@ -70,6 +79,13 @@ styles ...). The packages carry it next to the program (macOS: inside the app); 
 button of the instrument panel, Beat and Compose use it.
 
 ## Changes
+
+**1.3.1**
+- Sample library: new folder "Chris Huelsbeck" with 25 original samples from Bad Cat, Great
+  Giana Sisters, To be on Top, Down at the Trolls and Quadrophenia, one sub folder per song
+  (also as WAV files in `samples/Chris_Huelsbeck`). The library now has folders and scrolls
+- A very warm thank you to [Chris Hülsbeck](https://de.wikipedia.org/wiki/Chris_H%C3%BClsbeck)
+  for letting me include his samples! (Info page, with a link to his Wikipedia page)
 
 **1.3**
 - Made for the old SID (6581) only: the 8580 / DigiBoost setting is gone, the editor, the SID

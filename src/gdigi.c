@@ -813,27 +813,35 @@ int digi_position(void)
 
 typedef struct
 {
+  char folder[48];          // "" = top level, else e.g. "Chris Huelsbeck/Bad Cat"
   char name[DIGI_NAMELEN];
   int rate, basenote, loop, loopstart, length;
   const signed char *data;
 } LIBSAMPLE;
 
-static LIBSAMPLE libsmp[64];
+#define MAX_LIBSAMPLES 128
+static LIBSAMPLE libsmp[MAX_LIBSAMPLES];
 static int libcount = -1;
 
-static void libinit(void)
+// DGL1: the synthesised samples (top level); DGL2: samples in folders
+static void libload(const char *file)
 {
-  int len = 0, pos, n, i;
-  const unsigned char *b;
-  if (libcount >= 0) return;
-  libcount = 0;
-  b = res_getfile("digilib.bin", &len);
-  if ((!b) || (len < 5) || (memcmp(b, "DGL1", 4))) return;
-  n = b[4];
-  pos = 5;
-  for (i = 0; (i < n) && (i < 64); i++)
+  int len = 0, pos, n, i, v2;
+  const unsigned char *b = res_getfile(file, &len);
+  if ((!b) || (len < 6)) return;
+  if (!memcmp(b, "DGL1", 4)) { v2 = 0; n = b[4]; pos = 5; }
+  else if (!memcmp(b, "DGL2", 4)) { v2 = 1; n = b[4] | (b[5] << 8); pos = 6; }
+  else return;
+  for (i = 0; (i < n) && (libcount < MAX_LIBSAMPLES); i++)
   {
     LIBSAMPLE *l = &libsmp[libcount];
+    memset(l->folder, 0, sizeof l->folder);
+    if (v2)
+    {
+      if (pos + 48 > len) break;
+      memcpy(l->folder, b + pos, 47);
+      pos += 48;
+    }
     if (pos + 36 > len) break;
     memcpy(l->name, b + pos, DIGI_NAMELEN);
     l->name[DIGI_NAMELEN - 1] = 0;
@@ -850,10 +858,25 @@ static void libinit(void)
   }
 }
 
+static void libinit(void)
+{
+  if (libcount >= 0) return;
+  libcount = 0;
+  libload("digilib.bin");
+  libload("digilib2.bin");
+}
+
 int digi_libcount(void)
 {
   libinit();
   return libcount;
+}
+
+const char *digi_libfolder(int i)
+{
+  libinit();
+  if ((i < 0) || (i >= libcount)) return "";
+  return libsmp[i].folder;
 }
 
 const char *digi_libname(int i)

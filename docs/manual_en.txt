@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.3 - Manual
+# C64 DigiGoat 1.3.1 - Manual
 
 C64 DigiGoat is a music editor for the Commodore 64 that combines the three voices of the SID
 sound chip with a fourth track for digital samples - the technique that Chris Huelsbeck, Martin
@@ -275,6 +275,14 @@ The library has 20 samples that were made for C64 DigiGoat (synthesised, free to
 Orchestra Hit, Brass Stab, Slap Bass, Synth Bass (loop), Funk Chord, Guitar Chk, Voice Hey,
 Choir Ahh (loop), Scratch and Zap. SPACE listens, ENTER takes the sample into the current slot.
 The samples are also in the folder "samples" as WAV files.
+
+Since 1.3.1 the library also has the folder "Chris Huelsbeck" with 25 original samples from his
+C64 music, one sub folder per song: Bad Cat, Great Giana Sisters, To be on Top, Down at the
+Trolls and Quadrophenia (kicks, snares, hihats, crashes, toms, claps, zaps, speech and tonal
+basses, at their original C64 rates). ENTER or a click opens a folder, BACKSPACE or ".." goes
+back. The WAV files are in "samples/Chris_Huelsbeck" (with an INDEX.txt that tells where each
+sample comes from). A very warm thank you to Chris Hülsbeck for letting me include his samples!
+https://de.wikipedia.org/wiki/Chris_H%C3%BClsbeck
 
 # Editing
 
@@ -613,7 +621,7 @@ every 3 minutes into the project folder.
 
 ## Credits
 
-C64 DigiGoat 1.3 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
+C64 DigiGoat 1.3.1 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 by Lasse Oorni (Cadaver) and the GoatTracker 2 "Silver Fork" by
 Joel Ricci. SID emulation: reSID by Dag Lem and reSID-fp by Antti S. Lankila. Codecs: LAME and
 faac (LGPL), minih264 and minimp4 (public domain). Font: Fira Code (SIL Open Font License).
@@ -625,4 +633,5 @@ C64 DigiGoat is free software under the GNU General Public License version 2 or 
 playroutines (player.s, altplayer.s, mplayer.s, dplayer.s) and the PRG player frontend do not
 fall under the GPL: the music you make with C64 DigiGoat - songs, SID files, PRGs - can be used
 freely for any purpose. The built-in samples were synthesised for C64 DigiGoat and are free to
-use.
+use. The samples in the folder "Chris Huelsbeck" are by Chris Hülsbeck and are included with
+his kind permission.
