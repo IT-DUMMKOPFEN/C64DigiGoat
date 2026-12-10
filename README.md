@@ -1,7 +1,7 @@
 # C64 DigiGoat
 
 A music editor for the Commodore 64: **3 SID voices + a digi track for samples**, in the look of
-the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.1.
+the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.2.
 
 <img src="res/logo1024.png" width="160" alt="C64 DigiGoat logo">
 
@@ -23,9 +23,10 @@ programs.
 - **Clean samples**: a digi instrument can mute SID voices 1-3 exactly while its sample plays
   (like Bad Cat and Hülsbeck did), so the $D418 writes do not chop bass and lead; lean NMI
   (about 65 cycles per sample incl. interrupt overhead)
-- **6581 and 8580**: the "boost" mode holds voice 3 at a constant level while a sample plays,
-  so samples are loud on the 8580 too (Auto: 6581 classic, 8580 boost only while voice 3 is
-  free - the music never loses voice 3)
+- **6581 and 8580**: two settings only - "SID 6581 normal" (samples via $D418, like the 80s
+  games) and "SID 8580 + DigiBoost" (voice 3 holds a level while it is free, so samples are
+  loud on the 8580 too). Exported SID/PRG files detect the chip and play right on both.
+  Digi range Full (normal 4 bit) or Clean (SID voices stay louder, explained in the manual)
 - **Samples**: WAV import (8-32 bit, any rate), a sample editor (rate, base note, volume, loop,
   normalize, reverse, fade out, trim, resample) and a built-in library of 20 synthesised
   samples (drums, orchestra hit, brass, slap bass, funk guitar, voices, scratch ...)
@@ -69,6 +70,14 @@ styles ...). The packages carry it next to the program (macOS: inside the app); 
 button of the instrument panel, Beat and Compose use it.
 
 ## Changes
+
+**1.2**
+- Simpler SID choice: "SID 6581 normal" or "SID 8580 + DigiBoost". The digi mode button
+  (Auto / Classic / Boost) is gone; the exports always play normal on a 6581 and with
+  DigiBoost on an 8580 (voice 3 only while it is free)
+- Digi range: Full (normal 4 bit samples, the default for new songs) or Clean; no Auto any
+  more. Clean is explained in detail in the manual. Songs made with Auto load as Clean and keep
+  their sound
 
 **1.1**
 - Digi mode Auto no longer takes voice 3 away from the music: on the 8580 a sample is boosted

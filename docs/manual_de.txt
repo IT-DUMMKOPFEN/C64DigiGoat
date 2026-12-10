@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.1 - Handbuch
+# C64 DigiGoat 1.2 - Handbuch
 
 C64 DigiGoat ist ein Musikeditor für den Commodore 64, der die drei Stimmen des SID-Soundchips
 mit einer vierten Spur für digitale Samples verbindet - die Technik, mit der Chris Huelsbeck,
@@ -44,7 +44,7 @@ Geschichte der C64-SID-Musik (englisch), ESC schließt.
 
 |  Werkzeugleiste  New, Open, Save, Ins (Instrument laden / speichern), Samples
 |                  (Sample-Editor), SID, PRG, Audio, Video (Export), Farbthema, Help, Info
-|  Einstellungen   Play, Pos, Patt, Stop, Follow, SID-Modell, Digi-Modus, PAL/NTSC, Tempo,
+|  Einstellungen   Play, Pos, Patt, Stop, Follow, SID-Modell (6581 normal / 8580 + DigiBoost), Digi-Bereich, PAL/NTSC, Tempo,
 |                  Hard Restart, FV, PO, RO, INT, FP
 |  ORDERLIST       Die Reihenfolge der Patterns der 4 Spuren (SID1, SID2, SID3, DIGI)
 |  SONG INFO       Name, Autor, Veröffentlichung
@@ -95,8 +95,8 @@ und Z wie beschriftet (die unterste Notenreihe beginnt mit Y).
 - Der NMI der Samples kostet Rechenzeit: etwa 65 Taktzyklen pro Sample, also etwa 45 %,
   während ein Sample mit 7000 Hz spielt (nichts, solange kein Sample spielt). Programme, die
   die C64-Musik verwenden, müssen den NMI (CIA 2) dem Player überlassen.
-- Auf einem echten 8580 sind die klassischen $D418-Samples fast unhörbar - nimm den
-  Boost-Modus (Auto).
+- Auf einem echten 8580 sind reine $D418-Samples fast unhörbar - die Exporte nutzen dort
+  DigiBoost.
 - reSID ist einem echten SID sehr nah, aber jeder echte 6581 klingt etwas anders, besonders
   bei Filtern und Samples.
 
@@ -118,74 +118,75 @@ C64 DigiGoat macht es genauso:
 - zwei Samples passen in ein Byte, eine Sekunde bei 6000 Hz braucht also 3000 Bytes
 - die drei SID-Stimmen spielt wie gewohnt die GoatTracker-Playroutine, einmal pro Frame
 
-## Digi-Modi (6581 und 8580)
+## SID-Modell: 6581 normal oder 8580 + DigiBoost
 
 Der Lautstärke-Trick funktioniert, weil der 6581 einen großen Gleichspannungsanteil im Ausgang
-hat: eine Änderung der Lautstärke verschiebt diesen Pegel. Der 8580 hat fast keinen, deshalb
-sind klassische Samples dort fast stumm. C64 DigiGoat hat deshalb drei Modi (Knopf "Digi:" in
-der Einstellungsleiste):
+hat: eine andere Lautstärke verschiebt diesen Pegel. Der 8580 hat fast keinen, reine
+$D418-Samples sind auf ihm fast unhörbar. Der Knopf in der Einstellungsleiste (SHIFT+F8) hat
+deshalb zwei Stellungen:
 
-|  Auto      6581: Classic, 8580: Boost, solange Stimme 3 frei ist (voreingestellt)
-|  Classic   Nur $D418, wie die Spiele der Achtziger. Laut auf dem 6581.
-|  Boost     Während ein Sample spielt, hält Stimme 3 einen festen Pegel (Testbit, Sustain
-|            $F, ungefiltert). Das Lautstärkeregister skaliert diesen Pegel, so ist das
-|            Sample auf dem 8580 und dem 6581 laut. Auf dem 8580 hält Stimme 3 den Pegel 0
-|            (Dreieck + Testbit), der sich zum kleinen Eigen-Offset des 8580 addiert - etwa
-|            3- bis 4-mal lauter als der volle Pegel (Puls + Testbit), der auf dem 6581 am
-|            besten wirkt.
+|  SID 6581 normal       Die Samples werden nur nach $D418 geschrieben, genau wie in den
+|                        Spielen der Achtziger (Bad Cat, Great Giana Sisters ...).
+|  SID 8580 + DigiBoost  Während ein Sample spielt, wird Stimme 3 auf einem festen Pegel
+|                        gehalten (Testbit, Sustain $F, ungefiltert, auf dem 8580 Pegel 0:
+|                        Dreieck + Testbit). Das Lautstärkeregister skaliert diesen Pegel,
+|                        so sind die Samples auch auf dem 8580 laut.
 
-Die exportierten SID- und PRG-Dateien erkennen beim Start das SID-Modell des echten C64 (oder
-des Emulators): Mit Auto spielen sie auf einem 6581 klassisch und auf einem 8580 mit Boost,
-egal welches Modell im Editor eingestellt war. Das PRG zeigt das erkannte Modell und den
-Digi-Modus auf seinem Bildschirm an. Classic und Boost bleiben fest; nur der Pegel von Stimme 3
-richtet sich nach dem erkannten Modell.
+Der Knopf bestimmt nur, welchen Chip du im Editor hörst (und im WAV/MP3/MP4-Export). Die
+exportierten SID- und PRG-Dateien erkennen das SID-Modell beim Start auf dem echten C64 (oder
+im Emulator): auf einem 6581 spielen sie normal, auf einem 8580 mit DigiBoost. Eine Datei
+spielt auf beiden Chips richtig; das PRG zeigt das erkannte Modell auf dem Bildschirm.
 
-Im Boost-Modus wird Stimme 3 ausgeliehen, solange ein Sample spielt. Auto (seit 1.1) nimmt
-Stimme 3 der Musik nie weg:
+DigiBoost nimmt der Musik Stimme 3 nie weg:
 
 - ein Sample wird nur geboostet, wenn es startet, während Stimme 3 frei ist (Gate aus); spielt
-  die Spur SID 3 in dem Moment eine Note, spielt das Sample klassisch und Stimme 3 ist wie
+  die Spur SID 3 in dem Moment eine Note, läuft das Sample nur über $D418 und Stimme 3 ist wie
   gewohnt zu hören
 - startet die Spur SID 3 während eines geboosteten Samples eine Note, bekommt die Musik
   Stimme 3 sofort zurück (ein Frame Gate aus, damit die Note mit ihrem Attack beginnt) und der
-  Rest des Samples spielt klassisch
+  Rest des Samples läuft nur über $D418
 
 Auf dem 8580 ist ein Sample also laut, solange Stimme 3 pausiert, und leiser, solange sie
-spielt - die Musik bleibt immer vollständig. Boost (fest) verhält sich wie bisher: jedes
-Sample leiht sich Stimme 3 aus, was die Spur SID 3 spielt, ist während des Samples nicht zu
-hören. Für den 8580 bewährt: Stimme 3 für Klänge nutzen, die pausieren, wenn die Drums spielen, oder sie frei
-lassen. Compose macht das automatisch: liegen die SID-Drums auf Stimme 3, werden sie durch die
-Digi-Drums ersetzt.
+spielt - die Musik bleibt immer vollständig. Für den 8580 bewährt: Stimme 3 für Klänge nutzen,
+die pausieren, wenn die Drums spielen, oder sie frei lassen. Compose macht das automatisch: Liegen
+die SID-Drums auf Stimme 3, werden sie durch die Digi-Drums ersetzt.
 
-Die wichtigste Regel: Halte die Samples kurz. Eine Kick von 420 ms, die auf jedem Schlag
-spielt, leiht sich Stimme 3 fast die ganze Zeit aus - die Spur SID 3 ist dann praktisch nie zu
-hören. Auf 80-120 ms gekürzt (Sample-Editor: "Shorten to"), spielt Stimme 3 zwischen den
-Schlägen wieder, und das Timing bleibt genau. Bad Cat und die Hülsbeck-Stücke nutzen nur solche
-kurzen Samples.
+Die wichtigste Regel: Samples kurz halten. Eine Kick von 420 ms auf jedem Schlag hält Stimme 3
+fast die ganze Zeit besetzt. Auf 80-120 ms gekürzt (Sample-Editor: "Shorten to") bleibt das
+Timing exakt und Stimme 3 ist zwischen den Schlägen wieder frei. Bad Cat und die Hülsbeck-Songs
+benutzen nur solche kurzen Samples.
 
-Der Modus wird mit dem Song gespeichert und vom exportierten Player verwendet.
+## Digi-Bereich: Full oder Clean
 
-## Digi-Bereich: Auto, Clean oder Full
+Der Knopf "Digi:" neben dem SID-Knopf wählt den Lautstärkebereich der Samples. Er wirkt nur auf
+Samples, die über $D418 spielen (6581, und der 8580, solange Stimme 3 belegt ist); geboostete
+Samples auf dem 8580 nutzen immer den vollen Bereich, sonst wären sie viel zu leise.
 
-Der Knopf neben dem Digi-Modus wählt den Lautstärkebereich der Samples:
+|  Full    Normale 4-Bit-Samples: das Lautstärkeregister bekommt die Werte 0-15, wie bei den
+|          klassischen Digi-Playern. Voreinstellung für neue Songs.
+|  Clean   Die Samples nutzen nur die Lautstärkewerte 8-15 (Mitte 12), jeder Samplewert wird
+|          halbiert ((n >> 1) + 8).
 
-|  Auto      Voreinstellung. Full, solange ein Sample geboostet wird, sonst Clean. Der 8580 hat
-|            keinen eigenen Pegel: seine Samples bekommen ihren Pegel von einer SID-Stimme
-|            (Stimme 3), während der 6581 einen großen Pegel eingebaut hat. Mit Clean wären
-|            die 8580-Samples nur etwa ein Drittel so laut wie auf dem 6581, mit Full
-|            erreichen sie etwa drei Viertel davon.
-|  Clean     Die Samples nutzen die Lautstärkewerte 8-15 (Mitte 12). Die
-|            drei SID-Stimmen behalten während eines Samples mindestens die halbe
-|            Lautstärke und werden nur halb so stark moduliert: sie bleiben klar, statt
-|            zerhackt oder verzerrt zu klingen. Die Samples sind 6 dB leiser.
-|  Full      Die Samples nutzen 0-15: die lautesten Samples, aber die SID-Stimmen werden
-|            vollständig moduliert (bei den tiefsten Sample-Werten stumm) und klingen rau.
+Was mit den SID-Stimmen passiert: Das Lautstärkeregister ist die Gesamtlautstärke von allem.
+Ein Sample fügt also nicht nur seinen Klang hinzu - es dreht auch die drei SID-Stimmen mit jedem
+Samplewert lauter und leiser. Bei Full gehen die Stimmen bei den niedrigsten Samplewerten bis
+auf Stille herunter: Während eine Drum spielt, werden die SID-Stimmen zerhackt, klingen rau oder
+verzerrt und werden im Schnitt leiser ("Pumpen"). Bei Clean fällt die Lautstärke nie unter 8:
+Die SID-Stimmen behalten mindestens die Hälfte ihrer Lautstärke, werden nur halb so stark
+moduliert und bleiben sauber.
 
-Der Bereich wird mit dem Song gespeichert (Songs von 1.0 laden als Auto) und gilt im Editor,
-beim SID/PRG-Export und beim Audio/Video-Export gleich. Die exportierten Dateien speichern die
-Samples mit vollem Bereich; der Player macht den Clean-Bereich zur Laufzeit ((n >> 1) + 8) für
-jedes Sample, das ihn braucht - eine SID- oder PRG-Datei spielt so auf dem 6581 und dem 8580
-richtig.
+Der Preis: Clean-Samples sind halb so laut (6 dB) und haben nur 3 Bit Auflösung, sie klingen
+etwas körniger. Faustregel:
+
+- Full  für Drums, die richtig knallen sollen, sparsame Arrangements, den echten 80er-Klang
+- Clean für dichte Musik, bei der die SID-Stimmen sauber bleiben müssen (Flächen, Leads unter
+        den Drums)
+
+Am besten beides ausprobieren: Der Knopf schaltet sofort um, auch während der Song spielt. Der
+Bereich wird mit dem Song gespeichert (Songs, die vor 1.2 mit "Auto" gemacht wurden, laden als
+Clean und behalten so ihren Klang) und gilt im Editor, beim SID/PRG-Export und beim
+Audio/Video-Export gleich. Die exportierten Dateien speichern die Samples mit vollem Bereich;
+der Player macht den Clean-Bereich zur Laufzeit.
 
 ## Digi-Instrumente
 
@@ -231,7 +232,7 @@ Cat, viele Hülsbeck-Stücke) vermeiden das auf zwei Arten - und C64 DigiGoat ka
   Arrangement.
 
 Solange ein Sample geboostet wird (8580), ist Stimme 3 ohnehin der Pegel der Samples; das
-Stummschalten von Stimme 3 wirkt dann nicht. Im festen Boost-Modus wird [3] blau angezeigt. Editor, SID/PRG-Export und Audio/Video-Export spielen das Stummschalten
+Stummschalten von Stimme 3 wirkt dann nicht. Editor, SID/PRG-Export und Audio/Video-Export spielen das Stummschalten
 gleich ab.
 
 ## Noten auf der Digi-Spur

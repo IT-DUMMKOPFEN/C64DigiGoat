@@ -1247,8 +1247,8 @@ static int packmusic(EXPORTSETTINGS *es, PACKRESULT *res)
           seterror("COULD NOT OPEN MULTI-SID PLAYROUTINE!");
           goto PRCLEANUP;
         }
-        insertdefine("DG_BOOST", digimode == DIGIMODE_CLASSIC ? 0 : (digimode == DIGIMODE_BOOST ? 1 : 2));
-        insertdefine("DG_DEPTH", digidepth == DIGIDEPTH_CLEAN ? 1 : (digidepth == DIGIDEPTH_FULL ? 2 : 0));
+        insertdefine("DG_BOOST", 2);    // 6581 normal, 8580 DigiBoost (detected on the C64)
+        insertdefine("DG_DEPTH", digidepth == DIGIDEPTH_FULL ? 2 : 0);   // Clean: only unboosted samples
         insertdefine("DG_NUMSMP", MAX_DIGI);
         insertdefine("DG_MINPERIOD", DIGI_MINPERIOD);
         if (!insertresource("dplayer.s"))
@@ -2079,7 +2079,7 @@ static int buildprgfrontend(EXPORTSETTINGS *es, PACKRESULT *res, unsigned char *
   insertdefine("POS_RAINBOW", POS_RAINBOW);
   insertdefine("POS_SIDMODEL", POS_SIDMODEL);
   insertdefine("POS_DIGIMODE", posdigimode);
-  insertdefine("DGMODE", digimode == DIGIMODE_CLASSIC ? 0 : (digimode == DIGIMODE_BOOST ? 1 : 2));
+  insertdefine("DGMODE", 2);
   insertdefine("BORDERCOL", PRG_BORDER);
   insertdefine("BGCOL", PRG_BG);
   insertdefine("LOGOX", LOGOX);
