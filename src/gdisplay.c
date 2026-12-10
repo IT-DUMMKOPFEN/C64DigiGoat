@@ -231,13 +231,6 @@ static void drawtoolbar(void)
   ui_drawbutton(x, TOOLBAR_Y, " " GS_INFO " Info ", BTN_INFO, 0, 0);
 }
 
-static const char *digimodename(void)
-{
-  if (digimode == DIGIMODE_CLASSIC) return " Digi: Classic ";
-  if (digimode == DIGIMODE_BOOST) return " Digi: Boost ";
-  return editorInfo.sidmodel ? " Digi: Auto/Boost " : " Digi: Auto/Classic ";
-}
-
 static void drawsettingsbar(void)
 {
   int x = 0;
@@ -252,11 +245,13 @@ static void drawsettingsbar(void)
   ui_drawbutton(x, SETTINGS_Y, " " GS_STOP " Stop ", BTN_STOP, 0, 0); x += 9;
   ui_drawbutton(x, SETTINGS_Y, " Follow ", BTN_FOLLOW, 0, followplay); x += 10;
 
-  ui_drawbutton(x, SETTINGS_Y, editorInfo.sidmodel ? " SID 8580 " : " SID 6581 ", BTN_MODEL, 0, 0); x += 11;
-  ui_drawbutton(x, SETTINGS_Y, digimodename(), BTN_DIGIMODE, 0, digi_boost()); x += strlen(digimodename()) + 1;
+  {
+    const char *mn = editorInfo.sidmodel ? " SID 8580 + DigiBoost " : " SID 6581 normal ";
+    ui_drawbutton(x, SETTINGS_Y, mn, BTN_MODEL, 0, 0); x += strlen(mn) + 1;
+  }
   {
     static char rb[24];
-    sprintf(rb, " %s%s ", digidepth == DIGIDEPTH_AUTO ? "Auto/" : "", digi_fullrange() ? "Full" : "Clean");
+    sprintf(rb, " Digi: %s ", digi_fullrange() ? "Full" : "Clean");
     ui_drawbutton(x, SETTINGS_Y, rb, BTN_DIGIDEPTH, 0, !digi_fullrange());
     x += strlen(rb) + 1;
   }
@@ -1055,7 +1050,7 @@ static void drawsample(void)
     ui_drawbutton(bx, by, " Editor ", BTN_SMPEDIT, 0, 0);
   }
   {
-    sprintf(buf, "%s: digi %s", editorInfo.sidmodel ? "8580" : "6581", digi_boost() ? (digimode == DIGIMODE_AUTO ? "boost while voice 3 is free" : "boost (voice 3 = level)") : "classic ($D418)");
+    sprintf(buf, "%s", editorInfo.sidmodel ? "SID 8580 + DigiBoost (voice 3 = level while it is free)" : "SID 6581 normal (samples via $D418)");
     printtext(COLC_X + 1, SMP_INFO_Y + 5, MKCOL(7, C_PANEL), buf);
   }
 }
@@ -1231,8 +1226,8 @@ static int tooltip(int id, const char **name, const char **keys)
     case BTN_STOP: *name = "Stop"; *keys = "F4"; break;
     case BTN_FOLLOW: *name = "Follow the play position"; *keys = "SHIFT+F1 / F2 / F3"; break;
     case BTN_SIDS1: case BTN_SIDS2: case BTN_SIDS4: case BTN_SIDS8: *name = "Number of SID chips"; break;
-    case BTN_MODEL: *name = "SID model 6581 / 8580"; *keys = "SHIFT+F8"; break;
-    case BTN_DIGIDEPTH: *name = "Digi range: Auto (boosted samples: Full, else Clean), Clean = clear SID voices, Full = loudest samples"; break;
+    case BTN_MODEL: *name = "SID 6581 normal / SID 8580 + DigiBoost (exports play right on both)"; *keys = "SHIFT+F8"; break;
+    case BTN_DIGIDEPTH: *name = "Digi range: Full = normal 4 bit samples, Clean = SID voices stay louder (see the manual)"; break;
     case BTN_NTSC: *name = "PAL / NTSC timing"; break;
     case BTN_SPEED: *name = "Speed multiplier"; *keys = "SHIFT+F5 / SHIFT+F6"; break;
     case BTN_HR: *name = "Hard restart ADSR"; *keys = "SHIFT+F7"; break;

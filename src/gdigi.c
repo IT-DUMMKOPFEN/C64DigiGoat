@@ -49,22 +49,21 @@ void digi_clearall(void)
   for (s = 1; s < MAX_DIGI; s++) digi_clearsample(s);
   memset(digiinstr, 0, sizeof digiinstr);
   digimode = DIGIMODE_AUTO;
-  digidepth = DIGIDEPTH_AUTO;
+  digidepth = DIGIDEPTH_FULL;     // new songs: normal (full) range
   digi_reset();
 }
 
 void digi_setdepth(int depth)
 {
   int s;
-  digidepth = (depth >= DIGIDEPTH_AUTO) && (depth <= DIGIDEPTH_FULL) ? depth : DIGIDEPTH_AUTO;
+  // since 1.2 only Full and Clean (Clean = the old Auto: boosted samples stay full)
+  digidepth = (depth == DIGIDEPTH_FULL) ? DIGIDEPTH_FULL : DIGIDEPTH_CLEAN;
   for (s = 1; s < MAX_DIGI; s++) digi_dirty(s);
 }
 
 int digi_fullrange(void)
 {
-  if (digidepth == DIGIDEPTH_FULL) return 1;
-  if (digidepth == DIGIDEPTH_CLEAN) return 0;
-  return (editorInfo.sidmodel == 1) && (digi_boost());
+  return digidepth == DIGIDEPTH_FULL;
 }
 
 int digi_setsample(int s, const char *name, const signed char *data, int len, int rate)
@@ -502,9 +501,10 @@ int digi_read(const unsigned char *buf, int len)
   pos = 4;
   if (buf[pos++] != 1) return 0;
   digimode = buf[pos] & 0x0f;
-  digidepth = (buf[pos] & 0x10) ? DIGIDEPTH_FULL : ((buf[pos] & 0x20) ? DIGIDEPTH_CLEAN : DIGIDEPTH_AUTO);
+  // songs before 1.2: Auto played clean on the 6581 -> Clean keeps their sound
+  digidepth = (buf[pos] & 0x10) ? DIGIDEPTH_FULL : DIGIDEPTH_CLEAN;
   pos++;
-  if (digimode > DIGIMODE_BOOST) digimode = DIGIMODE_AUTO;
+  digimode = DIGIMODE_AUTO;       // since 1.2 always: 6581 normal, 8580 DigiBoost
   n = buf[pos++];
   for (i = 0; i < n; i++)
   {
@@ -663,9 +663,8 @@ static int boostnow(void)
 
 static void dg_setsamplemode(void)
 {
-  if (digidepth == DIGIDEPTH_CLEAN) dg.clean = 1;
-  else if (digidepth == DIGIDEPTH_FULL) dg.clean = 0;
-  else dg.clean = !dg.boosted;
+  // Clean only for samples played via $D418; boosted samples (8580) stay full
+  dg.clean = (digidepth == DIGIDEPTH_CLEAN) && (!dg.boosted);
 }
 
 static void applypending2(void);
@@ -1119,7 +1118,7 @@ void digi_restore(const void *p)
   }
   memcpy(digiinstr, d->ins, sizeof digiinstr);
   digimode = d->mode & 0x0f;
-  digidepth = (d->mode >> 4) & 3;
+  digidepth = ((d->mode >> 4) & 3) == DIGIDEPTH_FULL ? DIGIDEPTH_FULL : DIGIDEPTH_CLEAN;
 }
 
 void digi_freesnap(void *p)
