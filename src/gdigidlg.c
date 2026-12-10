@@ -220,32 +220,122 @@ static void samplewaveform(int id, int x, int y, int cw, int ch, int s, int mark
 // Sample library
 // ---------------------------------------------------------------------------
 
+// The library has folders: the synthesised samples are at the top level,
+// the Chris Huelsbeck samples in "Chris Huelsbeck/<song>".
+
+typedef struct { int kind, idx; char name[48]; } LIBITEM;   // kind 0 = up, 1 = folder, 2 = sample
+#define LIBITEMS 160
+static LIBITEM libitem[LIBITEMS];
+static char libdir[48] = "";
+
+static int libbuildview(void)
+{
+  int n = digi_libcount(), cnt = 0, i, j;
+  int dl = strlen(libdir);
+  if (dl)
+  {
+    libitem[cnt].kind = 0;
+    libitem[cnt].idx = -1;
+    strcpy(libitem[cnt].name, "..");
+    cnt++;
+  }
+  // sub folders first (in library order)
+  for (i = 0; i < n; i++)
+  {
+    const char *f = digi_libfolder(i);
+    char child[48];
+    const char *rest;
+    int k;
+    if (dl)
+    {
+      if ((strncmp(f, libdir, dl)) || (f[dl] != '/')) continue;
+      rest = f + dl + 1;
+    }
+    else
+    {
+      if (!f[0]) continue;
+      rest = f;
+    }
+    for (k = 0; (rest[k]) && (rest[k] != '/') && (k < 47); k++) child[k] = rest[k];
+    child[k] = 0;
+    for (j = 0; j < cnt; j++)
+      if ((libitem[j].kind == 1) && (!strcmp(libitem[j].name, child))) break;
+    if ((j == cnt) && (cnt < LIBITEMS))
+    {
+      libitem[cnt].kind = 1;
+      libitem[cnt].idx = i;
+      strcpy(libitem[cnt].name, child);
+      cnt++;
+    }
+  }
+  // then the samples of this folder
+  for (i = 0; (i < n) && (cnt < LIBITEMS); i++)
+  {
+    if (strcmp(digi_libfolder(i), libdir)) continue;
+    libitem[cnt].kind = 2;
+    libitem[cnt].idx = i;
+    snprintf(libitem[cnt].name, sizeof libitem[cnt].name, "%s", digi_libname(i));
+    cnt++;
+  }
+  return cnt;
+}
+
+static void libgoup(char *from)
+{
+  char *p = strrchr(libdir, '/');
+  if (from) strcpy(from, p ? p + 1 : libdir);
+  if (p) *p = 0;
+  else libdir[0] = 0;
+}
+
 void samplelibrary(void)
 {
-  int n = digi_libcount();
-  int sel = 0, c;
-  int w = 64, h = n + 8;
-  int x, y;
+  int n, sel = 0, top = 0, c;
+  int w = 78, h = 34;
+  int x, y, rows;
   int done = 0;
+  char back[48] = "";
   if (h > MAX_ROWS - 4) h = MAX_ROWS - 4;
   x = (MAX_COLUMNS - w) / 2;
   y = (MAX_ROWS - h) / 2;
+  rows = h - 8;
+  n = libbuildview();
   key = rawkey = 0;
   while (!done)
   {
-    int hit = -1, btn = -1;
-    char buf[100];
+    int hit = -1, btn = -1, act = 0;
+    char buf[120];
+    LIBITEM *it;
     printstatus();
     dlg_drawframe(x, y, w, h, "DIGI SAMPLE LIBRARY");
-    sprintf(buf, "Into sample slot %02X   SPACE = listen   RETURN = take   ESC = close", digicursample);
+    sprintf(buf, "Into sample slot %02X   SPACE = listen   RETURN = take / open   ESC = close", digicursample);
     printtext(x + 2, y + 1, MKCOL(7, C_PANEL), buf);
-    for (c = 0; c < n; c++)
+    snprintf(buf, sizeof buf, "Folder: /%s", libdir);
+    printtext(x + 2, y + 3, MKCOL(14, C_PANEL), buf);
+    if (sel < top) top = sel;
+    if (sel >= top + rows) top = sel - rows + 1;
+    if (top < 0) top = 0;
+    for (c = 0; c < rows; c++)
     {
-      int r = y + 3 + c;
-      if (r >= y + h - 3) break;
-      sprintf(buf, " %-20s %5d Hz %6d bytes ", digi_libname(c), digi_librate(c), (digi_liblength(c) + 1) / 2);
-      printtext(x + 2, r, MKCOL(c == sel ? C_BUTTONTEXT : 8, c == sel ? C_BUTTONHI : C_PANEL), buf);
-      if ((mousey == r) && (mousex >= x + 2) && (mousex < x + 2 + (int)strlen(buf))) hit = c;
+      int i = top + c, r = y + 5 + c, col, bg;
+      if (i >= n) break;
+      it = &libitem[i];
+      if (it->kind == 2)
+        snprintf(buf, sizeof buf, "     %-24s %5d Hz %6d bytes ", it->name, digi_librate(it->idx), (digi_liblength(it->idx) + 1) / 2);
+      else if (it->kind == 1)
+        snprintf(buf, sizeof buf, " >   %-24.24s                        ", it->name);
+      else
+        snprintf(buf, sizeof buf, " <   %-24s                        ", "..  (back)");
+      col = (it->kind == 2) ? 8 : 15;
+      bg = C_PANEL;
+      if (i == sel) { col = C_BUTTONTEXT; bg = C_BUTTONHI; }
+      printtext(x + 2, r, MKCOL(col, bg), buf);
+      if ((mousey == r) && (mousex >= x + 2) && (mousex < x + 2 + (int)strlen(buf))) hit = i;
+    }
+    if (n > rows)
+    {
+      snprintf(buf, sizeof buf, "%d-%d of %d", top + 1, (top + rows < n) ? top + rows : n, n);
+      printtext(x + w - 3 - (int)strlen(buf), y + 3, MKCOL(8, C_PANEL), buf);
     }
     {
       static const char *bl[3] = {"  Listen  ", "  Take  ", "  Close  "};
@@ -264,7 +354,7 @@ void samplelibrary(void)
     {
       if (hit >= 0)
       {
-        if (hit == sel) btn = 1;
+        if ((hit == sel) || (libitem[hit].kind != 2)) { sel = hit; btn = 1; }
         else
         {
           sel = hit;
@@ -275,12 +365,27 @@ void samplelibrary(void)
       if (btn == 1) rawkey = KEY_ENTER;
       if (btn == 2) rawkey = KEY_ESC;
     }
-    if (mousewheel) sel -= mousewheel;
+    if (mousewheel) { sel -= mousewheel * 3; mousewheel = 0; }
+    if ((n <= 0) && (rawkey != KEY_ESC)) rawkey = (rawkey == KEY_BACKSPACE) ? rawkey : 0;
+    it = (n > 0) ? &libitem[sel < n ? sel : n - 1] : NULL;
     switch (rawkey)
     {
       case KEY_UP: sel--; break;
       case KEY_DOWN: sel++; break;
+      case KEY_PGUP: sel -= rows; break;
+      case KEY_PGDN: sel += rows; break;
+      case KEY_HOME: sel = 0; break;
+      case KEY_END: sel = n - 1; break;
+      case KEY_BACKSPACE:
+      case KEY_LEFT:
+        if (libdir[0]) act = 1;
+        break;
+      case KEY_RIGHT:
+        if ((it) && (it->kind == 1)) act = 2;
+        break;
       case KEY_SPACE:
+        if (!it) break;
+        if (it->kind != 2) { act = it->kind == 0 ? 1 : 2; break; }
       {
         // listen: a temporary copy in slot 31 would change the song, so
         // load into the current slot only when taken; play from a scratch slot
@@ -290,7 +395,7 @@ void samplelibrary(void)
         digi_stoppreview();
         digisample[MAX_DIGI - 1].data = NULL;
         digisample[MAX_DIGI - 1].length = 0;
-        digi_libload(sel, MAX_DIGI - 1);
+        digi_libload(it->idx, MAX_DIGI - 1);
         snd_unlock();
         sample_play(MAX_DIGI - 1, -1);
         // wait until the preview is over (max. 2 s), then restore slot 31
@@ -313,11 +418,13 @@ void samplelibrary(void)
       case KEY_ENTER:
       {
         char msg[120];
+        if (!it) break;
+        if (it->kind != 2) { act = it->kind == 0 ? 1 : 2; break; }
         snd_lock();
-        digi_libload(sel, digicursample);
+        digi_libload(it->idx, digicursample);
         snd_unlock();
         songmodified = 1;
-        snprintf(msg, sizeof msg, "Sample %02X: %s from the library", digicursample, digi_libname(sel));
+        snprintf(msg, sizeof msg, "Sample %02X: %s from the library", digicursample, digi_libname(it->idx));
         autoinstrument(msg, sizeof msg);
         setstatusmessage(msg);
         done = 1;
@@ -325,8 +432,25 @@ void samplelibrary(void)
       break;
       case KEY_ESC: done = 1; break;
     }
-    if (sel < 0) sel = 0;
+    if (act == 1)
+    {
+      // one folder up, the cursor goes to the folder we came from
+      libgoup(back);
+      n = libbuildview();
+      sel = 0;
+      for (c = 0; c < n; c++)
+        if ((libitem[c].kind == 1) && (!strcmp(libitem[c].name, back))) sel = c;
+    }
+    else if (act == 2)
+    {
+      char nd[48];
+      snprintf(nd, sizeof nd, "%s%s%s", libdir, libdir[0] ? "/" : "", it->name);
+      strcpy(libdir, nd);
+      n = libbuildview();
+      sel = top = 0;
+    }
     if (sel >= n) sel = n - 1;
+    if (sel < 0) sel = 0;
   }
   key = rawkey = 0;
 }

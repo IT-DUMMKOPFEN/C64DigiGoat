@@ -750,6 +750,7 @@ static const char *credits[] = {
   "minih264 / minimp4 (H.264, MP4)      lieff (github.com/lieff) - CC0 public domain",
   "Instrument library                   6581 & 8580 sets (IT-Dummkopfen)",
   "Digi sample library (20 samples)     synthesised for C64 DigiGoat - free to use",
+  "Chris H\xfclsbeck samples (25)          Chris H\xfclsbeck - included with his kind permission",
   "SID file format (RSID)               High Voltage SID Collection",
   "Inspiration                          Bad Cat (Chris H\xfclsbeck, 1987), ProTracker",
   "",
@@ -762,9 +763,11 @@ static const char *credits[] = {
 void showinfo(void)
 {
   int w = 92;
-  int h = 44;
+  int h = 48;
   int x = (MAX_COLUMNS - w) / 2;
-  int y = (MAX_ROWS - h) / 2 - 1;
+  int y = (MAX_ROWS - h) / 2;
+  int linky = -1;
+  static const char *wikiurl = "https://de.wikipedia.org/wiki/Chris_H%C3%BClsbeck";
 
   key = 0;
   rawkey = 0;
@@ -790,7 +793,7 @@ void showinfo(void)
       printglyph(x + 24 + c * 3, y + 11, MKCOL(C_RB1 + c, C_PANEL), GL_FULL);
     }
 
-    ly = y + 14;
+    ly = y + 13;
     {
       int license = 0;
       for (c = 0; credits[c]; c++)
@@ -806,6 +809,21 @@ void showinfo(void)
           printfgx(x + 3 + 37, ly - 1, 11, strlen(credits[c]) - 37);
       }
     }
+    // thank you to Chris Huelsbeck, with a link to his Wikipedia page
+    ly++;
+    if (helplang)
+    {
+      printtext(x + 3, ly++, MKCOL(15, C_PANEL), "Ganz herzlichen Dank an Chris H\xfclsbeck, dass ich seine C64-Samples");
+      printtext(x + 3, ly++, MKCOL(15, C_PANEL), "(Bad Cat, Giana Sisters, To be on Top, Trolls, Quadrophenia) einbinden darf!");
+    }
+    else
+    {
+      printtext(x + 3, ly++, MKCOL(15, C_PANEL), "A very warm thank you to Chris H\xfclsbeck for letting me include his C64 samples");
+      printtext(x + 3, ly++, MKCOL(15, C_PANEL), "(Bad Cat, Giana Sisters, To be on Top, Down at the Trolls, Quadrophenia)!");
+    }
+    linky = ly;
+    printtext(x + 3, ly, MKCOL(14, C_PANEL), "de.wikipedia.org/wiki/Chris_H\xfclsbeck");
+    printtext(x + 3 + 37, ly, MKCOL(8, C_PANEL), helplang ? "(anklicken: Wikipedia \xf6" "ffnen)" : "(click to open Wikipedia)");
     printtext(x + w - 12, y + h - 3, MKCOL(C_BUTTONTEXT, C_BUTTONHI), "   OK   ");
 
     fliptoscreen();
@@ -819,8 +837,14 @@ void showinfo(void)
     if ((mouseb) && (!prevmouseb))
     {
       if ((mousey == y + h - 3) && (mousex >= x + w - 12) && (mousex < x + w - 4)) break;
+      if ((mousey == linky) && (mousex >= x + 3) && (mousex < x + 3 + 37 + 32))
+      {
+        SDL_OpenURL(wikiurl);
+        continue;
+      }
       if ((mousex < x) || (mousex >= x + w) || (mousey < y) || (mousey >= y + h)) break;
     }
+    if (rawkey == KEY_W) SDL_OpenURL(wikiurl);
   }
   printmainscreen();
   key = 0;

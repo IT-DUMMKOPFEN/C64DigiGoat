@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.3 - Handbuch
+# C64 DigiGoat 1.3.1 - Handbuch
 
 C64 DigiGoat ist ein Musikeditor für den Commodore 64, der die drei Stimmen des SID-Soundchips
 mit einer vierten Spur für digitale Samples verbindet - die Technik, mit der Chris Huelsbeck,
@@ -300,6 +300,14 @@ verwendbar): Kick 808, Kick Electro, Snare, Clap, HiHat closed, HiHat open, Tom,
 Cowbell, Crash, Orchestra Hit, Brass Stab, Slap Bass, Synth Bass (Loop), Funk Chord, Guitar
 Chk, Voice Hey, Choir Ahh (Loop), Scratch und Zap. SPACE hört an, ENTER übernimmt das Sample in
 den aktuellen Platz. Die Samples liegen auch als WAV-Dateien im Ordner "samples".
+
+Seit 1.3.1 hat die Bibliothek auch den Ordner "Chris Huelsbeck" mit 25 Original-Samples aus
+seiner C64-Musik, ein Unterordner pro Song: Bad Cat, Great Giana Sisters, To be on Top, Down at
+the Trolls und Quadrophenia (Kicks, Snares, HiHats, Crashes, Toms, Claps, Zaps, Sprache und
+tonale Bässe, mit ihren originalen C64-Raten). ENTER oder ein Klick öffnet einen Ordner,
+BACKSPACE oder ".." geht zurück. Die WAV-Dateien liegen in "samples/Chris_Huelsbeck" (mit einer
+INDEX.txt, woher jedes Sample stammt). Ganz herzlichen Dank an Chris Hülsbeck, dass ich seine
+Samples einbinden darf! https://de.wikipedia.org/wiki/Chris_H%C3%BClsbeck
 
 # Bearbeiten
 
@@ -643,7 +651,7 @@ wird eine automatische Sicherung in den Projektordner geschrieben.
 
 ## Mitwirkende
 
-C64 DigiGoat 1.3 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
+C64 DigiGoat 1.3.1 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 von Lasse Oorni (Cadaver) und dem GoatTracker 2 "Silver Fork"
 von Joel Ricci. SID-Emulation: reSID von Dag Lem und reSID-fp von Antti S. Lankila. Codecs:
 LAME und faac (LGPL), minih264 und minimp4 (Public Domain). Schrift: Fira Code (SIL Open Font
@@ -655,4 +663,5 @@ C64 DigiGoat ist freie Software unter der GNU General Public License Version 2 o
 C64-Playroutinen (player.s, altplayer.s, mplayer.s, dplayer.s) und der PRG-Player fallen nicht
 unter die GPL: die Musik, die du mit C64 DigiGoat machst - Songs, SID-Dateien, PRGs - darfst du
 frei für jeden Zweck verwenden. Die eingebauten Samples wurden für C64 DigiGoat erzeugt und
-sind frei verwendbar.
+sind frei verwendbar. Die Samples im Ordner "Chris Huelsbeck" stammen von Chris Hülsbeck und
+sind mit seiner freundlichen Erlaubnis enthalten.

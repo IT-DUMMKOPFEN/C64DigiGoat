@@ -91,6 +91,7 @@ int digi_loadraw(const unsigned char *wav, int len, int s, int rate, const char 
 // built-in library and sample tools
 int digi_libcount(void);
 const char *digi_libname(int i);
+const char *digi_libfolder(int i);
 int digi_liblength(int i);
 int digi_librate(int i);
 int digi_libload(int i, int s);

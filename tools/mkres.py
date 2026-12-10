@@ -384,6 +384,7 @@ def main():
         ('mplayer.s', 'src/mplayer.s'),
         ('dplayer.s', 'src/dplayer.s'),
         ('digilib.bin', 'res/digilib.bin'),
+        ('digilib2.bin', 'res/digilib2.bin'),
         ('frontend.s', 'src/frontend.s'),
         ('manual_en.txt', 'docs/manual_en.txt'),
         ('manual_de.txt', 'docs/manual_de.txt'),

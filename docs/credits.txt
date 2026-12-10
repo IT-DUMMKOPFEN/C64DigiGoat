@@ -26,6 +26,11 @@ C64 DigiGoat (digi player, samples, Amiga look) and C64 GrooveGoat
   IT-Dummkopfen, with AI help (Claude by Anthropic)
   GNU GPL v2 or later; dplayer.s and the samples are free to use
 
+Chris Huelsbeck samples (Bad Cat, Great Giana Sisters, To be on Top,
+Down at the Trolls, Quadrophenia)
+  Chris Huelsbeck - included with his kind permission. A very warm thank you!
+  https://de.wikipedia.org/wiki/Chris_H%C3%BClsbeck
+
 GoatTracker 2 editor & playroutine
   Lasse Oorni (Cadaver), Covert Bitops - https://cadaver.github.io
   GNU GPL v2
