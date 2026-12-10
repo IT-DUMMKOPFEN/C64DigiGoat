@@ -83,8 +83,8 @@ button of the instrument panel, Beat and Compose use it.
   name field starts with the cursor at the end, Cancel takes nothing over
 - CTRL+S saves the song directly into its file
 - Recent songs: the last 8 songs in the load dialog (Recent) and in the start window
-- Orderlist: second view like the orderlist editor (positions as rows), button left of Edit
-  or CTRL+SHIFT+O
+- Orderlist: second view like the orderlist editor (positions as rows, with transpose, repeats
+  and loop mark), button left of Edit or CTRL+SHIFT+O
 - Sample library: folder "My Samples" with your own WAV files (Documents/C64 DigiGoat/My Samples)
 - Drag a WAV file onto a sample slot: it is converted down to a fitting C64 rate
 - Example song: giana_remix (dgg, sid, prg) instead of the two old demo songs

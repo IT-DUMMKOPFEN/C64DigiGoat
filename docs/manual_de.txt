@@ -402,8 +402,8 @@ Notentasten (Modus "Tracker", deutsche Tastatur):
 
 Der kleine Knopf links neben Edit (oder STRG+SHIFT+O) schaltet zwischen zwei Ansichten um: der
 klassischen (Spuren als Zeilen, Positionen nebeneinander) und der Ansicht des Orderlisten-
-Editors (Positionen als Zeilen mit der Zeit, Spuren als Spalten mit den Farbmarken der
-Patterns). Die zweite Ansicht zeigt die Orderliste nur an und folgt dem Song; bearbeitet wird
+Editors (Positionen als Zeilen, Spuren als Spalten mit den Farbmarken der Patterns, dem
+Transpose, Wiederholungen xN und der Loop-Marke <; die Zeit steht nur im Orderlisten-Editor). Die zweite Ansicht zeigt die Orderliste nur an und folgt dem Song; bearbeitet wird
 in der klassischen Ansicht oder im Orderlisten-Editor. Das Mausrad blättert. Die Ansicht wird
 in den Einstellungen gespeichert.
 

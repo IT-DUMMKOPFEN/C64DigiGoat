@@ -377,7 +377,8 @@ Note keys ("Tracker" mode):
 
 The small button left of Edit (or CTRL+SHIFT+O) switches between two views: the classic one
 (tracks as rows, positions side by side) and the view of the orderlist editor (positions as
-rows with the time, tracks as columns with the colour marks of the patterns). The second view
+rows, tracks as columns with the colour marks of the patterns, the transpose, repeats xN and
+the loop mark <; the time is only shown in the orderlist editor). The second view
 only shows the orderlist and follows the song; editing is done in the classic view or in the
 orderlist editor. The mouse wheel scrolls it. The view is kept in the settings.
 

@@ -1276,23 +1276,7 @@ int orderedit_selftest(void)
 // rows, voices as columns, like in the orderlist editor
 // ---------------------------------------------------------------------------
 
-static int vvframes[MAX_CHN][MAX_SONGLEN + 2];
-static unsigned vvsum = 0xffffffff;
-static int vvsub = -1;
 int ordvscroll = 0;                // mouse wheel offset of the vertical view
-
-static int vvstep(int c, int r)
-{
-  int k, steps = 0;
-  if ((r < 0) || (r >= vn[c])) return -1;
-  for (k = 0; k < songlen[sub][c]; k++)
-    if (songorder[sub][c][k] < MAX_PATT)
-    {
-      if (steps == r) return vvframes[c][k];
-      steps++;
-    }
-  return -1;
-}
 
 // step (pattern entry) of a raw orderlist position
 static int rawtostep(int c, int pos)
@@ -1311,29 +1295,25 @@ static int rawtostep(int c, int pos)
 
 void orderlist_drawvertical(int x0, int y0, int w, int rows)
 {
-  int c, y, nv = numchannels, center, top, mr = 0, cw = 4, tx = x0 + 6, vx = x0 + 12;
+  // no time column here (the orderlist editor has it); the columns are wide
+  // enough for the pattern, the transpose, the repeat and the loop mark
+  int c, y, nv = numchannels, center, top, mr = 0, cw, vx = x0 + 4, first = 0;
   int play[MAX_CHN], shown[MAX_CHN];
-  unsigned sum = 0;
   char buf[32];
-  int fps = (editorInfo.ntsc ? 60 : 50) * (editorInfo.multiplier ? editorInfo.multiplier : 1);
 
   sub = editorInfo.esnum;
   decodeall();
-  // the times need a run through the song: only when something changed
-  for (c = 0; c < numchannels; c++)
+  // column width: up to 10, at least 7 (then fewer voices, around the edit voice)
+  cw = (w - 4) / (nv ? nv : 1);
+  if (cw > 10) cw = 10;
+  if (cw < 7) cw = 7;
+  if (nv > (w - 4) / cw) nv = (w - 4) / cw;
+  if (numchannels > nv)
   {
-    int k;
-    sum = sum * 31 + songlen[sub][c];
-    for (k = 0; k < songlen[sub][c] + 2; k++) sum = sum * 31 + songorder[sub][c][k];
+    first = editorInfo.epchn - nv / 2;
+    if (first > numchannels - nv) first = numchannels - nv;
+    if (first < 0) first = 0;
   }
-  for (c = 0; c < MAX_PATT; c++) sum = sum * 7 + pattlen[c];
-  if ((sum != vvsum) || (vvsub != sub))
-  {
-    calcentryframes(sub, vvframes);
-    vvsum = sum;
-    vvsub = sub;
-  }
-  if (nv > (w - 12) / cw) nv = (w - 12) / cw;
   for (c = 0; c < numchannels; c++)
   {
     if (vn[c] > mr) mr = vn[c];
@@ -1355,52 +1335,59 @@ void orderlist_drawvertical(int x0, int y0, int w, int rows)
 
   fillarea(x0, y0, w, rows, MKCOL(8, C_PANEL), ' ');
   printtext(x0 + 1, y0, MKCOL(7, C_PANEL), "Pos");
-  printtext(tx, y0, MKCOL(7, C_PANEL), "Time");
   for (c = 0; c < nv; c++)
   {
-    if (c == DIGI_CHN) strcpy(buf, "DG"); else sprintf(buf, "S%d", c + 1);
-    printtext(vx + c * cw + 1, y0, MKCOL(c == editorInfo.epchn ? 15 : 7, C_PANEL), buf);
+    int v = first + c;
+    if (v == DIGI_CHN) strcpy(buf, "DG"); else sprintf(buf, "S%d", v + 1);
+    printtext(vx + c * cw + 1, y0, MKCOL(v == editorInfo.epchn ? 15 : 7, C_PANEL), buf);
   }
   if (nv < numchannels)
   {
-    sprintf(buf, "+%d", numchannels - nv);
-    printtext(vx + nv * cw, y0, MKCOL(3, C_PANEL), buf);
+    sprintf(buf, "%d-%d/%d", first + 1, first + nv, numchannels);
+    printtext(x0 + w - 1 - (int)strlen(buf), y0, MKCOL(3, C_PANEL), buf);
   }
   for (y = 1; y < rows; y++)
   {
     int row = top + y - 1, sy = y0 + y, anyplay = 0;
     if (row > mr) break;
-    for (c = 0; c < nv; c++) if (play[c] == row) anyplay = 1;
+    for (c = 0; c < nv; c++) if (play[first + c] == row) anyplay = 1;
     sprintf(buf, "%02X", row);
     printtext(x0 + 1, sy, MKCOL(anyplay ? 13 : 3, C_PANEL), buf);
-    {
-      int f = vvstep(0, row);
-      if ((f < 0) && (vn[0] <= row))
-      {
-        for (c = 1; c < nv; c++) if ((f = vvstep(c, row)) >= 0) break;
-      }
-      if (f < 0) sprintf(buf, "  -  ");
-      else
-      {
-        int s = f / fps;
-        sprintf(buf, "%2d:%02d", s / 60, s % 60);
-      }
-      printtext(tx - 1, sy, MKCOL(3, C_PANEL), buf);
-    }
     for (c = 0; c < nv; c++)
     {
-      int cx = vx + c * cw;
-      int bg = (play[c] == row) ? C_PLAYROW : ((shown[c] == row) && (play[c] < 0) ? C_BUTTON : C_PANEL);
+      int v = first + c, cx = vx + c * cw;
+      int bg = (play[v] == row) ? C_PLAYROW : ((shown[v] == row) && (play[v] < 0) ? C_BUTTON : C_PANEL);
       printblankc(cx, sy, MKCOL(8, bg), cw - 1);
-      if (row < vn[c])
+      if (row < vn[v])
       {
-        const STEP *st = &vs[c][row];
+        const STEP *st = &vs[v][row];
+        char t[16] = "";
+        int tl;
         printglyph(cx, sy, MKCOL(pattcols[st->p % 10], bg), GS_LEFTH[0]);
         sprintf(buf, "%02X", st->p);
-        printtext(cx + 1, sy, MKCOL(row == vloop[c] && row ? 10 : (pattisempty(st->p) ? 3 : 15), bg), buf);
+        printtext(cx + 1, sy, MKCOL(pattisempty(st->p) ? 3 : 15, bg), buf);
+        // transpose: bright where it is set, dark while it is still in effect
+        if (st->tr) sprintf(t, "%+d", st->tr);
+        tl = strlen(t);
+        if ((tl) && (cw >= 6))
+        {
+          t[cw - 5 < 15 ? cw - 5 : 15] = 0;
+          printtext(cx + 3, sy, MKCOL(((!row) || (vs[v][row - 1].tr != st->tr)) ? 14 : 6, bg), t);
+          tl = strlen(t);
+        }
+        if ((st->rep > 1) && (3 + tl + 2 <= cw - 2))
+        {
+          sprintf(buf, "x%d", st->rep);
+          printtext(cx + 3 + tl, sy, MKCOL(8, bg), buf);
+        }
+        if (row == vloop[v]) printglyph(cx + cw - 2, sy, MKCOL(10, bg), '<');
       }
-      else if (row == vn[c])
-        printtext(cx, sy, MKCOL(10, bg), "RST");
+      else if (row == vn[v])
+      {
+        snprintf(buf, sizeof buf, "RST%02X", vloop[v]);
+        buf[cw - 1] = 0;
+        printtext(cx, sy, MKCOL(10, bg), buf);
+      }
     }
   }
 }
