@@ -1276,7 +1276,8 @@ int orderedit_selftest(void)
 // rows, voices as columns, like in the orderlist editor
 // ---------------------------------------------------------------------------
 
-int ordvscroll = 0;                // mouse wheel offset of the vertical view
+int ordvscroll = 0;                // mouse wheel offset of the vertical view (positions)
+int ordhscroll = 0;                // ... and of the voices
 
 // step (pattern entry) of a raw orderlist position
 static int rawtostep(int c, int pos)
@@ -1310,10 +1311,15 @@ void orderlist_drawvertical(int x0, int y0, int w, int rows)
   if (nv > (w - 4) / cw) nv = (w - 4) / cw;
   if (numchannels > nv)
   {
-    first = editorInfo.epchn - nv / 2;
+    static int lastchn = -1;
+    if (editorInfo.epchn != lastchn) ordhscroll = 0;
+    lastchn = editorInfo.epchn;
+    first = editorInfo.epchn - nv / 2 + ordhscroll;
     if (first > numchannels - nv) first = numchannels - nv;
     if (first < 0) first = 0;
+    ordhscroll = first - (editorInfo.epchn - nv / 2);
   }
+  else ordhscroll = 0;
   for (c = 0; c < numchannels; c++)
   {
     if (vn[c] > mr) mr = vn[c];
@@ -1329,7 +1335,7 @@ void orderlist_drawvertical(int x0, int y0, int w, int rows)
     lastcenter = center;
   }
   top = center - (rows - 1) / 2 + ordvscroll;
-  if (top > mr + 1 - (rows - 1)) top = mr + 1 - (rows - 1);
+  if (top > mr) top = mr;               // scrollable to the end of the longest voice (RST)
   if (top < 0) top = 0;
   ordvscroll = top - (center - (rows - 1) / 2);
 
@@ -1356,7 +1362,7 @@ void orderlist_drawvertical(int x0, int y0, int w, int rows)
     for (c = 0; c < nv; c++)
     {
       int v = first + c, cx = vx + c * cw;
-      int bg = (play[v] == row) ? C_PLAYROW : ((shown[v] == row) && (play[v] < 0) ? C_BUTTON : C_PANEL);
+      int bg = (play[v] == row) ? C_PLAYROW : ((shown[v] == row) ? C_SELECTPOS : C_PANEL);
       printblankc(cx, sy, MKCOL(8, bg), cw - 1);
       if (row < vn[v])
       {

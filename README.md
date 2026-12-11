@@ -1,7 +1,7 @@
 # C64 DigiGoat
 
 A music editor for the Commodore 64: **3 SID voices + a digi track for samples**, in the look of
-the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.4.
+the Amiga trackers. By **IT-Dummkopfen** (made with AI help). Version 1.4.1.
 
 <img src="res/logo1024.png" width="160" alt="C64 DigiGoat logo">
 
@@ -29,7 +29,8 @@ programs.
   Digi range Full (normal 4 bit) or Clean (SID voices stay louder, explained in the manual)
 - **Samples**: WAV import (8-32 bit, any rate), a sample editor (rate, base note, volume, loop,
   normalize, reverse, fade out, trim, resample) and a built-in library of 20 synthesised
-  samples (drums, orchestra hit, brass, slap bass, funk guitar, voices, scratch ...)
+  samples (drums, orchestra hit, brass, slap bass, funk guitar, voices, scratch ...);
+  drag & drop a WAV onto a sample slot in the main window and it is converted at once
 - **From C64 GrooveGoat**: random instruments, the instrument library (5000+ instruments),
   Improve, Bass / Chords / Arps, Beat (959 beats - on the digi track with digi drums),
   Compose (33 genres - with digi drums for the whole song), the orderlist editor, the
@@ -54,9 +55,10 @@ The macOS apps are not notarized: open them the first time with right click > Op
 
 ## Demo songs
 
-`examples/giana_remix.dgg` - "Giana Sisters Remix": a remix of the Great Giana Sisters title
-music by Chris Hülsbeck, with his original digi samples (kick, hihat, snare). It is also in
-`examples/` as SID and PRG (the PRG is for the old SID 6581).
+`examples/the_giana_dance.dgg` - "Giana Sisters Dance Mix": the Great Giana Sisters title
+music by Chris Hülsbeck as a dance track, with his original melodies, sounds and digi samples
+(kick, hihat, snare) and the Bad Cat crash. It is also in `examples/` as SID and PRG (the PRG is
+for the old SID 6581).
 
 ## Chris Hülsbeck samples
 
@@ -75,6 +77,14 @@ styles ...). The packages carry it next to the program (macOS: inside the app); 
 button of the instrument panel, Beat and Compose use it.
 
 ## Changes
+
+**1.4.1**
+- Orderlist: the position shown in the pattern editor is highlighted (colour of the edit row),
+  in the classic and in the vertical view
+- Orderlist: scrolls fully left / right (horizontal wheel, trackpad, SHIFT+wheel) and up /
+  down (the tracks with 2 SIDs; the positions in the vertical view)
+- Example song: the_giana_dance (dgg, sid, prg)
+- Manual: drag & drop of WAV files into the sample slots described in its own section
 
 **1.4**
 - Choosing the project folder: OK takes the folder shown, Cancel keeps the old folder (both

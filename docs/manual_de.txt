@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.4 - Handbuch
+# C64 DigiGoat 1.4.1 - Handbuch
 
 C64 DigiGoat ist ein Musikeditor für den Commodore 64, der die drei Stimmen des SID-Soundchips
 mit einer vierten Spur für digitale Samples verbindet - die Technik, mit der Chris Huelsbeck,
@@ -249,10 +249,16 @@ Samples in die Datei, die ein Digi-Instrument verwendet.
 |  Library         Die eingebaute Sample-Bibliothek (STRG+K)
 |  Make Digi Ins   Ein Digi-Instrument für das Sample (STRG+F)
 
-Zieh eine WAV-Datei vom Schreibtisch auf einen Sample-Platz in DIGI SAMPLES: sie wird in diesen
-Platz geladen (woanders abgelegt: in den aktuellen Platz). Raten bis 8500 Hz bleiben, höhere
-Raten werden automatisch heruntergerechnet - kurze Klänge bis 0,6 s (Drums) auf 7500 Hz,
-längere (Bass, Akkorde, Stimmen) auf 6000 Hz. Die Statuszeile zeigt die Rate und die C64-Bytes.
+## Samples konvertieren: Drag & Drop
+
+Der schnellste Weg, ein Sample auf den C64 zu bringen: Zieh eine WAV-Datei vom Schreibtisch
+(Finder, Explorer, Dateimanager) ins Hauptfenster und lass sie auf einem Sample-Platz in
+DIGI SAMPLES fallen. C64 DigiGoat wandelt sie sofort in ein 4-Bit-C64-Sample um und legt es in
+diesen Platz (woanders im Fenster abgelegt: in den aktuellen Platz). Raten bis 8500 Hz bleiben,
+höhere Raten werden automatisch heruntergerechnet - kurze Klänge bis 0,6 s (Drums) auf
+7500 Hz, längere (Bass, Akkorde, Stimmen) auf 6000 Hz. Ein Digi-Instrument für das Sample wird
+gleich mit angelegt (wenn ein Instrument-Platz frei ist). Die Statuszeile zeigt die Rate und die C64-Bytes. Jedes WAV-Format geht
+(8-32 Bit, Float, Mono oder Stereo, jede Rate).
 
 ## Sample-Editor (STRG+B)
 
@@ -404,8 +410,15 @@ Der kleine Knopf links neben Edit (oder STRG+SHIFT+O) schaltet zwischen zwei Ans
 klassischen (Spuren als Zeilen, Positionen nebeneinander) und der Ansicht des Orderlisten-
 Editors (Positionen als Zeilen, Spuren als Spalten mit den Farbmarken der Patterns, dem
 Transpose, Wiederholungen xN und der Loop-Marke <; die Zeit steht nur im Orderlisten-Editor). Die zweite Ansicht zeigt die Orderliste nur an und folgt dem Song; bearbeitet wird
-in der klassischen Ansicht oder im Orderlisten-Editor. Das Mausrad blättert. Die Ansicht wird
-in den Einstellungen gespeichert.
+in der klassischen Ansicht oder im Orderlisten-Editor. Die Ansicht wird in den Einstellungen
+gespeichert.
+
+Die Position, deren Patterns im Pattern-Editor stehen (Klick auf eine Position, RETURN), hat in
+beiden Ansichten die Farbe der Editierzeile - so siehst du immer, wo du gerade arbeitest.
+Blättern: links / rechts mit einem waagerechten Mausrad, dem Trackpad oder SHIFT+Mausrad (die
+Positionen, bis zum Ende der Orderliste), hoch / runter mit dem Mausrad (bei mehr als 4 Spuren
+die Spuren, sonst die Positionen). In der senkrechten Ansicht blättert das Mausrad die
+Positionen und links / rechts die Spuren.
 
 Jede Spur hat ihre eigene Orderliste und Länge, wie in GoatTracker. Die Orderliste enthält
 Pattern-Nummern, Transpose-Befehle (+X / -X; auf der Digi-Spur verschieben sie die Rate),
@@ -686,7 +699,7 @@ OK übernimmt den Ordner, der bei "OK takes" steht.
 
 ## Mitwirkende
 
-C64 DigiGoat 1.4 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
+C64 DigiGoat 1.4.1 von IT-Dummkopfen (mit KI-Hilfe entwickelt). Basiert auf C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 von Lasse Oorni (Cadaver) und dem GoatTracker 2 "Silver Fork"
 von Joel Ricci. SID-Emulation: reSID von Dag Lem und reSID-fp von Antti S. Lankila. Codecs:
 LAME und faac (LGPL), minih264 und minimp4 (Public Domain). Schrift: Fira Code (SIL Open Font

@@ -26,6 +26,7 @@ unsigned win_mousebuttons = 0;
 unsigned win_mousepressed = 0;    // pressed since the last frame (a quick tap on a trackpad
                                   // is pressed and released within one frame)
 int win_mousewheel = 0;
+int win_mousewheelx = 0;
 int win_mousex = 0;
 int win_mousey = 0;
 int win_textpending = 0;
@@ -325,8 +326,10 @@ void win_checkmessages(void)
       case SDL_MOUSEWHEEL:
       {
         int dy = event.wheel.y;
-        if (event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) dy = -dy;
+        int dx = event.wheel.x;
+        if (event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) { dy = -dy; dx = -dx; }
         win_mousewheel += dy;
+        win_mousewheelx += dx;
       }
       break;
 

@@ -40,6 +40,7 @@ extern int win_symkey;
 extern unsigned win_mousebuttons;
 extern unsigned win_mousepressed;
 extern int win_mousewheel;
+extern int win_mousewheelx;
 extern int win_mousex;
 extern int win_mousey;
 extern int win_textpending;
