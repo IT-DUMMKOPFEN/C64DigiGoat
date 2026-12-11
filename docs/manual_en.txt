@@ -1,4 +1,4 @@
-# C64 DigiGoat 1.4 - Manual
+# C64 DigiGoat 1.4.1 - Manual
 
 C64 DigiGoat is a music editor for the Commodore 64 that combines the three voices of the SID
 sound chip with a fourth track for digital samples - the technique that Chris Huelsbeck, Martin
@@ -228,10 +228,17 @@ that a digi instrument uses are included.
 |  Library         The built-in sample library (CTRL+K)
 |  Make Digi Ins   A digi instrument for the sample (CTRL+F)
 
-Drag a WAV file from the desktop onto a sample slot in DIGI SAMPLES: it is loaded into that slot
-(dropped anywhere else: into the current slot). Rates up to 8500 Hz stay as they are, higher
-rates are converted down automatically - short sounds up to 0.6 s (drums) to 7500 Hz, longer
-ones (bass, chords, voices) to 6000 Hz. The status line shows the rate and the C64 bytes.
+## Converting samples: drag & drop
+
+The quickest way to get a sample onto the C64: drag a WAV file from the desktop (Finder,
+Explorer, file manager) into the main window and drop it onto a sample slot in DIGI SAMPLES.
+C64 DigiGoat converts it at once into a 4 bit C64 sample and puts it into that slot (dropped
+anywhere else in the window: into the current slot). Rates up to 8500 Hz stay as they are,
+higher rates are converted down automatically - short sounds up to 0.6 s (drums) to 7500 Hz,
+longer ones (bass, chords, voices) to 6000 Hz. A digi instrument for the sample is made, too
+(if an instrument slot is free).
+The status line shows the rate and the C64 bytes. Every WAV format works (8-32 bit, float,
+mono or stereo, any rate).
 
 ## Sample editor (CTRL+B)
 
@@ -380,7 +387,14 @@ The small button left of Edit (or CTRL+SHIFT+O) switches between two views: the 
 rows, tracks as columns with the colour marks of the patterns, the transpose, repeats xN and
 the loop mark <; the time is only shown in the orderlist editor). The second view
 only shows the orderlist and follows the song; editing is done in the classic view or in the
-orderlist editor. The mouse wheel scrolls it. The view is kept in the settings.
+orderlist editor. The view is kept in the settings.
+
+The position whose patterns are shown in the pattern editor (a click on a position, RETURN)
+has the colour of the edit row in both views, so you always see where you are working.
+Scrolling: left / right with a horizontal mouse wheel, a trackpad or SHIFT+wheel (the
+positions, to the end of the orderlist), up / down with the wheel (with more than 4 tracks
+the tracks, else the positions). In the vertical view the wheel scrolls the positions and
+left / right the tracks.
 
 Every track has its own orderlist and its own length, as in GoatTracker. The orderlist
 contains pattern numbers, transpose commands (+X / -X; on the digi track they shift the rate),
@@ -656,7 +670,7 @@ OK takes the folder shown at "OK takes".
 
 ## Credits
 
-C64 DigiGoat 1.4 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
+C64 DigiGoat 1.4.1 by IT-Dummkopfen (made with AI help). Based on C64 GrooveGoat
 (IT-Dummkopfen), GoatTracker 2 by Lasse Oorni (Cadaver) and the GoatTracker 2 "Silver Fork" by
 Joel Ricci. SID emulation: reSID by Dag Lem and reSID-fp by Antti S. Lankila. Codecs: LAME and
 faac (LGPL), minih264 and minimp4 (public domain). Font: Fira Code (SIL Open Font License).

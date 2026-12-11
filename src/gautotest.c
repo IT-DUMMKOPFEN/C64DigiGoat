@@ -14,6 +14,7 @@
 //   down:X,Y / up:X,Y   press / release the left mouse button at cell X,Y
 //   dclick:X,Y          double click
 //   wheel:X,Y,N         mouse wheel N steps over cell X,Y
+//   hwheel:X,Y,N        horizontal wheel (trackpad) N steps over cell X,Y, + = right
 //   wait:N              wait N frames
 //   type:TEXT           type text (underscore = space)
 //   shot:FILE.bmp       screenshot of the current screen
@@ -243,6 +244,19 @@ static int dotoken(const char *tok)
     glidefrom_y = lastwy;
     glidesteps = n > 1 ? n : 1;
     glidestep = 0;
+    return 1;
+  }
+  if (!strncmp(tok, "hwheel:", 7))
+  {
+    int x = 0, y = 0, n = 0, wx, wy;
+    SDL_Event ev;
+    sscanf(tok + 7, "%d,%d,%d", &x, &y, &n);
+    cellpos(x, y, &wx, &wy);
+    pushmotion(wx, wy);
+    memset(&ev, 0, sizeof ev);
+    ev.type = SDL_MOUSEWHEEL;
+    ev.wheel.x = n;
+    SDL_PushEvent(&ev);
     return 1;
   }
   if (!strncmp(tok, "wheel:", 6))

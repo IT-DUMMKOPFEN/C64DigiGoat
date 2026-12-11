@@ -310,24 +310,29 @@ void orderlistcommands(void)
       if (!shiftpressed)
       {
         if (songorder[editorInfo.esnum][editorInfo.eschn][editorInfo.eseditpos] < MAX_PATT)
-			editorUndoInfo.editorInfo[editorInfo.eschn].epnum = songorder[editorInfo.esnum][editorInfo.eschn][editorInfo.eseditpos];
+        {
+          editorUndoInfo.editorInfo[editorInfo.eschn].epnum = songorder[editorInfo.esnum][editorInfo.eschn][editorInfo.eseditpos];
+          editorUndoInfo.editorInfo[editorInfo.eschn].espos = editorInfo.eseditpos;
+        }
       }
       else
       {
         int c, d;
+        int moved = editorInfo.eseditpos != editorUndoInfo.editorInfo[editorInfo.eschn].espos;
 
         for (c = 0; c < numchannels; c++)
         {
           int start;
 
-          if (editorInfo.eseditpos != editorUndoInfo.editorInfo[editorInfo.eschn].espos) start = editorInfo.eseditpos;
+          if (moved) start = editorInfo.eseditpos;
           else start = editorUndoInfo.editorInfo[c].espos;
 
           for (d = start; d < songlen[editorInfo.esnum][c]; d++)
           {
             if (songorder[editorInfo.esnum][c][d] < MAX_PATT)
             {
-				editorUndoInfo.editorInfo[c].epnum = songorder[editorInfo.esnum][c][d];
+              editorUndoInfo.editorInfo[c].epnum = songorder[editorInfo.esnum][c][d];
+              if (moved) editorUndoInfo.editorInfo[c].espos = start;
               break;
             }
           }
@@ -625,6 +630,8 @@ void orderlist_show(int pos)
       if (songorder[editorInfo.esnum][c][d] < MAX_PATT)
       {
         editorUndoInfo.editorInfo[c].epnum = songorder[editorInfo.esnum][c][d];
+        // this position is highlighted in the orderlist
+        editorUndoInfo.editorInfo[c].espos = pos < songlen[editorInfo.esnum][c] ? pos : d;
         break;
       }
     }

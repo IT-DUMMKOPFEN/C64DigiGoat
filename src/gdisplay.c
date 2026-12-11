@@ -153,8 +153,14 @@ void validatechnview(void)
     ordchnview = 0;
   else
   {
-    if (editorInfo.eschn < ordchnview) ordchnview = editorInfo.eschn;
-    if (editorInfo.eschn >= ordchnview + VISIBLEORDERCHNS) ordchnview = editorInfo.eschn - VISIBLEORDERCHNS + 1;
+    // follow the orderlist cursor only when it moves (the mouse wheel may scroll the voices freely)
+    static int lasteschn = -1;
+    if (editorInfo.eschn != lasteschn)
+    {
+      if (editorInfo.eschn < ordchnview) ordchnview = editorInfo.eschn;
+      if (editorInfo.eschn >= ordchnview + VISIBLEORDERCHNS) ordchnview = editorInfo.eschn - VISIBLEORDERCHNS + 1;
+      lasteschn = editorInfo.eschn;
+    }
     if (ordchnview > numchannels - VISIBLEORDERCHNS) ordchnview = numchannels - VISIBLEORDERCHNS;
     if (ordchnview < 0) ordchnview = 0;
   }
@@ -611,9 +617,11 @@ static void draworderlist(void)
 
   fillarea(ORD_PANEL_X, ORD_ROWS_Y, ORD_PANEL_W, VISIBLEORDERCHNS, MKCOL(8, C_PANEL), ' ');
 
-  for (c = 0; c < numchannels && c < VISIBLEORDERCHNS; c++)
+  for (int vc = 0; vc < numchannels && vc < VISIBLEORDERCHNS; vc++)
   {
-    int y = ORD_ROWS_Y + c;
+    int y = ORD_ROWS_Y + vc;
+    c = vc + ordchnview;
+    if (c >= numchannels) break;
     printtext(ORD_PANEL_X + 1, y, MKCOL(c == editorInfo.eschn ? 15 : 7, C_PANEL), trackname(c));
 
     for (d = 0; d < VISIBLEORDERLIST; d++)
@@ -628,7 +636,12 @@ static void draworderlist(void)
         if (chnpos < 0) chnpos = 0;
         if ((p == chnpos) && (chn[c].advance)) bg = C_PLAYROW;
       }
-      if (p == editorUndoInfo.editorInfo[c].espos) color = CEDIT;
+      // the position whose pattern is shown in the pattern editor: highlighted
+      if (p == editorUndoInfo.editorInfo[c].espos)
+      {
+        color = CEDIT;
+        if (bg != C_PLAYROW) bg = C_SELECTPOS;
+      }
       if ((editorUndoInfo.editorInfo[c].esend) && (p == editorUndoInfo.editorInfo[c].esend)) color = CEDIT;
 
       if ((p < 0) || (p > (songlen[editorInfo.esnum][c]+1)) || (p > MAX_SONGLEN+1))
@@ -674,6 +687,7 @@ static void draworderlist(void)
         }
       }
       if ((bg == C_PLAYROW) && (color == 8)) color = 15;
+      if ((bg == C_SELECTPOS) && (color == CEDIT)) color = 15;
       printtext(ORD_X + d*3, y, MKCOL(color, bg), buf);
       if (c == editorInfo.esmarkchn)
       {

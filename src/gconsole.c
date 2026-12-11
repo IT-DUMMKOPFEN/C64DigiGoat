@@ -36,6 +36,7 @@ int mousey = 0;
 int mousepx = 0;
 int mousepy = 0;
 int mousewheel = 0;
+int mousewheelx = 0;     // horizontal wheel / trackpad: + = right
 int mouseheld = 0;
 int theme = THEME_DEFAULT;
 unsigned bigwindow = 1;
@@ -1429,6 +1430,8 @@ void getkey(void)
   if (mousey >= MAX_ROWS) mousey = MAX_ROWS - 1;
   mousewheel = win_mousewheel;
   win_mousewheel = 0;
+  mousewheelx = win_mousewheelx;
+  win_mousewheelx = 0;
 
   if (mouseb) mouseheld++;
   else mouseheld = 0;

@@ -34,6 +34,7 @@
 #define C_EDITROW 30
 #define C_SELECT 31
 #define C_TOOLTIP C_HEADERTEXT   // tooltips: the text colour as background
+#define C_SELECTPOS C_EDITROW    // orderlist: the position shown in the pattern editor
 
 // Build a cell color from 5-bit foreground and background indices
 #define MKCOL(fg, bg) (0x8000 | (fg) | ((bg) << 5))
@@ -111,6 +112,7 @@ extern int mouseheld;
 extern int mousex, mousey;
 extern int mousepx, mousepy;   // mouse position in 1/16 (x) and 1/32 (y) cell units
 extern int mousewheel;
+extern int mousewheelx;
 extern int theme;
 extern unsigned bigwindow;
 extern int gfxinitted;

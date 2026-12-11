@@ -1229,7 +1229,7 @@ void waitkeymouse(void)
     if ((midi_pending) && (midi_inmain)) break;
     if (mouseb) break;
     if ((prevmouseb) && (!mouseb)) break;   // button released (piano keys)
-    if (mousewheel) break;
+    if ((mousewheel) || (mousewheelx)) break;
     if (win_dropfile[0]) break;
   }
 
@@ -1769,6 +1769,50 @@ void mousecommands(void)
   int param = 0;
   int id;
   int click = (mouseb) && (!prevmouseb);
+
+  // Orderlist panel: left / right (horizontal wheel, trackpad or SHIFT+wheel)
+  // scrolls the positions, up / down the voices (if there are more than shown)
+  if (((mousewheel) || (mousewheelx)) && (mousex >= ORD_PANEL_X) && (mousex < ORD_PANEL_X + ORD_PANEL_W) &&
+      (mousey >= ORD_Y) && (mousey < ORD_ROWS_Y + VISIBLEORDERCHNS))
+  {
+    int h = mousewheelx, v = -mousewheel;
+    extern int ordvscroll, ordhscroll;
+    if ((shiftpressed) && (!h)) { h = v; v = 0; }
+    if (ordview)
+    {
+      // positions are the rows, voices the columns
+      ordvscroll += v;
+      ordhscroll += h;
+    }
+    else
+    {
+      if (h)
+      {
+        follow_hold(0);
+        editorInfo.esview += h;
+        if (editorInfo.esview < 0) editorInfo.esview = 0;
+        if (editorInfo.esview > MAX_SONGLEN + 2 - VISIBLEORDERLIST) editorInfo.esview = MAX_SONGLEN + 2 - VISIBLEORDERLIST;
+      }
+      if (v)
+      {
+        if (numchannels > VISIBLEORDERCHNS)
+        {
+          ordchnview += v;
+          if (ordchnview > numchannels - VISIBLEORDERCHNS) ordchnview = numchannels - VISIBLEORDERCHNS;
+          if (ordchnview < 0) ordchnview = 0;
+        }
+        else
+        {
+          // only 4 voices: the wheel scrolls the positions
+          follow_hold(0);
+          editorInfo.esview += v;
+          if (editorInfo.esview < 0) editorInfo.esview = 0;
+          if (editorInfo.esview > MAX_SONGLEN + 2 - VISIBLEORDERLIST) editorInfo.esview = MAX_SONGLEN + 2 - VISIBLEORDERLIST;
+        }
+      }
+    }
+    mousewheel = mousewheelx = 0;
+  }
 
   // Mouse wheel scrolls the panel below the pointer
   if (mousewheel)
